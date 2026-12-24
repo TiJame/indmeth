@@ -1,26 +1,100 @@
 ---
-import { textos, type Idioma } from '../../i18n';
+import { contato, paginas, rotas, textos, turnstile, type Idioma } from '../../i18n';
 const { idioma } = Astro.props as { idioma: Idioma };
 const { contato: t, ancoras } = textos[idioma];
+const falas = { ...t.erros, enviando: t.enviando, enviado: t.enviado, outro: t.outro, naoEnviado: t.naoEnviado };
 ---
 <section class="faixa" id={ancoras.contato}>
   <div class="miolo">
     <div><h2>{t.titulo}</h2><p class="abre">{t.texto}</p></div>
-    {/* O envio entra na Sprint 4. Até lá, o botão só avisa. */}
-    <form id="contato-form" data-aviso={t.naoEnviado}>
+    <form id="contato-form" method="post" action="/api/contato" data-chave={turnstile} data-idioma={idioma} data-email={contato} data-falas={JSON.stringify(falas)}>
       <label for="c-nome">{t.nome}<input id="c-nome" name="nome" autocomplete="name" maxlength="100" required /></label>
       <label for="c-email">{t.email}<input id="c-email" name="email" type="email" autocomplete="email" maxlength="200" required /></label>
       <label class="largo" for="c-mensagem">{t.mensagem}<textarea id="c-mensagem" name="mensagem" rows="4" maxlength="3000" required></textarea></label>
-      <div class="largo"><button class="botao">{t.enviar}</button><p role="status">{t.previa}</p></div>
+      <div class="isca" aria-hidden="true"><input name="empresa_site" tabindex="-1" autocomplete="off" /></div>
+      <div class="largo">
+        <div class="robo"></div>
+        <button class="botao">{t.enviar}</button>
+        <p role="status">{!turnstile && t.previa}</p>
+        {turnstile && <p class="nota">{t.aviso} <a href={rotas.privacidade[idioma]}>{paginas[idioma].privacidade.nome}</a>.</p>}
+        <noscript><p class="nota">{t.semJs} <a href={`mailto:${contato}`}>{contato}</a>.</p></noscript>
+      </div>
     </form>
   </div>
 </section>
 
 <script>
+  interface Turnstile {
+    render(onde: Element, opcoes: Record<string, unknown>): string;
+    reset(id: string): void;
+  }
   const form = document.getElementById('contato-form') as HTMLFormElement;
-  form.addEventListener('submit', (e) => {
+  const { chave, idioma, email } = form.dataset;
+  const falas: Record<string, string> = JSON.parse(form.dataset.falas!);
+  const estado = form.querySelector<HTMLElement>('[role=status]')!;
+  const botao = form.querySelector('button')!;
+
+  let token = '';
+  let avisar: ((t: string) => void) | undefined;
+  let carregando: Promise<{ ts: Turnstile; id: string }> | undefined;
+  const receber = (t: string) => { token = t; avisar?.(t); };
+
+  // O antirrobô só é carregado quando a pessoa começa a usar o formulário.
+  const carregar = () => (carregando ??= new Promise<{ ts: Turnstile; id: string }>((certo, errado) => {
+    const s = document.createElement('script');
+    s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    s.onload = () => {
+      const ts = (window as unknown as { turnstile: Turnstile }).turnstile;
+      const id = ts.render(form.querySelector('.robo')!, {
+        sitekey: chave, language: idioma === 'pt' ? 'pt-br' : 'en', theme: 'light', size: 'flexible', appearance: 'interaction-only',
+        callback: receber, 'expired-callback': () => receber(''), 'error-callback': () => { avisar?.(''); return true; },
+      });
+      certo({ ts, id });
+    };
+    s.onerror = () => { carregando = undefined; s.remove(); errado(new Error('antirrobô')); };
+    document.head.append(s);
+  }));
+  const pegarToken = async () => {
+    await carregar();
+    return token || new Promise<string>((certo) => {
+      const fim = setTimeout(() => certo(''), 60000);
+      avisar = (t) => { clearTimeout(fim); avisar = undefined; certo(t); };
+    });
+  };
+  if (chave) form.addEventListener('focusin', () => carregar().catch(() => {}), { once: true });
+
+  const falhar = (qual: string) => {
+    estado.textContent = falas[qual] ?? falas.geral;
+    if (qual in falas) return;
+    const a = Object.assign(document.createElement('a'), { href: `mailto:${email}`, textContent: email });
+    estado.append(' ', a, '.');
+  };
+
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    form.querySelector('[role=status]')!.textContent = form.dataset.aviso!;
+    if (!chave) { estado.textContent = falas.naoEnviado; return; }
+    if (botao.disabled) return;
+    botao.disabled = true;
+    estado.textContent = falas.enviando;
+    try {
+      const dados = Object.fromEntries(new FormData(form));
+      const t = await pegarToken();
+      if (!t) { falhar('robo'); return; }
+      const r = await fetch(form.action, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...dados, idioma, token: t }), signal: AbortSignal.timeout(30000),
+      });
+      if (!r.ok) { falhar(((await r.json().catch(() => ({}))) as { erro?: string }).erro ?? ''); return; }
+      form.reset();
+      estado.textContent = falas.enviado;
+      botao.textContent = falas.outro;
+    } catch {
+      falhar('');
+    } finally {
+      token = '';
+      botao.disabled = false;
+      carregando?.then(({ ts, id }) => ts.reset(id)).catch(() => {});
+    }
   });
 </script>
 
@@ -33,6 +107,10 @@ const { contato: t, ancoras } = textos[idioma];
   input, textarea { width: 100%; font: inherit; font-weight: 400; color: var(--noite); background: var(--branco); border: 0; border-radius: 14px; padding: 14px; }
   textarea { resize: vertical; }
   .botao { border: 0; font: inherit; font-weight: 800; background: var(--branco); color: var(--noite); cursor: pointer; }
+  .isca { position: absolute; left: -9999px; }
+  .robo:empty { display: none; }
+  .nota { font-size: 16px; margin-top: 12px; }
+  .botao:disabled { opacity: 0.65; cursor: progress; transform: none; }
   [role='status'] { margin-top: 12px; font-size: 16px; }
   section :global(:focus-visible) { outline-color: var(--branco); }
   @media (max-width: 900px) { .miolo { grid-template-columns: minmax(0, 1fr); } }

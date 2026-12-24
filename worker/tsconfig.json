@@ -1,0 +1,5 @@
+{
+  "compilerOptions": { "strict": true, "noEmit": true, "target": "es2023", "lib": ["es2023"], "module": "esnext", "moduleResolution": "bundler", "allowImportingTsExtensions": true, "types": ["@cloudflare/workers-types"], "skipLibCheck": true },
+  "include": ["*.ts"],
+  "exclude": ["*.test.ts"]
+}

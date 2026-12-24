@@ -14,13 +14,13 @@
 | Movimento | CSS + JS pequeno; biblioteca só se faltar | Leve no celular |
 | Hospedagem | Cloudflare Workers (static assets) | Gratuito para este porte |
 | Formulário | Rota no Worker + Turnstile | Antirrobô gratuito |
-| Contatos | Cloudflare D1 | Pedido não se perde se o e-mail falhar |
+| Contatos | Cloudflare KV | Pedido não se perde se o e-mail falhar; o prazo de 24 meses apaga sozinho; a publicação automática já tem permissão para criá-lo (para D1, não teria) |
 | Envio | Resend | 100/dia e 3.000/mês grátis, contando enviados e recebidos |
 | Recebimento | Cloudflare Email Routing | Encaminha `contato@` para uma caixa existente |
 | Medição | Cloudflare Web Analytics | Sem cookies |
 
 ## Fluxo do formulário
-Navegador → validação → Turnstile no servidor → grava no D1 → Resend avisa a equipe e confirma ao visitante. Falha no e-mail não perde o contato: fica marcado para reenvio.
+Navegador → validação → Turnstile no servidor → grava no KV → Resend avisa a equipe e confirma ao visitante. Falha no e-mail não perde o contato: fica marcado para reenvio.
 
 ## E-mail sem conflito
 MX da raiz `indmeth.com.br` só para o Email Routing. O Resend usa o subdomínio de envio `send.indmeth.com.br` nos registros que ele pedir. Nunca dois provedores de recebimento na raiz. Remetente: `contato@indmeth.com.br`. Um único SPF por nome.
@@ -33,6 +33,8 @@ src/layouts/          cabeça da página, SEO e idioma
 src/i18n/{pt,en}.ts   textos da página inicial, com o mesmo tipo (falta de tradução quebra a verificação)
 src/i18n/paginas.*   textos das páginas internas
 src/components/paginas/  páginas internas, dentro da moldura Interna.astro
+worker/               formulário, fila e e-mails
+src/config.ts         e-mail, publicação e chave pública do antirrobô
 src/marca/logo.ts     geometria da logo
 src/styles/           tokens da marca e movimentos da logo
 scripts/              ícones (`npm run marca`) e conferência do site gerado

@@ -95,6 +95,17 @@ export const en: Textos = {
     enviar: 'Send process',
     previa: 'Site preview: sending is not switched on yet.',
     naoEnviado: 'Nothing was sent: this is a preview of the site.',
+    enviando: 'Sending…',
+    enviado: 'We got it. You’ll get a confirmation by email.',
+    outro: 'Send another process',
+    aviso: 'We use this only to reply to you. See our',
+    semJs: 'The form needs JavaScript. If you prefer, write to',
+    erros: {
+      dados: 'Please check your name, email and message.',
+      robo: 'We couldn’t confirm you’re not a robot. Please try again.',
+      limite: 'Too many messages in a row. Wait a minute and try again.',
+      geral: 'We couldn’t send it right now. Your text is still here. Try again or write to',
+    },
   },
   erro: {
     titulo: 'Page not found | IndMeth',

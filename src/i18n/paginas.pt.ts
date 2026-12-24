@@ -1,3 +1,5 @@
+import { turnstile } from '../config';
+
 export interface Detalhe {
   titulo: string; descricao: string; chamada: string; abre: string;
   hoje: string[]; depois: string[]; medir: string[]; pessoa: string; naoVale: string;
@@ -186,7 +188,14 @@ export const paginasPt = {
     secoes: [
       ['O que não fazemos', 'Este site não usa cookies de propaganda, não faz rastreamento entre sites e não carrega ferramentas de análise de terceiros.'],
       ['O que fica no seu navegador', 'Um único aviso, apagado quando você fecha a aba, para que a animação de abertura não se repita a cada página.'],
-      ['Formulário', 'O formulário ainda não está ligado: o que for digitado nele não é enviado nem guardado. Esta página será atualizada antes de ele entrar em uso.'],
+      ...(turnstile ? [
+        ['Formulário', 'Ao enviar, você nos informa nome, e-mail e uma mensagem. Guardamos também a data e o idioma. Usamos esses dados só para responder a você e tratar do seu pedido. Não vendemos nem usamos para propaganda.'],
+        ['Por quanto tempo', 'O registro do formulário é apagado automaticamente em até 24 meses. O e-mail que recebemos com a sua mensagem é apagado quando você pedir ou quando não for mais necessário.'],
+        ['Quem processa esses dados para nós', 'A Cloudflare guarda o registro, encaminha nossos e-mails e confere se quem envia é uma pessoa, usando dados técnicos do navegador e da conexão. O Resend envia os e-mails. Essas empresas podem processar dados fora do Brasil.'],
+        ['Seus direitos', 'Você pode pedir para ver, corrigir ou apagar seus dados escrevendo para contato@indmeth.com.br.'],
+      ] : [[
+        'Formulário', 'O formulário ainda não está ligado: o que for digitado nele não é enviado nem guardado. Esta página será atualizada antes de ele entrar em uso.',
+      ]]),
       ['Hospedagem', 'O site é servido pela Cloudflare, que recebe dados técnicos da conexão, como o endereço IP, para entregar as páginas e proteger o serviço.'],
       ['Contato', 'Para perguntas sobre privacidade, escreva para contato@indmeth.com.br.'],
     ],

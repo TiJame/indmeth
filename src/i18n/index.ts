@@ -31,6 +31,4 @@ export type Rota = keyof typeof rotas;
 
 export const menu = ['servicos', 'processos', 'metodo', 'produtos'] as const;
 export const linkContato = (i: Idioma) => `${rotas.home[i]}#${textos[i].ancoras.contato}`;
-export const contato = 'contato@indmeth.com.br';
-/** Trocar para true na Sprint 5, quando o domínio apontar para este site. */
-export const publicado = false;
+export { contato, publicado, turnstile } from '../config';

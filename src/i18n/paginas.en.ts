@@ -1,3 +1,4 @@
+import { turnstile } from '../config';
 import type { Paginas } from './paginas.pt';
 
 export const paginasEn: Paginas = {
@@ -184,7 +185,14 @@ export const paginasEn: Paginas = {
     secoes: [
       ['What we don’t do', 'This site uses no advertising cookies, does not track you across sites and loads no third-party analytics tools.'],
       ['What stays in your browser', 'A single marker, erased when you close the tab, so the opening animation doesn’t repeat on every page.'],
-      ['Form', 'The form is not switched on yet: anything typed into it is neither sent nor stored. This page will be updated before the form goes into use.'],
+      ...(turnstile ? [
+        ['Form', 'When you send it, you give us your name, email and a message. We also keep the date and language. We use this only to reply and deal with your request. We don’t sell it or use it for advertising.'],
+        ['For how long', 'The form record is erased automatically within 24 months. The email we receive with your message is erased when you ask, or when it is no longer needed.'],
+        ['Who processes it for us', 'Cloudflare stores the record, forwards our email and checks that the sender is a person, using technical data from the browser and connection. Resend sends the emails. These companies may process data outside Brazil.'],
+        ['Your rights', 'You can ask to see, correct or erase your data by writing to contato@indmeth.com.br.'],
+      ] : [[
+        'Form', 'The form is not switched on yet: anything typed into it is neither sent nor stored. This page will be updated before the form goes into use.',
+      ]]),
       ['Hosting', 'The site is served by Cloudflare, which receives technical connection data, such as the IP address, to deliver pages and protect the service.'],
       ['Contact', 'For privacy questions, write to contato@indmeth.com.br.'],
     ],
