@@ -1,0 +1,23 @@
+/* Movimentos da logo: abrir, carregando, toque */
+.traco{stroke-dasharray:1 2;stroke-dashoffset:0}
+@keyframes wipe{from{stroke-dashoffset:1}}
+@keyframes drop{0%{transform:translateY(-190px);opacity:0}35%{opacity:1}60%{transform:none}76%{transform:translateY(-34px)}100%{transform:none}}
+@keyframes let{from{transform:translateY(60px);opacity:0}}
+.abrir .traco{animation:wipe .4s both cubic-bezier(.5,0,.3,1)}
+.abrir .traco-subida1{animation-delay:.28s;animation-duration:.5s}
+.abrir .traco-dobra{animation-delay:.68s;animation-duration:.3s}
+.abrir .traco-subida2{animation-delay:.88s;animation-duration:.55s}
+.abrir .traco-entrega{animation-delay:1.3s;animation-duration:.45s}
+.abrir .parte-ponto{animation:drop .8s 1.35s both cubic-bezier(.4,0,.5,1)}
+.abrir .letra{animation:let .55s calc(1.45s + var(--i)*.055s) both cubic-bezier(.2,.8,.2,1)}
+@keyframes run{0%,45%,100%{opacity:.16}18%{opacity:1}}
+.carregando .parte{animation:run 1.9s infinite both ease-in-out}
+.carregando .parte-subida1{animation-delay:.18s}
+.carregando .parte-dobra{animation-delay:.36s}
+.carregando .parte-subida2{animation-delay:.54s}
+.carregando .parte-entrega{animation-delay:.72s}
+.carregando .parte-ponto{animation-delay:.95s}
+@keyframes hop{0%,100%{transform:none}35%{transform:translateY(-70px)}65%{transform:none}82%{transform:translateY(-16px)}}
+.toque:hover .parte-ponto,.toque.ir .parte-ponto{animation:hop .65s cubic-bezier(.4,0,.5,1)}
+.logo{overflow:visible;display:block}
+@media(prefers-reduced-motion:reduce){.traco,.parte-ponto,.letra,.parte{animation:none!important;transition:none!important}}

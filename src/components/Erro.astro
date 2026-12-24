@@ -1,0 +1,22 @@
+---
+import { rotas, textos, type Idioma } from '../i18n';
+import Pagina from '../layouts/Pagina.astro';
+import Logo from './Logo.astro';
+const { idioma } = Astro.props as { idioma: Idioma };
+const t = textos[idioma].erro;
+---
+<Pagina idioma={idioma} titulo={t.titulo} descricao={t.descricao}>
+  <section class="faixa">
+    <div class="miolo">
+      <Logo id="erro" soSimbolo movimento="abrir" class="simbolo" />
+      <h1>{t.chamada}</h1>
+      <p class="abre">{t.texto}</p>
+      <a class="botao" href={rotas.home[idioma]}>{t.acao}</a>
+    </div>
+  </section>
+</Pagina>
+<style>
+  .miolo :global(.simbolo) { width: 150px; margin-bottom: 36px; }
+  h1 { font-size: clamp(32px, 5vw, 60px); }
+  .botao { margin-top: 28px; }
+</style>

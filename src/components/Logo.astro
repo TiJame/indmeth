@@ -1,0 +1,41 @@
+---
+import { claro, escuro, letras, mascaras, partes, type Parte } from '../marca/logo';
+
+interface Props {
+  /** Prefixo único na página, para não misturar degradês. */
+  id: string;
+  soSimbolo?: boolean;
+  fundoEscuro?: boolean;
+  /** Nome inteiro na mesma cor (usado em inglês). */
+  nomeUnico?: boolean;
+  movimento?: 'abrir' | 'carregando' | 'toque';
+  class?: string;
+}
+const { id, soSimbolo, fundoEscuro, nomeUnico, movimento, class: classe } = Astro.props;
+const ordem: Parte[] = ['haste', 'dobra', 'entrega', 'subida1', 'subida2'];
+const cores = fundoEscuro ? escuro : claro;
+const base = fundoEscuro ? '#fff' : '#0a1633';
+const destaque = nomeUnico ? base : fundoEscuro ? '#3fc0f5' : '#01a2e8';
+const abrir = movimento === 'abrir';
+---
+<svg class:list={['logo', movimento, classe]} viewBox={soSimbolo ? '125 340 639 445' : '125 340 1751 445'} aria-hidden="true">
+  <defs>
+    {Object.entries(cores).map(([k, g]) => (
+      <linearGradient id={`${id}-${k}`} gradientUnits="userSpaceOnUse" x1={g.eixo[0]} y1={g.eixo[1]} x2={g.eixo[2]} y2={g.eixo[3]}>
+        {g.cores.map(([o, c]) => <stop offset={o} stop-color={c} />)}
+      </linearGradient>
+    ))}
+    {abrir && ordem.map((k) => (
+      <mask id={`${id}-m-${k}`} maskUnits="userSpaceOnUse" x="80" y="280" width="740" height="560">
+        <path class={`traco traco-${k}`} d={mascaras[k][0]} pathLength="1" fill="none" stroke="#fff" stroke-width={mascaras[k][1]} />
+      </mask>
+    ))}
+  </defs>
+  {ordem.map((k) => (
+    <g class={`parte parte-${k}`} mask={abrir ? `url(#${id}-m-${k})` : undefined}>
+      <path d={partes[k]} fill={`url(#${id}-${k})`} stroke={k.startsWith('subida') ? undefined : `url(#${id}-${k})`} stroke-width="1.4" />
+    </g>
+  ))}
+  <g class="parte parte-ponto"><circle cx="175.5" cy="391" r="50.5" fill={`url(#${id}-ponto)`} /></g>
+  {!soSimbolo && letras.map((d, i) => <path class="letra" style={`--i:${i}`} d={d} fill={i < 3 ? base : destaque} />)}
+</svg>

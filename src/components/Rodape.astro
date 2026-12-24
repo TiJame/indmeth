@@ -1,0 +1,19 @@
+---
+import { contato, textos, type Idioma } from '../i18n';
+import Logo from './Logo.astro';
+const { idioma } = Astro.props as { idioma: Idioma };
+const t = textos[idioma];
+---
+<footer>
+  <div class="miolo">
+    <div><Logo id="pe" fundoEscuro nomeUnico={idioma === 'en'} /><p>{t.descritor}</p></div>
+    <address><a href={`mailto:${contato}`}>{contato}</a><br />{t.lugar}</address>
+  </div>
+</footer>
+<style>
+  footer { background: var(--noite); color: var(--branco); padding: 48px var(--margem); font-size: 16px; }
+  .miolo { display: flex; flex-wrap: wrap; gap: 24px 40px; justify-content: space-between; align-items: end; }
+  footer :global(svg) { width: 210px; margin-bottom: 14px; }
+  address { font-style: normal; }
+  a { display: inline-block; padding-block: 8px; }
+</style>

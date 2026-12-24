@@ -1,0 +1,16 @@
+---
+import { textos, type Idioma } from '../i18n';
+import Pagina from '../layouts/Pagina.astro';
+import Abertura from './Abertura.astro';
+const { idioma } = Astro.props as { idioma: Idioma };
+const t = textos[idioma].home;
+---
+<Pagina idioma={idioma} rota="home" titulo={t.titulo} descricao={t.descricao}>
+  <Abertura slot="antes" nomeUnico={idioma === 'en'} />
+  <section class="faixa">
+    <div class="miolo">
+      <h1>{t.chamada}</h1>
+      <p class="abre">{t.texto}</p>
+    </div>
+  </section>
+</Pagina>

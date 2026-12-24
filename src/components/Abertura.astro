@@ -1,0 +1,25 @@
+---
+import Logo from './Logo.astro';
+const { nomeUnico } = Astro.props as { nomeUnico: boolean };
+---
+<div class="abertura" aria-hidden="true"><Logo id="ab" movimento="abrir" nomeUnico={nomeUnico} /></div>
+<script is:inline>
+  // Uma vez por visita. Sem JavaScript, a página abre direto.
+  try {
+    if (!sessionStorage.abertura) {
+      sessionStorage.abertura = '1';
+      document.documentElement.classList.add('abrindo');
+      setTimeout(() => document.documentElement.classList.remove('abrindo'), 2900);
+    }
+  } catch {}
+</script>
+<style>
+  .abertura { display: none; }
+  :global(.abrindo) .abertura {
+    position: fixed; inset: 0; z-index: 20; display: grid; place-items: center;
+    background: var(--branco); pointer-events: none; animation: sair 0.45s 2.35s both;
+  }
+  .abertura :global(svg) { width: min(620px, 74vw); }
+  @keyframes sair { to { opacity: 0; visibility: hidden; } }
+  @media (prefers-reduced-motion: reduce) { :global(.abrindo) .abertura { display: none; } }
+</style>
