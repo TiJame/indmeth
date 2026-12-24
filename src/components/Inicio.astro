@@ -2,15 +2,25 @@
 import { textos, type Idioma } from '../i18n';
 import Pagina from '../layouts/Pagina.astro';
 import Abertura from './Abertura.astro';
+import Conta from './cenas/Conta.astro';
+import Contato from './cenas/Contato.astro';
+import Dia from './cenas/Dia.astro';
+import Etapas from './cenas/Etapas.astro';
+import Heroi from './cenas/Heroi.astro';
+import Limites from './cenas/Limites.astro';
+import Processos from './cenas/Processos.astro';
+import Produtos from './cenas/Produtos.astro';
 const { idioma } = Astro.props as { idioma: Idioma };
 const t = textos[idioma].home;
 ---
 <Pagina idioma={idioma} rota="home" titulo={t.titulo} descricao={t.descricao}>
   <Abertura slot="antes" nomeUnico={idioma === 'en'} />
-  <section class="faixa">
-    <div class="miolo">
-      <h1>{t.chamada}</h1>
-      <p class="abre">{t.texto}</p>
-    </div>
-  </section>
+  <Heroi idioma={idioma} />
+  <Dia idioma={idioma} />
+  <Processos idioma={idioma} />
+  <Conta idioma={idioma} />
+  <Etapas idioma={idioma} />
+  <Produtos idioma={idioma} />
+  <Limites idioma={idioma} />
+  <Contato idioma={idioma} />
 </Pagina>

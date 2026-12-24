@@ -1,0 +1,76 @@
+---
+import { textos, type Idioma } from '../../i18n';
+const { idioma } = Astro.props as { idioma: Idioma };
+const { processos: t, ancoras } = textos[idioma];
+---
+<section class="faixa" id={ancoras.processos}>
+  <div class="miolo">
+    <h2>{t.titulo}</h2>
+    <p class="abre">{t.texto}</p>
+    <div class="grade" id="processos-grade">
+      <div class="abas" role="tablist" aria-orientation="vertical" aria-label={t.titulo} hidden>
+        {t.itens.map((p, i) => <button type="button" role="tab" id={`aba-${i}`} aria-controls={`painel-${i}`}>{p.nome}</button>)}
+      </div>
+      <div class="paineis">
+        {t.itens.map((p, i) => (
+          <div class="painel" id={`painel-${i}`} aria-labelledby={`aba-${i}`}>
+            <h3>{p.nome}</h3>
+            <ol>{p.passos.map((s, j) => <li><span>{t.passos[j]}</span><strong>{s}</strong></li>)}</ol>
+          </div>
+        ))}
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  // Sem JavaScript, os seis processos aparecem em lista.
+  const grade = document.getElementById('processos-grade')!;
+  const abas = [...grade.querySelectorAll<HTMLButtonElement>('[role=tab]')];
+  const paineis = [...grade.querySelectorAll<HTMLElement>('.painel')];
+  const escolher = (n: number) => {
+    abas.forEach((a, i) => { a.ariaSelected = String(i === n); a.tabIndex = i === n ? 0 : -1; });
+    paineis.forEach((p, i) => (p.hidden = i !== n));
+  };
+  grade.classList.add('ativo');
+  grade.querySelector<HTMLElement>('.abas')!.hidden = false;
+  paineis.forEach((p) => p.setAttribute('role', 'tabpanel'));
+  abas.forEach((a, i) => {
+    a.addEventListener('click', () => escolher(i));
+    a.addEventListener('keydown', (e) => {
+      const para = { ArrowDown: i + 1, ArrowRight: i + 1, ArrowUp: i - 1, ArrowLeft: i - 1, Home: 0, End: abas.length - 1 }[e.key];
+      if (para === undefined) return;
+      e.preventDefault();
+      const n = (para + abas.length) % abas.length;
+      escolher(n);
+      abas[n].focus();
+    });
+  });
+  escolher(1);
+</script>
+
+<style>
+  section { background: var(--nevoa); }
+  .grade { margin-top: 36px; }
+  .grade:global(.ativo) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 40px; align-items: start; }
+  .abas:not([hidden]) { display: grid; }
+  button { text-align: left; background: none; border: 0; border-top: 1px solid var(--linha); padding: 15px 18px 15px 4px; min-height: 56px; font: inherit; font-size: 19px; font-weight: 700; color: inherit; cursor: pointer; transition: padding 0.2s; }
+  button[aria-selected='true'] { background: var(--azul); color: var(--branco); border-radius: 14px; border-color: transparent; padding-left: 18px; }
+  button[aria-selected='true'] + button { border-color: transparent; }
+  .paineis { display: grid; gap: 24px; }
+  .painel { background: var(--branco); border-radius: var(--raio); padding: clamp(22px, 3vw, 40px); }
+  .grade:global(.ativo) h3 { position: absolute; clip-path: inset(50%); }
+  h3 { font-size: 22px; font-weight: 800; margin: 0 0 18px; }
+  ol { list-style: none; margin: 0; padding: 0; }
+  li { position: relative; margin-left: 9px; padding: 0 0 28px 34px; border-left: 3px solid var(--azul); }
+  li:last-child { padding-bottom: 0; border-color: transparent; }
+  li::before { content: ''; position: absolute; left: -11px; top: 3px; width: 19px; height: 19px; border-radius: 50%; background: var(--azul); }
+  li:last-child::before { background: var(--ciano); }
+  li span { display: block; }
+  li strong { display: block; font-size: clamp(20px, 2.3vw, 28px); font-weight: 800; line-height: 1.25; }
+  .grade:global(.ativo) .painel:not([hidden]) li { animation: chegar 0.35s both; }
+  .painel li:nth-child(2) { animation-delay: 0.08s !important; }
+  .painel li:nth-child(3) { animation-delay: 0.16s !important; }
+  @keyframes chegar { from { transform: translateY(12px); } }
+  @media (max-width: 900px) { .grade:global(.ativo) { grid-template-columns: minmax(0, 1fr); gap: 24px; } }
+</style>

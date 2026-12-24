@@ -8,9 +8,12 @@ const t = textos[idioma];
 <header>
   <div class="miolo">
     <a class="marca" href={rotas.home[idioma]} aria-label={t.inicio}><Logo id="topo" movimento="toque" nomeUnico={idioma === 'en'} /></a>
-    <nav aria-label={t.idioma}>
+    <nav class="secoes" aria-label={t.nav.rotulo}>
+      {(['processos', 'metodo', 'produtos', 'contato'] as const).map((k) => <a href={`${rotas.home[idioma]}#${t.ancoras[k]}`}>{t.nav[k]}</a>)}
+    </nav>
+    <nav class="idiomas" aria-label={t.idioma}>
       {(['pt', 'en'] as const).map((i) => (
-        <a href={rotas[rota][i]} hreflang={textos[i].html} lang={textos[i].html} aria-label={i === 'pt' ? 'Português' : 'English'} aria-current={i === idioma ? 'true' : undefined}>{i.toUpperCase()}</a>
+        <a href={rotas[rota][i]} hreflang={textos[i].html} lang={textos[i].html} aria-label={i === 'pt' ? 'PT, português' : 'EN, English'} aria-current={i === idioma ? 'true' : undefined}>{i.toUpperCase()}</a>
       ))}
     </nav>
   </div>
@@ -20,8 +23,12 @@ const t = textos[idioma];
   .miolo { display: flex; align-items: center; justify-content: space-between; min-height: 68px; }
   .marca { padding-block: 8px; }
   .marca :global(svg) { width: clamp(140px, 14vw, 166px); }
-  nav { display: flex; border: 1.5px solid var(--linha); border-radius: 24px; overflow: hidden; }
-  nav a { min-width: 46px; min-height: 44px; display: grid; place-items: center; text-decoration: none; font-weight: 600; }
-  nav a[aria-current] { background: var(--noite); color: var(--branco); font-weight: 800; }
-  nav a:focus-visible { outline-offset: -4px; }
+  .secoes { display: flex; gap: 26px; margin-left: auto; margin-right: 26px; }
+  .secoes a { padding-block: 10px; text-decoration: none; }
+  .secoes a:hover { color: var(--azul); }
+  @media (max-width: 900px) { .secoes { display: none; } }
+  .idiomas { display: flex; border: 1.5px solid var(--linha); border-radius: 24px; overflow: hidden; }
+  .idiomas a { min-width: 46px; min-height: 44px; display: grid; place-items: center; text-decoration: none; font-weight: 600; }
+  .idiomas a[aria-current] { background: var(--noite); color: var(--branco); font-weight: 800; }
+  .idiomas a:focus-visible { outline-offset: -4px; }
 </style>

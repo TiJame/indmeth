@@ -10,7 +10,7 @@ const existe = (c) => {
   return [p.endsWith('/') ? '' : p, `${p}.html`, join(p, 'index.html')].some((x) => x && existsSync(x));
 };
 for (const arq of paginas) {
-  const h = readFileSync(arq, 'utf8');
+  const h = readFileSync(arq, 'utf8').replace(/(<script[^>]*>)[\s\S]*?<\/script>/g, '$1</script>');
   const onde = relative(raiz, arq);
   const falha = (m) => erros.push(`${onde}: ${m}`);
   for (const [, c] of h.matchAll(/(?:href|src)="(\/[^"/][^"]*|\/)"/g)) if (!existe(c)) falha(`link quebrado ${c}`);
@@ -23,6 +23,7 @@ for (const arq of paginas) {
   const rep = ids.filter((v, i) => ids.indexOf(v) !== i);
   if (rep.length) falha(`id repetido: ${rep[0]}`);
   if (/404/.test(onde)) continue;
+  for (const [, i] of h.matchAll(/href="\/(?:en\/)?#([^"]+)"/g)) if (!h.includes(`id="${i}"`)) falha(`seção sem destino #${i}`);
   const alt = [...h.matchAll(/hreflang="(pt-BR|en)" href="(https:[^"]+)"/g)];
   if (alt.length !== 2) falha('falta o par de idiomas');
   for (const [, , u] of alt) if (!existe(new URL(u).pathname)) falha(`par de idioma não existe: ${u}`);

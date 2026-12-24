@@ -1,0 +1,40 @@
+---
+import { textos, type Idioma } from '../../i18n';
+const { idioma } = Astro.props as { idioma: Idioma };
+const { contato: t, ancoras } = textos[idioma];
+---
+<section class="faixa" id={ancoras.contato}>
+  <div class="miolo">
+    <div><h2>{t.titulo}</h2><p class="abre">{t.texto}</p></div>
+    {/* O envio entra na Sprint 4. Até lá, o botão só avisa. */}
+    <form id="contato-form" data-aviso={t.naoEnviado}>
+      <label for="c-nome">{t.nome}<input id="c-nome" name="nome" autocomplete="name" maxlength="100" required /></label>
+      <label for="c-email">{t.email}<input id="c-email" name="email" type="email" autocomplete="email" maxlength="200" required /></label>
+      <label class="largo" for="c-mensagem">{t.mensagem}<textarea id="c-mensagem" name="mensagem" rows="4" maxlength="3000" required></textarea></label>
+      <div class="largo"><button class="botao">{t.enviar}</button><p role="status">{t.previa}</p></div>
+    </form>
+  </div>
+</section>
+
+<script>
+  const form = document.getElementById('contato-form') as HTMLFormElement;
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    form.querySelector('[role=status]')!.textContent = form.dataset.aviso!;
+  });
+</script>
+
+<style>
+  section { background: var(--azul); color: var(--branco); }
+  .miolo { display: grid; grid-template-columns: 1fr 1.2fr; gap: clamp(28px, 6vw, 90px); }
+  form { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-content: start; }
+  label { display: grid; gap: 6px; font-weight: 700; }
+  .largo { grid-column: 1 / -1; }
+  input, textarea { width: 100%; font: inherit; font-weight: 400; color: var(--noite); background: var(--branco); border: 0; border-radius: 14px; padding: 14px; }
+  textarea { resize: vertical; }
+  .botao { border: 0; font: inherit; font-weight: 800; background: var(--branco); color: var(--noite); cursor: pointer; }
+  [role='status'] { margin-top: 12px; font-size: 16px; }
+  section :global(:focus-visible) { outline-color: var(--branco); }
+  @media (max-width: 900px) { .miolo { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 600px) { form { grid-template-columns: minmax(0, 1fr); } }
+</style>

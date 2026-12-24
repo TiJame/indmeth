@@ -1,0 +1,35 @@
+---
+import { textos, type Idioma } from '../../i18n';
+const { idioma } = Astro.props as { idioma: Idioma };
+const t = textos[idioma].dia;
+---
+<section class="faixa">
+  <div class="miolo">
+    <h2>{t.titulo}</h2>
+    <p class="abre">{t.texto}</p>
+    <table>
+      <thead><tr>{t.colunas.map((c) => <th scope="col">{c}</th>)}</tr></thead>
+      <tbody>
+        {t.linhas.map(([hora, hoje, depois]) => (
+          <tr><th scope="row">{hora}</th><td data-r={t.colunas[1]}>{hoje}</td><td data-r={t.colunas[2]}>{depois}</td></tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</section>
+<style>
+  table { width: 100%; border-collapse: collapse; margin-top: 40px; table-layout: fixed; }
+  th, td { text-align: left; vertical-align: baseline; padding: 20px 24px 20px 0; border-top: 1px solid var(--linha); }
+  th:first-child { width: 110px; }
+  thead th { font-weight: 800; }
+  tbody th { font-size: 24px; font-weight: 800; }
+  th:last-child, td:last-child { color: var(--azul); font-weight: 700; padding-right: 0; }
+  @media (max-width: 600px) {
+    table, tbody, tr, th, td { display: block; }
+    thead { position: absolute; clip-path: inset(50%); }
+    tr { border-top: 1px solid var(--linha); padding-block: 18px; }
+    tbody th { width: auto; }
+    tbody th, td { border: 0; padding: 0 0 8px; }
+    td::before { content: attr(data-r); display: block; font-size: 15px; font-weight: 800; color: var(--noite); }
+  }
+</style>

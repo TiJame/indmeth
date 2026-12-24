@@ -1,0 +1,64 @@
+---
+import { textos, type Idioma } from '../../i18n';
+import Logo from '../Logo.astro';
+const { idioma } = Astro.props as { idioma: Idioma };
+const { etapas: t, ancoras } = textos[idioma];
+// posição e tamanho de cada etapa na linha do tempo, em %
+const barra = [[0, 33], [33, 19], [52, 28], [80, 20]];
+---
+<section class="faixa" id={ancoras.metodo}>
+  <div class="miolo">
+    <h2>{t.titulo}</h2>
+    <p class="abre">{t.texto}</p>
+    <div class="grade" id="etapas">
+      <div class="simbolo"><Logo id="etapa" soSimbolo /></div>
+      <ol>
+        {t.itens.map((e, i) => (
+          <li>
+            <div><h3>{e.nome}</h3><p>{e.texto}</p></div>
+            <div class:list={['barra', { fim: i === 3 }]}><span style={`left:${barra[i][0]}%;width:${barra[i][1]}%`}>{e.prazo}</span></div>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </div>
+</section>
+
+<script>
+  // As partes da fita acendem conforme a etapa que passa pela tela.
+  const raiz = document.getElementById('etapas')!;
+  const partes = [['haste'], ['subida1', 'dobra'], ['subida2'], ['entrega', 'ponto']].map((g) => g.map((p) => raiz.querySelector(`.parte-${p}`)!));
+  const itens = [...raiz.querySelectorAll('li')];
+  let atual = -1;
+  const conferir = () => {
+    const linha = innerHeight * 0.62;
+    const n = Math.max(0, itens.filter((i) => i.getBoundingClientRect().top < linha).length - 1);
+    if (n === atual) return;
+    atual = n;
+    partes.forEach((g, i) => g.forEach((p) => p.classList.toggle('apagada', i > n)));
+  };
+  addEventListener('scroll', conferir, { passive: true });
+  addEventListener('resize', conferir);
+  conferir();
+</script>
+
+<style>
+  .grade { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr); gap: clamp(28px, 5vw, 80px); margin-top: 44px; }
+  .simbolo { position: sticky; top: 110px; align-self: start; }
+  .simbolo :global(.parte) { transition: opacity 0.5s; }
+  .simbolo :global(.apagada) { opacity: 0.13; }
+  ol { list-style: none; margin: 0; padding: 0; }
+  li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 28px; align-items: center; border-top: 1px solid var(--linha); padding-block: 26px; }
+  h3 { font-size: 21px; font-weight: 800; line-height: 1.25; margin: 0 0 6px; }
+  .barra { position: relative; height: 52px; border-radius: 26px; background: var(--nevoa); }
+  .barra span { position: absolute; inset-block: 0; display: flex; align-items: center; justify-content: center; border-radius: 26px; background: var(--azul); color: var(--branco); font-size: 14px; font-weight: 700; white-space: nowrap; }
+  .fim span { background: var(--ciano); color: var(--noite); }
+  @media (max-width: 900px) {
+    .grade, li { grid-template-columns: minmax(0, 1fr); }
+    .grade { gap: 8px; }
+    li { gap: 12px; }
+    .simbolo { top: 68px; z-index: 1; background: var(--branco); padding-block: 14px; }
+    .simbolo :global(svg) { width: 132px; }
+  }
+  @media (max-width: 600px) { .barra span { font-size: 13px; } }
+</style>

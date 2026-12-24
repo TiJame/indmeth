@@ -1,0 +1,123 @@
+---
+import { textos, type Idioma } from '../../i18n';
+import { desenho, passagensDepois, passagensHoje } from '../../lib/diagrama';
+const { idioma } = Astro.props as { idioma: Idioma };
+const { home, diagrama: d, ancoras } = textos[idioma];
+---
+<section class="faixa">
+  <div class="miolo">
+    <div>
+      <h1>{home.chamada.split(/(?<=\.) /).map((f) => <span>{f} </span>)}</h1>
+      <div class="resumo">
+        <p class="abre">{home.texto}</p>
+        <a class="botao" href={`#${ancoras.contato}`}>{home.acao}</a>
+      </div>
+    </div>
+    <div id="diagrama" data-nomes={JSON.stringify(d.locais)}>
+      <svg viewBox="0 0 1152 484" role="img" aria-label={d.descricao} set:html={desenho(d.locais, 1152, 484, 1)} />
+      <div class="controle">
+        <span aria-hidden="true">{d.hoje}</span>
+        <input id="mistura" type="range" min="0" max="100" value="100" aria-label={d.controle} aria-valuetext={d.depois} data-hoje={d.hoje} data-depois={d.depois} />
+        <span aria-hidden="true">{d.depois}</span>
+      </div>
+      <p class="legenda">
+        <span data-fim="0" hidden><b>{passagensHoje}</b> {d.legendaHoje}</span>
+        <span data-fim="1"><b>{passagensDepois}</b> {d.legendaDepois}</span>
+        <span>{d.aviso}</span>
+      </p>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { caminho, desenho, mistura, N, trilhas, type Nomes } from '../../lib/diagrama';
+
+  const raiz = document.getElementById('diagrama')!;
+  const svg = raiz.querySelector('svg')!;
+  const controle = raiz.querySelector('input')!;
+  const nomes: Nomes = JSON.parse(raiz.dataset.nomes!);
+  const parado = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let t = 0;
+  let auto = !parado;
+  let visivel = true;
+  let onde = 0;
+  let base = trilhas(1, 1);
+  let pontos = base.a;
+  let fita: Element, rede: SVGElement, ponto: Element;
+
+  const mover = () => {
+    const [x, y] = pontos[Math.floor(onde) % (N + 1)];
+    ponto.setAttribute('cx', String(x));
+    ponto.setAttribute('cy', String(y));
+  };
+  const pintar = () => {
+    pontos = mistura(base, t);
+    fita.setAttribute('d', caminho(pontos));
+    fita.setAttribute('stroke-width', String(3 + t * 9));
+    rede.style.opacity = String(t * 0.6);
+    mover();
+    raiz.querySelectorAll<HTMLElement>('[data-fim]').forEach((e) => (e.hidden = e.dataset.fim !== (t < 0.5 ? '0' : '1')));
+    controle.setAttribute('aria-valuetext', (t < 0.5 ? controle.dataset.hoje : controle.dataset.depois)!);
+  };
+  const montar = () => {
+    const { width: L, height: A } = svg.getBoundingClientRect();
+    if (!L) return;
+    svg.setAttribute('viewBox', `0 0 ${L} ${A}`);
+    svg.innerHTML = desenho(nomes, L, A, t);
+    [fita, rede, ponto] = ['.fita', '.rede', '.ponto'].map((s) => svg.querySelector(s)!) as [Element, SVGElement, Element];
+    base = trilhas(L, A);
+    pintar();
+  };
+
+  controle.value = '0';
+  montar();
+  new ResizeObserver(montar).observe(svg);
+  controle.addEventListener('input', () => { auto = false; t = +controle.value / 100; pintar(); });
+
+  if (!parado) {
+    // Espera a abertura da logo e um tempo para a pessoa ver o caminho de hoje.
+    let espera = document.documentElement.classList.contains('abrindo') ? 4600 : 2200;
+    let antes = 0;
+    const quadro = (agora: number) => {
+      const passou = antes ? Math.min(Math.max(agora - antes, 0), 50) : 0;
+      antes = agora;
+      if (auto) {
+        espera -= passou;
+        if (espera <= 0) {
+          t = Math.min(1, t + passou / 2600);
+          controle.value = String(t * 100);
+          pintar();
+          if (t === 1) auto = false;
+        }
+      }
+      onde = (onde + passou * (0.032 + 0.03 * t)) % N;
+      mover();
+      if (visivel) requestAnimationFrame(quadro);
+    };
+    new IntersectionObserver(([e]) => {
+      const era = visivel;
+      visivel = e.isIntersecting;
+      if (visivel && !era) { antes = 0; requestAnimationFrame(quadro); }
+    }).observe(svg);
+    requestAnimationFrame(quadro);
+  }
+</script>
+
+<style>
+  section { padding-top: clamp(28px, 4vw, 56px); }
+  h1 span { display: block; }
+  .resumo { display: flex; flex-wrap: wrap; gap: 20px 48px; align-items: center; }
+  .resumo .abre { flex: 0 1 560px; margin: 0; }
+  svg { display: block; width: 100%; height: clamp(300px, 42vw, 500px); margin-top: 24px; }
+  svg :global(rect) { fill: var(--noite); }
+  svg :global(text) { fill: var(--branco); font-size: 15px; font-weight: 700; text-anchor: middle; }
+  svg :global(.fita) { fill: none; stroke: url(#cor-caminho); stroke-linejoin: round; }
+  svg :global(.rede) { fill: none; stroke: var(--noite); stroke-width: 1.5; stroke-dasharray: 3 7; }
+  svg :global(.ponto) { fill: var(--ciano); stroke: var(--branco); stroke-width: 3; }
+  .controle { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 16px; align-items: center; margin-top: 12px; font-weight: 700; }
+  .legenda { font-size: 16px; margin-top: 8px; min-height: 4.8em; }
+  .legenda span:last-child { display: block; }
+  b { font-size: 24px; font-weight: 800; }
+  @media (max-width: 600px) { svg :global(text) { font-size: 13px; } }
+</style>

@@ -1,0 +1,57 @@
+---
+import { textos, type Idioma } from '../../i18n';
+const { idioma } = Astro.props as { idioma: Idioma };
+const t = textos[idioma].conta;
+const lingua = textos[idioma].html;
+const campos = [
+  { id: 'pessoas', nome: t.pessoas, min: 1, max: 20, valor: 3 },
+  { id: 'horas', nome: t.horas, min: 1, max: 30, valor: 6 },
+  { id: 'custo', nome: t.custo, min: 15, max: 200, valor: 45 },
+];
+const horas = 3 * 6 * 48;
+---
+<section class="faixa">
+  <div class="miolo" id="conta" data-lingua={lingua} data-explica={t.explica}>
+    <div>
+      <h2>{t.titulo}</h2>
+      {campos.map((c) => (
+        <label for={`conta-${c.id}`}>
+          <span>{c.nome}<output for={`conta-${c.id}`}>{c.valor}</output></span>
+          <input type="range" id={`conta-${c.id}`} min={c.min} max={c.max} value={c.valor} />
+        </label>
+      ))}
+    </div>
+    <div aria-live="polite">
+      <p>{t.total}</p>
+      <p class="total">R$ {(horas * 45).toLocaleString(lingua)}</p>
+      <p class="explica">{t.explica.replace('{h}', horas.toLocaleString(lingua))}</p>
+    </div>
+  </div>
+</section>
+
+<script>
+  const raiz = document.getElementById('conta')!;
+  const campos = [...raiz.querySelectorAll('input')];
+  const { lingua, explica } = raiz.dataset;
+  const calcular = () => {
+    const [pessoas, horas, custo] = campos.map((c) => {
+      c.previousElementSibling!.querySelector('output')!.textContent = c.value;
+      return +c.value;
+    });
+    const ano = pessoas * horas * 48;
+    raiz.querySelector('.total')!.textContent = `R$ ${(ano * custo).toLocaleString(lingua)}`;
+    raiz.querySelector('.explica')!.textContent = explica!.replace('{h}', ano.toLocaleString(lingua));
+  };
+  raiz.addEventListener('input', calcular);
+  calcular();
+</script>
+
+<style>
+  section { background: var(--noite); color: var(--branco); }
+  .miolo { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(28px, 6vw, 90px); align-items: center; }
+  label { display: grid; gap: 4px; margin-bottom: 18px; font-weight: 700; }
+  h2 { margin-bottom: 28px; }
+  label span { display: flex; justify-content: space-between; }
+  .total { font-size: clamp(42px, 7.2vw, 96px); font-weight: 800; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: #22cbea; margin: 6px 0 14px; white-space: nowrap; }
+  @media (max-width: 900px) { .miolo { grid-template-columns: minmax(0, 1fr); } }
+</style>
