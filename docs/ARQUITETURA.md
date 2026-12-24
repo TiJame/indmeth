@@ -30,7 +30,9 @@ MX da raiz `indmeth.com.br` só para o Email Routing. O Resend usa o subdomínio
 src/pages/{,en/}      rotas
 src/components/       peças e cenas
 src/layouts/          cabeça da página, SEO e idioma
-src/i18n/{pt,en}.ts   textos, com o mesmo tipo (falta de tradução quebra a verificação)
+src/i18n/{pt,en}.ts   textos da página inicial, com o mesmo tipo (falta de tradução quebra a verificação)
+src/i18n/paginas.*   textos das páginas internas
+src/components/paginas/  páginas internas, dentro da moldura Interna.astro
 src/marca/logo.ts     geometria da logo
 src/styles/           tokens da marca e movimentos da logo
 scripts/              ícones (`npm run marca`) e conferência do site gerado

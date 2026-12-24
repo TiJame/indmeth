@@ -1,0 +1,15 @@
+---
+import { paginas, type Idioma } from '../../i18n';
+import Interna from '../Interna.astro';
+const { idioma, qual } = Astro.props as { idioma: Idioma; qual: 'privacidade' | 'termos' };
+const p = paginas[idioma][qual];
+---
+<Interna idioma={idioma} rota={qual} {...p} semConvite>
+  <section><div class="miolo">{p.secoes.map(([t, x]) => <div><h2>{t}</h2><p>{x}</p></div>)}</div></section>
+</Interna>
+<style>
+  section { padding: 0 var(--margem) var(--bloco); }
+  .miolo > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 6px 40px; border-top: 1px solid var(--linha); padding-block: 26px; }
+  h2 { font-size: 22px; line-height: 1.25; margin: 0; }
+  @media (max-width: 600px) { .miolo > div { grid-template-columns: minmax(0, 1fr); } }
+</style>

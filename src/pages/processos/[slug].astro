@@ -1,0 +1,6 @@
+---
+import Processo from '../../components/paginas/Processo.astro';
+import { processos, rotas } from '../../i18n';
+export const getStaticPaths = () => processos.map((id) => ({ params: { slug: rotas[id].pt.split('/').pop() }, props: { id } }));
+---
+<Processo idioma="pt" id={Astro.props.id} />

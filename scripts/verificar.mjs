@@ -9,6 +9,8 @@ const existe = (c) => {
   const p = join(raiz, decodeURIComponent(c.split(/[?#]/)[0]));
   return [p.endsWith('/') ? '' : p, `${p}.html`, join(p, 'index.html')].some((x) => x && existsSync(x));
 };
+const mapa = readFileSync(join(raiz, 'sitemap.xml'), 'utf8');
+const titulos = new Map();
 for (const arq of paginas) {
   const h = readFileSync(arq, 'utf8').replace(/(<script[^>]*>)[\s\S]*?<\/script>/g, '$1</script>');
   const onde = relative(raiz, arq);
@@ -23,7 +25,12 @@ for (const arq of paginas) {
   const rep = ids.filter((v, i) => ids.indexOf(v) !== i);
   if (rep.length) falha(`id repetido: ${rep[0]}`);
   if (/404/.test(onde)) continue;
-  for (const [, i] of h.matchAll(/href="\/(?:en\/)?#([^"]+)"/g)) if (!h.includes(`id="${i}"`)) falha(`seção sem destino #${i}`);
+  for (const [, en, i] of h.matchAll(/href="\/(en\/)?#([^"]+)"/g)) if (!readFileSync(join(raiz, en ?? '', 'index.html'), 'utf8').includes(`id="${i}"`)) falha(`seção sem destino #${i}`);
+  const [, proprio] = h.match(/rel="canonical" href="https:\/\/[^/]+([^"]+)"/) ?? [];
+  if (!mapa.includes(`<loc>https://indmeth.com.br${proprio}</loc>`)) falha('fora do sitemap');
+  const titulo = h.match(/<title>([^<]+)/)[1];
+  if (titulos.has(titulo)) falha(`título igual ao de ${titulos.get(titulo)}`);
+  titulos.set(titulo, onde);
   const alt = [...h.matchAll(/hreflang="(pt-BR|en)" href="(https:[^"]+)"/g)];
   if (alt.length !== 2) falha('falta o par de idiomas');
   for (const [, , u] of alt) if (!existe(new URL(u).pathname)) falha(`par de idioma não existe: ${u}`);

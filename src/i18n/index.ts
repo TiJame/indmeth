@@ -1,15 +1,36 @@
 import { en } from './en';
+import { paginasEn } from './paginas.en';
+import { paginasPt } from './paginas.pt';
 import { pt } from './pt';
 
 export type Idioma = 'pt' | 'en';
 export const textos = { pt, en };
+export const paginas = { pt: paginasPt, en: paginasEn };
+
+/** Na mesma ordem de `processos.itens`. */
+export const processos = ['apontamento', 'compras', 'manutencao', 'qualidade', 'procedimentos', 'relatorio'] as const;
+export type Processo = (typeof processos)[number];
 
 /** Rotas nos dois idiomas. Toda página nova entra aqui, com o par. */
 export const rotas = {
   home: { pt: '/', en: '/en/' },
+  servicos: { pt: '/servicos', en: '/en/services' },
+  processos: { pt: '/processos', en: '/en/processes' },
+  metodo: { pt: '/metodo', en: '/en/method' },
+  produtos: { pt: '/produtos', en: '/en/products' },
+  privacidade: { pt: '/privacidade', en: '/en/privacy' },
+  termos: { pt: '/termos', en: '/en/terms' },
+  apontamento: { pt: '/processos/apontamento-de-producao', en: '/en/processes/production-reporting' },
+  compras: { pt: '/processos/cotacao-e-compras', en: '/en/processes/quotes-and-purchasing' },
+  manutencao: { pt: '/processos/manutencao-e-inspecao', en: '/en/processes/maintenance-and-inspection' },
+  qualidade: { pt: '/processos/qualidade', en: '/en/processes/quality' },
+  procedimentos: { pt: '/processos/procedimentos', en: '/en/processes/procedures' },
+  relatorio: { pt: '/processos/relatorio-diario', en: '/en/processes/daily-report' },
 } satisfies Record<string, Record<Idioma, string>>;
 export type Rota = keyof typeof rotas;
 
+export const menu = ['servicos', 'processos', 'metodo', 'produtos'] as const;
+export const linkContato = (i: Idioma) => `${rotas.home[i]}#${textos[i].ancoras.contato}`;
 export const contato = 'contato@indmeth.com.br';
 /** Trocar para true na Sprint 5, quando o domínio apontar para este site. */
 export const publicado = false;

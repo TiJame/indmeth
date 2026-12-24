@@ -1,0 +1,15 @@
+---
+import { paginas, processos, rotas, textos, type Idioma, type Processo } from '../i18n';
+interface Props { idioma: Idioma; menos?: Processo; nivel?: 'h2' | 'h3' }
+const { idioma, menos, nivel: Nivel = 'h2' } = Astro.props;
+const itens = processos.map((id, i) => ({ id, nome: textos[idioma].processos.itens[i].nome, chamada: paginas[idioma].detalhes[id].chamada })).filter((p) => p.id !== menos);
+---
+<ul>{itens.map((p) => <li><a href={rotas[p.id][idioma]}><Nivel>{p.nome}</Nivel><span>{p.chamada}</span></a></li>)}</ul>
+<style>
+  ul { list-style: none; margin: 0; padding: 0; }
+  a { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 4px 32px; align-items: baseline; padding: 24px 0; border-top: 1px solid var(--linha); text-decoration: none; transition: padding 0.2s; }
+  li:last-child a { border-bottom: 1px solid var(--linha); }
+  a:hover { padding-left: 14px; color: var(--azul); }
+  h2, h3 { font-size: clamp(22px, 2.8vw, 34px); font-weight: 800; line-height: 1.2; margin: 0; }
+  @media (max-width: 600px) { a { grid-template-columns: minmax(0, 1fr); } }
+</style>

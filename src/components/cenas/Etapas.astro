@@ -1,5 +1,5 @@
 ---
-import { textos, type Idioma } from '../../i18n';
+import { paginas, rotas, textos, type Idioma } from '../../i18n';
 import Logo from '../Logo.astro';
 const { idioma } = Astro.props as { idioma: Idioma };
 const { etapas: t, ancoras } = textos[idioma];
@@ -9,7 +9,7 @@ const barra = [[0, 33], [33, 19], [52, 28], [80, 20]];
 <section class="faixa" id={ancoras.metodo}>
   <div class="miolo">
     <h2>{t.titulo}</h2>
-    <p class="abre">{t.texto}</p>
+    <p class="abre">{t.texto} <a href={rotas.servicos[idioma]}>{paginas[idioma].servicos.ver}</a></p>
     <div class="grade" id="etapas">
       <div class="simbolo"><Logo id="etapa" soSimbolo /></div>
       <ol>

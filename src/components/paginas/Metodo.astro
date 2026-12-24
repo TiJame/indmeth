@@ -1,0 +1,63 @@
+---
+import { paginas, type Idioma } from '../../i18n';
+import Interna from '../Interna.astro';
+const { idioma } = Astro.props as { idioma: Idioma };
+const p = paginas[idioma].metodo;
+---
+<Interna idioma={idioma} rota="metodo" {...p}>
+  <section class="escada">
+    <div class="miolo">
+      <ol>{p.ordem.map(([q, r], i) => <li style={`--n:${i}`}><h2>{q}</h2><p>{r}</p></li>)}</ol>
+    </div>
+  </section>
+  <section class="faixa medida">
+    <div class="miolo">
+      <h2>{p.medida.titulo}</h2><p class="abre">{p.medida.texto}</p>
+      <dl>{p.medida.itens.map(([n, d]) => <div><dt>{n}</dt><dd>{d}</dd></div>)}</dl>
+    </div>
+  </section>
+  <section class="faixa">
+    <div class="miolo teste" id="teste" data-respostas={JSON.stringify(p.teste.respostas)}>
+      <fieldset>
+        <legend><h2>{p.teste.titulo}</h2></legend>
+        <p class="abre">{p.teste.texto}</p>
+        {p.teste.itens.map((t, i) => <label for={`t-${i}`}><input type="checkbox" id={`t-${i}`} />{t}</label>)}
+      </fieldset>
+      <div class="resposta"><p role="status">{p.teste.respostas[0]}</p><p>{p.teste.aviso}</p></div>
+    </div>
+  </section>
+</Interna>
+<script>
+  const raiz = document.getElementById('teste')!;
+  const respostas: string[] = JSON.parse(raiz.dataset.respostas!);
+  const mostrar = () => {
+    const n = raiz.querySelectorAll('input:checked').length;
+    raiz.querySelector('[role=status]')!.textContent = respostas[n === 0 ? 0 : n < 3 ? 1 : n < 5 ? 2 : 3];
+  };
+  raiz.addEventListener('change', mostrar);
+  mostrar();
+</script>
+<style>
+  .escada { padding: 0 var(--margem) var(--bloco); }
+  ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  /* Cada pergunta filtra mais: a faixa estreita até sobrar só o que precisa de IA. */
+  li { width: calc(100% - var(--n) * 7%); background: color-mix(in srgb, var(--azul) calc(var(--n) * 20%), var(--nevoa)); border-radius: var(--raio); padding: 22px clamp(20px, 3vw, 40px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 6px 32px; align-items: center; }
+  li:nth-child(n + 4) { background: var(--azul); color: var(--branco); }
+  li:nth-child(5) { background: #1d3a8c; }
+  li:nth-child(6) { background: var(--noite); }
+  li h2 { font-size: clamp(21px, 2.3vw, 29px); margin: 0; line-height: 1.2; }
+  .medida { background: var(--nevoa); }
+  dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 60px; margin: 40px 0 0; }
+  dt { font-size: 24px; font-weight: 800; }
+  dd { margin: 0; }
+  .teste { display: grid; grid-template-columns: 1.2fr 1fr; gap: 36px clamp(28px, 6vw, 90px); align-items: center; }
+  fieldset { border: 0; margin: 0; padding: 0; }
+  legend { padding: 0; }
+  label { display: flex; gap: 14px; align-items: center; min-height: 56px; padding-block: 10px; border-bottom: 1px solid var(--linha); font-weight: 700; cursor: pointer; }
+  label:first-of-type { margin-top: 20px; }
+  input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--azul); }
+  .resposta { background: var(--noite); color: var(--branco); border-radius: var(--raio); padding: clamp(26px, 4vw, 48px); }
+  [role='status'] { font-size: clamp(22px, 2.6vw, 32px); font-weight: 800; line-height: 1.25; min-height: 5em; }
+  @media (max-width: 900px) { li { width: calc(100% - var(--n) * 2.5%); } li, .teste { grid-template-columns: minmax(0, 1fr); } [role='status'] { min-height: 4em; } }
+  @media (max-width: 600px) { dl { grid-template-columns: minmax(0, 1fr); } }
+</style>

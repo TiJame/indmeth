@@ -1,0 +1,50 @@
+---
+// Moldura das páginas internas: trilha, título, conteúdo e convite.
+import { linkContato, paginas, rotas, textos, type Idioma, type Rota } from '../i18n';
+import Pagina from '../layouts/Pagina.astro';
+interface Props { idioma: Idioma; rota: Rota; titulo: string; descricao: string; chamada: string; abre: string; nome: string; pai?: 'processos'; semConvite?: boolean }
+const { idioma, rota, titulo, descricao, chamada, abre, nome, pai, semConvite } = Astro.props;
+const p = paginas[idioma];
+const trilha = [
+  { nome: 'IndMeth', rota: 'home' as Rota },
+  ...(pai ? [{ nome: p[pai].nome, rota: pai as Rota }] : []),
+  { nome, rota },
+];
+const dados = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: trilha.map((t, i) => ({ '@type': 'ListItem', position: i + 1, name: t.nome, item: new URL(rotas[t.rota][idioma], Astro.site).href })),
+};
+---
+<Pagina idioma={idioma} rota={rota} titulo={titulo} descricao={descricao}>
+  <script is:inline type="application/ld+json" set:html={JSON.stringify(dados)} />
+  <section class="topo">
+    <div class="miolo">
+      <nav aria-label={p.trilha}>
+        <ol>{trilha.map((t, i) => <li>{i === trilha.length - 1 ? <span aria-current="page">{t.nome}</span> : <a href={rotas[t.rota][idioma]}>{t.nome}</a>}</li>)}</ol>
+      </nav>
+      <h1>{chamada}</h1>
+      <p class="abre">{abre}</p>
+    </div>
+  </section>
+  <slot />
+  {!semConvite && (
+    <section class="faixa convite">
+      <div class="miolo">
+        <div><h2>{p.convite.titulo}</h2><p class="abre">{p.convite.texto}</p></div>
+        <a class="botao" href={linkContato(idioma)}>{p.convite.acao}</a>
+      </div>
+    </section>
+  )}
+</Pagina>
+<style>
+  .topo { padding: clamp(20px, 3vw, 40px) var(--margem) clamp(36px, 5vw, 72px); }
+  ol { list-style: none; margin: 0 0 clamp(20px, 3vw, 40px); padding: 0; display: flex; flex-wrap: wrap; font-size: 16px; }
+  li + li::before { content: '/'; margin-inline: 10px; color: var(--azul); }
+  li a, li span { display: inline-block; padding-block: 8px; }
+  h1 { font-size: clamp(36px, 5.6vw, 72px); max-width: 17ch; }
+  .convite { background: var(--azul); color: var(--branco); }
+  .convite .miolo { display: flex; flex-wrap: wrap; gap: 28px 60px; align-items: center; justify-content: space-between; }
+  .convite .botao { background: var(--branco); color: var(--noite); }
+  .convite :global(:focus-visible) { outline-color: var(--branco); }
+</style>

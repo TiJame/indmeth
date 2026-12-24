@@ -39,6 +39,7 @@ h1, h2 { font-weight: 800; line-height: 1.06; letter-spacing: -0.015em; margin: 
 h1 { font-size: clamp(36px, 6.4vw, 84px); }
 h2 { font-size: clamp(30px, 4.4vw, 56px); }
 p { margin: 0; max-width: 60ch; }
+p, li { text-wrap: pretty; }
 .abre { font-size: clamp(18px, 1.7vw, 21px); }
 a { color: inherit; }
 :focus-visible { outline: 3px solid var(--ciano); outline-offset: 3px; }

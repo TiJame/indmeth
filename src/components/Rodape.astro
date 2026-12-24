@@ -1,12 +1,14 @@
 ---
-import { contato, textos, type Idioma } from '../i18n';
+import { contato, menu, paginas, rotas, textos, type Idioma } from '../i18n';
 import Logo from './Logo.astro';
 const { idioma } = Astro.props as { idioma: Idioma };
 const t = textos[idioma];
+const p = paginas[idioma];
 ---
 <footer>
   <div class="miolo">
     <div><Logo id="pe" fundoEscuro nomeUnico={idioma === 'en'} /><p>{t.descritor}</p></div>
+    <nav aria-label={p.menu}>{[...menu, 'privacidade' as const, 'termos' as const].map((k) => <a href={rotas[k][idioma]}>{p[k].nome}</a>)}</nav>
     <address><a href={`mailto:${contato}`}>{contato}</a><br />{t.lugar}</address>
   </div>
 </footer>
@@ -14,6 +16,7 @@ const t = textos[idioma];
   footer { background: var(--noite); color: var(--branco); padding: 48px var(--margem); font-size: 16px; }
   .miolo { display: flex; flex-wrap: wrap; gap: 24px 40px; justify-content: space-between; align-items: end; }
   footer :global(svg) { width: 210px; margin-bottom: 14px; }
+  nav { display: grid; grid-template-columns: repeat(2, auto); gap: 0 36px; }
   address { font-style: normal; }
   a { display: inline-block; padding-block: 8px; }
 </style>

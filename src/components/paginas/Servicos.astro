@@ -1,0 +1,45 @@
+---
+import { paginas, textos, type Idioma } from '../../i18n';
+import Interna from '../Interna.astro';
+const { idioma } = Astro.props as { idioma: Idioma };
+const p = paginas[idioma].servicos;
+const etapas = textos[idioma].etapas.itens;
+---
+<Interna idioma={idioma} rota="servicos" {...p}>
+  {p.itens.map((s, i) => (
+    <section class="etapa">
+      <div class="miolo">
+        <div class="cabeca"><span class="prazo">{etapas[i].prazo}</span><h2>{etapas[i].nome}</h2><p class="abre">{s.acontece}</p></div>
+        <div class="corpo">
+          <div class="recebe"><h3>{p.rotulos[0]}</h3><ul>{s.recebe.map((r) => <li>{r}</li>)}</ul></div>
+          <div class="par">
+            <div><h3>{p.rotulos[1]}</h3><p>{s.precisa}</p></div>
+            <div><h3>{p.rotulos[2]}</h3><p>{s.fim}</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  ))}
+  <section class="faixa fora">
+    <div class="miolo"><h2>{p.fora.titulo}</h2><ul>{p.fora.itens.map((f) => <li>{f}</li>)}</ul></div>
+  </section>
+</Interna>
+<style>
+  .etapa { padding: 0 var(--margem); }
+  .etapa .miolo { border-top: 1px solid var(--linha); padding-block: clamp(36px, 5vw, 72px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 28px clamp(28px, 6vw, 96px); }
+  .cabeca { position: sticky; top: 96px; align-self: start; }
+  .prazo { display: inline-block; background: var(--nevoa); border-radius: 18px; padding: 4px 14px; font-weight: 700; margin-bottom: 14px; }
+  .etapa h2 { font-size: clamp(28px, 3.6vw, 46px); }
+  h3 { font-size: 18px; font-weight: 800; margin: 0 0 8px; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  .recebe { background: var(--noite); color: var(--branco); border-radius: var(--raio); padding: clamp(22px, 3vw, 36px); }
+  .recebe li { font-size: clamp(19px, 2vw, 24px); font-weight: 700; line-height: 1.3; padding-block: 14px; border-top: 1px solid #ffffff38; }
+  .recebe li:first-child { border: 0; }
+  .par { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; padding: 28px clamp(0px, 3vw, 36px) 0; }
+  .fora { background: var(--nevoa); }
+  .fora .miolo { display: grid; grid-template-columns: 1fr 1.35fr; gap: 24px clamp(28px, 6vw, 96px); }
+  .fora li { font-size: 20px; font-weight: 700; padding-block: 16px; border-top: 1px solid var(--linha); }
+  .fora li:first-child { border: 0; padding-top: 6px; }
+  @media (max-width: 900px) { .etapa .miolo, .fora .miolo { grid-template-columns: minmax(0, 1fr); } .cabeca { position: static; } }
+  @media (max-width: 600px) { .par { grid-template-columns: minmax(0, 1fr); } }
+</style>

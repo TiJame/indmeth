@@ -1,5 +1,5 @@
 ---
-import { textos, type Idioma } from '../../i18n';
+import { paginas, processos, rotas, textos, type Idioma } from '../../i18n';
 const { idioma } = Astro.props as { idioma: Idioma };
 const { processos: t, ancoras } = textos[idioma];
 ---
@@ -16,6 +16,7 @@ const { processos: t, ancoras } = textos[idioma];
           <div class="painel" id={`painel-${i}`} aria-labelledby={`aba-${i}`}>
             <h3>{p.nome}</h3>
             <ol>{p.passos.map((s, j) => <li><span>{t.passos[j]}</span><strong>{s}</strong></li>)}</ol>
+            <a href={rotas[processos[i]][idioma]} aria-label={`${paginas[idioma].processos.ver}: ${p.nome}`}>{paginas[idioma].processos.ver}</a>
           </div>
         ))}
       </div>
@@ -60,6 +61,7 @@ const { processos: t, ancoras } = textos[idioma];
   .paineis { display: grid; gap: 24px; }
   .painel { background: var(--branco); border-radius: var(--raio); padding: clamp(22px, 3vw, 40px); }
   .grade:global(.ativo) h3 { position: absolute; clip-path: inset(50%); }
+  .painel a { display: inline-block; margin-top: 22px; padding-block: 8px; font-weight: 800; color: var(--azul); }
   h3 { font-size: 22px; font-weight: 800; margin: 0 0 18px; }
   ol { list-style: none; margin: 0; padding: 0; }
   li { position: relative; margin-left: 9px; padding: 0 0 28px 34px; border-left: 3px solid var(--azul); }

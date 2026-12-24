@@ -1,0 +1,11 @@
+---
+import { paginas, type Idioma } from '../../i18n';
+import Interna from '../Interna.astro';
+import ListaProcessos from '../ListaProcessos.astro';
+const { idioma } = Astro.props as { idioma: Idioma };
+const p = paginas[idioma].processos;
+---
+<Interna idioma={idioma} rota="processos" {...p}>
+  <section class="lista"><div class="miolo"><ListaProcessos idioma={idioma} /></div></section>
+</Interna>
+<style>.lista { padding: 0 var(--margem) var(--bloco); }</style>
