@@ -8,5 +8,6 @@ Site-vitrine em PT e EN e, depois, os produtos. Leia `PROJECT_STATUS.md` primeir
 - Nunca inventar cliente, número, depoimento, preço ou texto jurídico.
 - Todo texto existe em PT e EN na mesma entrega. No inglês, a logo usa o nome em uma cor.
 - Animação nunca esconde conteúdo e respeita `prefers-reduced-motion`.
+- O site é sempre claro: manter `color-scheme: only light` e as metas em `Pagina.astro`, para o modo escuro do aparelho não alterar as cores nem apagar a logo.
 - Segredos só na Cloudflare. Mudança de banco e publicação em produção pedem aprovação.
 - `npm run verificar` precisa passar antes de cada envio. Ao terminar, atualizar `PROJECT_STATUS.md`.

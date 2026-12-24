@@ -6,7 +6,8 @@
 }
 
 :root {
-  color-scheme: light;
+  /* "only" impede o navegador de escurecer o site sozinho */
+  color-scheme: only light;
   --noite: #0a1633;
   --azul: #1f5ae4;
   --ceu: #01a2e8;
@@ -20,7 +21,7 @@
 }
 
 * { box-sizing: border-box; min-width: 0; }
-html { scroll-behavior: smooth; scroll-padding-top: 76px; }
+html { background: var(--branco); scroll-behavior: smooth; scroll-padding-top: 76px; }
 body {
   margin: 0;
   min-height: 100dvh;
