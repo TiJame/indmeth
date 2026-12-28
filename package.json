@@ -8,10 +8,10 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "astro build && node scripts/seguranca.mjs",
     "preview": "astro preview",
     "marca": "node scripts/gerar-marca.mjs",
-    "verificar": "npm run -s testar && astro check && astro build && node scripts/verificar.mjs",
+    "verificar": "npm run -s testar && astro check && npm run -s build && node scripts/verificar.mjs",
     "deploy": "npm run verificar && wrangler deploy",
     "testar": "tsc -p worker && node --test worker/*.test.ts"
   },

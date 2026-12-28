@@ -2,7 +2,7 @@
 import fonte from '@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2?url';
 import Rodape from '../components/Rodape.astro';
 import Topo from '../components/Topo.astro';
-import { contato, publicado, rotas, textos, type Idioma, type Rota } from '../i18n';
+import { contato, medicao, publicado, rotas, textos, type Idioma, type Rota } from '../i18n';
 import '../styles/tokens.css';
 import '../styles/logo.css';
 
@@ -55,5 +55,6 @@ const url = (c: string) => new URL(c, Astro.site).href;
     <Topo idioma={idioma} rota={rota ?? 'home'} />
     <main id="conteudo"><slot /></main>
     <Rodape idioma={idioma} />
+    {medicao && <script is:inline defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={JSON.stringify({ token: medicao })} />}
   </body>
 </html>

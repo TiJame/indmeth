@@ -2,7 +2,16 @@
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Strict-Transport-Security: max-age=31536000
+  Cross-Origin-Opener-Policy: same-origin
+  # CSP
 
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
+
+https://indmeth.jaimedias-contato.workers.dev/*
+  X-Robots-Tag: noindex
+
+/marca/assinatura
+  X-Robots-Tag: noindex

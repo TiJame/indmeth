@@ -4,7 +4,7 @@ import { join, relative } from 'node:path';
 
 const raiz = 'dist';
 const erros = [];
-const paginas = readdirSync(raiz, { recursive: true }).filter((f) => f.endsWith('.html')).map((f) => join(raiz, f));
+const paginas = readdirSync(raiz, { recursive: true }).filter((f) => f.endsWith('.html') && !f.startsWith('marca/')).map((f) => join(raiz, f));
 const existe = (c) => {
   const p = join(raiz, decodeURIComponent(c.split(/[?#]/)[0]));
   return [p.endsWith('/') ? '' : p, `${p}.html`, join(p, 'index.html')].some((x) => x && existsSync(x));
@@ -36,5 +36,6 @@ for (const arq of paginas) {
   for (const [, , u] of alt) if (!existe(new URL(u).pathname)) falha(`par de idioma não existe: ${u}`);
 }
 for (const f of ['404.html', 'en/404.html', 'favicon.ico', 'marca/compartilhar-pt.png', 'marca/compartilhar-en.png']) if (!existsSync(join(raiz, f))) erros.push(`falta ${f}`);
+if (!/Content-Security-Policy: .*sha256-/.test(readFileSync(join(raiz, '_headers'), 'utf8'))) erros.push('falta a regra de segurança em _headers');
 if (erros.length) { console.error(erros.join('\n')); process.exit(1); }
 console.log(`${paginas.length} páginas conferidas, sem erros.`);

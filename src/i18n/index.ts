@@ -31,4 +31,4 @@ export type Rota = keyof typeof rotas;
 
 export const menu = ['servicos', 'processos', 'metodo', 'produtos'] as const;
 export const linkContato = (i: Idioma) => `${rotas.home[i]}#${textos[i].ancoras.contato}`;
-export { contato, publicado, turnstile } from '../config';
+export { contato, medicao, publicado, turnstile } from '../config';

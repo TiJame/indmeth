@@ -37,7 +37,7 @@ worker/               formulário, fila e e-mails
 src/config.ts         e-mail, publicação e chave pública do antirrobô
 src/marca/logo.ts     geometria da logo
 src/styles/           tokens da marca e movimentos da logo
-scripts/              ícones (`npm run marca`) e conferência do site gerado
+scripts/              ícones (`npm run marca`), regra de segurança e conferência do site gerado
 public/_headers       cabeçalhos de segurança
 ```
 Páginas novas entram em `rotas` (`src/i18n/index.ts`), sempre com o par PT/EN.

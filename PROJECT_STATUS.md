@@ -11,7 +11,11 @@
 - Testado: 360, 390, 768 e 1200 px, PT e EN, teclado, movimento reduzido e sem JavaScript. Lighthouse local: 100 em desempenho, acessibilidade e boas práticas. SEO fica baixo de propósito, por causa do `noindex`.
 - Fora dos buscadores (`noindex`) até `publicado = true` em `src/i18n/index.ts`, na Sprint 5.
 - `npm audit`: avisos em dependências do Astro (svgo), usadas só na geração do site. Não rodar `audit fix --force`, que volta o Astro para a versão 5.
+- **Sprint 5, no ar: em andamento.** Regra de segurança (CSP) gerada no build por `scripts/seguranca.mjs`, HSTS, assinatura para o Gmail em `/marca/assinatura` e medição sem cookies pronta (falta o código em `src/config.ts`, `medicao`).
+- **Publicação:** `main` é a produção; o trabalho segue na branch e vai para `main` depois de testado. Falta trocar a branch de produção no painel da Cloudflare. **Para voltar atrás:** Cloudflare → indmeth → Deployments → versão anterior → Rollback; ou reverter o commit em `main`.
 
 ## Próximos passos
-1. Responder como `contato@` pelo Gmail (SMTP do Resend, chave separada) e assinatura.
-2. Sprint 5: cabeçalhos de segurança, medição sem cookies, voltar a produção para `main`, liberar o Google e, após 7 dias estáveis, desligar a Vercel. Antes de liberar o Google: revisão jurídica de privacidade e termos.
+1. No painel: branch de produção `main`; Web Analytics e o código dela.
+2. Responder como `contato@` pelo Gmail.
+3. Revisão jurídica de privacidade e termos; depois, `publicado = true`, Search Console e sitemap.
+4. Após 7 dias estáveis (a partir de 04/01/2027), apagar o projeto da Vercel.

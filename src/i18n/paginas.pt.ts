@@ -1,4 +1,4 @@
-import { turnstile } from '../config';
+import { medicao, turnstile } from '../config';
 
 export interface Detalhe {
   titulo: string; descricao: string; chamada: string; abre: string;
@@ -186,7 +186,8 @@ export const paginasPt = {
     chamada: 'Privacidade',
     abre: 'Versão provisória, para a fase de testes do site. Descreve o que ele faz hoje.',
     secoes: [
-      ['O que não fazemos', 'Este site não usa cookies de propaganda, não faz rastreamento entre sites e não carrega ferramentas de análise de terceiros.'],
+      ['O que não fazemos', medicao ? 'Este site não usa cookies de propaganda nem acompanha você em outros sites.' : 'Este site não usa cookies de propaganda, não faz rastreamento entre sites e não carrega ferramentas de análise de terceiros.'],
+      ...(medicao ? [['Medição de visitas', 'Contamos visitas com o Cloudflare Web Analytics, que não usa cookies nem cria um perfil seu. Vemos apenas totais, como páginas abertas, país e tipo de aparelho.']] : []),
       ['O que fica no seu navegador', 'Um único aviso, apagado quando você fecha a aba, para que a animação de abertura não se repita a cada página.'],
       ...(turnstile ? [
         ['Formulário', 'Ao enviar, você nos informa nome, e-mail e uma mensagem. Guardamos também a data e o idioma. Usamos esses dados só para responder a você e tratar do seu pedido. Não vendemos nem usamos para propaganda.'],

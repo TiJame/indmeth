@@ -1,4 +1,4 @@
-import { turnstile } from '../config';
+import { medicao, turnstile } from '../config';
 import type { Paginas } from './paginas.pt';
 
 export const paginasEn: Paginas = {
@@ -183,7 +183,8 @@ export const paginasEn: Paginas = {
     chamada: 'Privacy',
     abre: 'Provisional version, for the site’s test phase. It describes what the site does today.',
     secoes: [
-      ['What we don’t do', 'This site uses no advertising cookies, does not track you across sites and loads no third-party analytics tools.'],
+      ['What we don’t do', medicao ? 'This site uses no advertising cookies and does not follow you to other sites.' : 'This site uses no advertising cookies, does not track you across sites and loads no third-party analytics tools.'],
+      ...(medicao ? [['Measuring visits', 'We count visits with Cloudflare Web Analytics, which uses no cookies and builds no profile of you. We only see totals, such as pages opened, country and device type.']] : []),
       ['What stays in your browser', 'A single marker, erased when you close the tab, so the opening animation doesn’t repeat on every page.'],
       ...(turnstile ? [
         ['Form', 'When you send it, you give us your name, email and a message. We also keep the date and language. We use this only to reply and deal with your request. We don’t sell it or use it for advertising.'],
