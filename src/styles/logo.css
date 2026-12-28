@@ -1,15 +1,16 @@
 /* Movimentos da logo: abrir, carregando, toque */
-.traco{stroke-dasharray:1 2;stroke-dashoffset:0}
-@keyframes wipe{from{stroke-dashoffset:1}}
-@keyframes drop{0%{transform:translateY(-190px);opacity:0}35%{opacity:1}60%{transform:none}76%{transform:translateY(-34px)}100%{transform:none}}
-@keyframes let{from{transform:translateY(60px);opacity:0}}
-.abrir .traco{animation:wipe .4s both cubic-bezier(.5,0,.3,1)}
-.abrir .traco-subida1{animation-delay:.28s;animation-duration:.5s}
-.abrir .traco-dobra{animation-delay:.68s;animation-duration:.3s}
-.abrir .traco-subida2{animation-delay:.88s;animation-duration:.55s}
-.abrir .traco-entrega{animation-delay:1.3s;animation-duration:.45s}
-.abrir .parte-ponto{animation:drop .8s 1.35s both cubic-bezier(.4,0,.5,1)}
-.abrir .letra{animation:let .55s calc(1.45s + var(--i)*.055s) both cubic-bezier(.2,.8,.2,1)}
+/* Abrir: os contornos se desenham, uma luz corre por eles e a cor entra. */
+@keyframes surge{from{opacity:0}}
+@keyframes some{to{opacity:0}}
+@keyframes traca{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes corre{0%{stroke-dashoffset:.12;opacity:0}15%,75%{opacity:1}100%{stroke-dashoffset:-1;opacity:0}}
+@keyframes let{from{transform:translateY(12px);opacity:0}}
+.contorno{stroke-dasharray:1 1}
+.corre{stroke-dasharray:.1 1.2;opacity:0}
+.abrir .contorno{animation:traca 1.05s calc(var(--k)*.07s) both cubic-bezier(.45,0,.25,1),some .4s 1.5s forwards}
+.abrir .corre{animation:corre 1.15s calc(.3s + var(--k)*.07s) both cubic-bezier(.4,0,.4,1)}
+.abrir .parte{animation:surge .6s 1s both ease-out}
+.abrir .letra{animation:let .55s calc(1.05s + var(--i)*.035s) both cubic-bezier(.2,.7,.2,1)}
 @keyframes run{0%,45%,100%{opacity:.16}18%{opacity:1}}
 .carregando .parte{animation:run 1.9s infinite both ease-in-out}
 .carregando .parte-subida1{animation-delay:.18s}
@@ -20,4 +21,4 @@
 @keyframes hop{0%,100%{transform:none}35%{transform:translateY(-70px)}65%{transform:none}82%{transform:translateY(-16px)}}
 .toque:hover .parte-ponto,.toque.ir .parte-ponto{animation:hop .65s cubic-bezier(.4,0,.5,1)}
 .logo{overflow:visible;display:block}
-@media(prefers-reduced-motion:reduce){.traco,.parte-ponto,.letra,.parte{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){.contorno,.corre,.parte-ponto,.letra,.parte{animation:none!important;transition:none!important}}

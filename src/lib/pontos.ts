@@ -235,7 +235,8 @@ export const animar = (tela: HTMLCanvasElement, quadro: (c: CanvasRenderingConte
     if (!visivel || parado.matches) return;
     const dt = Math.min(Math.max(agora - antes, 0) / 1000, 0.05);
     antes = agora;
-    pintar(dt);
+    // Durante a abertura da logo a cena espera, para não disputar o aparelho com ela.
+    if (!document.documentElement.classList.contains('abrindo')) pintar(dt);
     id = requestAnimationFrame(rodar);
   };
   const seguir = () => { if (!id) { antes = performance.now(); id = requestAnimationFrame(rodar); } };
@@ -297,32 +298,34 @@ const CIANO = [34, 203, 234] as const;
 export const mescla = (l: number) => `rgb(${AZUL.map((v, i) => Math.round(v + (CIANO[i] - v) * l)).join()})`;
 
 /** Uma nuvem de pontos que muda de figura. Fundo escuro. */
-export const figuras = (tela: HTMLCanvasElement, nomes: NomeFigura[], itens: HTMLElement[] = []) => {
+export const figuras = (tela: HTMLCanvasElement, nomes: NomeFigura[], itens: HTMLElement[] = [], modo: { giro?: number; ritmo?: number } = {}) => {
   const prontas = new Map<number, Figura>();
   const pega = (i: number) => { if (!prontas.has(i)) prontas.set(i, preparar(nomes[i])); return prontas.get(i)!; };
   const ac = sorteio(5);
   const atraso = Array.from({ length: N }, () => ac() * 0.35);
   let para = pega(0), mt = 0, tempo = 0;
   // Começa solta e se junta.
-  let ini: P[] = para.pontos.map(([x, y, z, l]) => [x * 1.25 + (ac() - 0.5) * 1.1, y * 1.15 + (ac() - 0.5) * 1.1, z + (ac() - 0.5), l]);
+  const soltar = () => para.pontos.map(([x, y, z, l]): P => [x * 1.25 + (ac() - 0.5) * 1.1, y * 1.15 + (ac() - 0.5) * 1.1, z + (ac() - 0.5), l]);
+  let ini = soltar();
   const lugar = (i: number): P => {
     const k = suave(mt * 1.35 - atraso[i]), a = ini[i], b = para.pontos[i], v = Math.sin(k * Math.PI) * 0.16;
     return [a[0] + (b[0] - a[0]) * k - (b[1] - a[1]) * v, a[1] + (b[1] - a[1]) * k + (b[0] - a[0]) * v, a[2] + (b[2] - a[2]) * k + v * 0.6, a[3] + (b[3] - a[3]) * k];
   };
-  const ir = (n: number) => {
+  const ir = (n: number, solta = false) => {
     const nova = pega(n);
-    if (nova === para) return;
+    if (nova === para && !solta) return;
     ini = Array.from({ length: N }, (_, i) => lugar(i));
     para = nova; mt = 0;
+    if (solta) ini = soltar();
     if (cena.parado.matches) cena.pintar();
   };
   const passo = itens.length ? revezar(itens, ir) : undefined;
   const cena = animar(tela, (c, L, A, dt) => {
     tempo += dt;
-    mt = cena?.parado.matches ? 1 : Math.min(1, mt + dt / 1.7);
+    mt = cena?.parado.matches ? 1 : Math.min(1, mt + dt / (modo.ritmo ?? 1.7));
     passo?.(dt);
     const g = Math.min(1.25, Math.max(0.62, Math.min(L, A) / 530)), R = Math.min(L / 2.32, A / 2.02);
-    const lon = -0.12 + Math.sin(tempo * 0.35) * 0.42, [co, si, ci, sn] = [Math.cos(lon), Math.sin(lon), Math.cos(0.2), Math.sin(0.2)];
+    const lon = modo.giro ?? -0.12 + Math.sin(tempo * 0.35) * 0.42, [co, si, ci, sn] = [Math.cos(lon), Math.sin(lon), Math.cos(0.2), Math.sin(0.2)];
     const vira = ([x, y, z]: readonly number[]): V => { const a = x * co + z * si, b = -x * si + z * co, q = y * sn + b * ci, p = 1 + q * 0.13; return [L / 2 + a * R * p, A / 2 - (y * ci - b * sn) * R * p, q]; };
     const pts = Array.from({ length: N }, (_, i): P => { const o = lugar(i); return [...vira(o), o[3]]; }).sort((a, b) => a[2] - b[2]);
     for (const [x, y, z, l] of pts) {

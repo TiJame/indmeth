@@ -8,18 +8,58 @@ const { casa, grupos } = solucoes[idioma];
 <section class="faixa">
   <div class="miolo">
     <div class="topo"><div><h2>{casa.titulo}</h2><p class="abre">{casa.texto}</p></div><a class="botao" href={rotas.solucoes[idioma]}>{casa.acao}</a></div>
-    <ul>{grupos.map((g, i) => <li><a href={`${rotas.solucoes[idioma]}#g${i + 1}`}><IconeSolucao n={i} /><h3>{g.nome}</h3><p>{g.resumo}</p></a></li>)}</ul>
+    <ul class="cartoes">{grupos.map((g, i) => <li><a href={`${rotas.solucoes[idioma]}#g${i + 1}`}><IconeSolucao n={i} /><h3>{g.nome}</h3><p>{g.resumo}</p></a></li>)}</ul>
   </div>
 </section>
+<script>
+  import { figuras } from '../../lib/pontos';
+  // Com o mouse em cima, o ícone vira a cena em pontos e acompanha o movimento.
+  document.querySelectorAll<HTMLElement>('.cartoes').forEach((lista) => {
+    const tela = document.createElement('canvas'), modo = { giro: 0, ritmo: 0.9 };
+    let ir: ReturnType<typeof figuras> | undefined, alvo = 0;
+    tela.setAttribute('aria-hidden', 'true');
+    lista.querySelectorAll('a').forEach((a, i) => {
+      const abrir = () => {
+        if (a.contains(tela) || !matchMedia('(min-width: 601px)').matches) return;
+        a.append(tela);
+        ir ??= figuras(tela, ['ordem', 'medidor', 'quadro', 'equipe', 'qualidade', 'manutencao', 'estoque', 'rede'], [], modo);
+        ir(i, true);
+      };
+      const fechar = () => { if (a.contains(tela)) tela.remove(); };
+      a.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') abrir(); });
+      a.addEventListener('pointerleave', fechar);
+      a.addEventListener('focus', () => { if (a.matches(':focus-visible')) abrir(); });
+      a.addEventListener('blur', fechar);
+      a.addEventListener('pointermove', (e) => {
+        const r = a.getBoundingClientRect();
+        alvo = ((e.clientX - r.left) / r.width - 0.5) * 1.1;
+        modo.giro += (alvo - modo.giro) * 0.18;
+      });
+    });
+  });
+</script>
 <style>
   .topo { display: flex; flex-wrap: wrap; gap: 20px 60px; align-items: end; justify-content: space-between; }
   .topo > div { flex: 1 1 420px; }
   ul { list-style: none; margin: 34px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-  a:not(.botao) { display: block; height: 100%; padding: clamp(22px, 2.6vw, 34px); border-radius: var(--raio); background: var(--nevoa); text-decoration: none; transition: background 0.2s, color 0.2s; }
-  a:not(.botao):hover { background: var(--azul); color: var(--branco); }
-  a:not(.botao):hover :global(svg) { color: var(--branco); }
-  ul :global(svg) { color: var(--azul); transition: color 0.2s; }
+  .cartoes a { position: relative; display: flex; flex-direction: column; justify-content: end; height: 100%; min-height: 316px; padding: clamp(20px, 2.2vw, 30px); border-radius: var(--raio); background: var(--nevoa); text-decoration: none; overflow: hidden; transition: background 0.35s, color 0.35s, transform 0.35s cubic-bezier(0.3, 0.8, 0.3, 1); }
+  .cartoes :global(svg) { margin-bottom: auto; color: var(--azul); transition: opacity 0.25s, transform 0.35s; }
+  .cartoes :global(canvas) { position: absolute; top: 4px; left: 0; width: 100%; height: 53%; animation: chega 0.3s both; }
+  @keyframes chega { from { opacity: 0; } }
   h3 { font-size: 21px; font-weight: 800; line-height: 1.2; margin: 26px 0 6px; }
+  .cartoes p { font-size: 16px; line-height: 1.4; }
+  @media (hover: hover) {
+    .cartoes a:hover { background: var(--noite); color: var(--branco); transform: translateY(-6px); }
+    .cartoes a:hover :global(svg) { opacity: 0; transform: scale(1.25); }
+  }
+  .cartoes a:focus-visible { background: var(--noite); color: var(--branco); }
+  .cartoes a:focus-visible :global(svg) { opacity: 0; }
   @media (max-width: 1040px) { ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (max-width: 600px) { ul { grid-template-columns: minmax(0, 1fr); gap: 10px; } a:not(.botao) { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 0 18px; padding: 18px 20px; } ul :global(svg) { width: 44px; grid-row: 1 / 3; align-self: center; } h3 { margin: 0; font-size: 20px; } }
+  @media (max-width: 600px) {
+    ul { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .cartoes a { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 0 18px; min-height: 0; padding: 18px 20px; }
+    .cartoes a :global(svg) { width: 44px; grid-row: 1 / 3; align-self: center; margin: 0; opacity: 1; }
+    h3 { margin: 0; font-size: 20px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .cartoes a:hover { transform: none; } }
 </style>

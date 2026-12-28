@@ -95,8 +95,8 @@ const { home, diagrama: d } = textos[idioma];
   };
 
   let t = 0, tempo = 0, auto = true;
-  // Espera a abertura da logo e um tempo para a pessoa ver o caminho de hoje.
-  let espera = document.documentElement.classList.contains('abrindo') ? 2.6 : 2.2;
+  // Um tempo para a pessoa ver o caminho de hoje.
+  let espera = 2.2;
   const legenda = () => {
     controle.setAttribute('aria-valuetext', (t < 0.5 ? controle.dataset.hoje : controle.dataset.depois)!);
   };

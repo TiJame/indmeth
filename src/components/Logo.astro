@@ -1,5 +1,5 @@
 ---
-import { claro, escuro, letras, mascaras, partes, type Parte } from '../marca/logo';
+import { claro, escuro, letras, partes, type Parte } from '../marca/logo';
 
 interface Props {
   /** Prefixo único na página, para não misturar degradês. */
@@ -25,17 +25,18 @@ const abrir = movimento === 'abrir';
         {g.cores.map(([o, c]) => <stop offset={o} stop-color={c} />)}
       </linearGradient>
     ))}
-    {abrir && ordem.map((k) => (
-      <mask id={`${id}-m-${k}`} maskUnits="userSpaceOnUse" x="80" y="280" width="740" height="560">
-        <path class={`traco traco-${k}`} d={mascaras[k][0]} pathLength="1" fill="none" stroke="#fff" stroke-width={mascaras[k][1]} />
-      </mask>
-    ))}
   </defs>
   {ordem.map((k) => (
-    <g class={`parte parte-${k}`} mask={abrir ? `url(#${id}-m-${k})` : undefined}>
+    <g class={`parte parte-${k}`}>
       <path d={partes[k]} fill={`url(#${id}-${k})`} stroke={k.startsWith('subida') ? undefined : `url(#${id}-${k})`} stroke-width="1.4" />
     </g>
   ))}
   <g class="parte parte-ponto"><circle cx="175.5" cy="391" r="50.5" fill={`url(#${id}-ponto)`} /></g>
+  {abrir && [...ordem.map((k) => partes[k]), 'M175.5 340.5a50.5 50.5 0 1 1 0 101a50.5 50.5 0 1 1 0-101z'].map((d, i) => (
+    <g style={`--k:${i}`}>
+      <path class="contorno" d={d} pathLength="1" fill="none" stroke={`url(#${id}-${ordem[i] ?? 'ponto'})`} stroke-width="5" />
+      <path class="corre" d={d} pathLength="1" fill="none" stroke="#7fe6fb" stroke-width="8" stroke-linecap="round" />
+    </g>
+  ))}
   {!soSimbolo && letras.map((d, i) => <path class="letra" style={`--i:${i}`} d={d} fill={i < 3 ? base : destaque} />)}
 </svg>

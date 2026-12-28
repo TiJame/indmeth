@@ -9,7 +9,7 @@ const { nomeUnico } = Astro.props as { nomeUnico: boolean };
     if (!sessionStorage.abertura) {
       sessionStorage.abertura = '1';
       document.documentElement.classList.add('abrindo');
-      setTimeout(() => document.documentElement.classList.remove('abrindo'), 2900);
+      setTimeout(() => document.documentElement.classList.remove('abrindo'), 2400);
     }
   } catch {}
 </script>
@@ -17,7 +17,7 @@ const { nomeUnico } = Astro.props as { nomeUnico: boolean };
   .abertura { display: none; }
   :global(.abrindo) .abertura {
     position: fixed; inset: 0; z-index: 20; display: grid; place-items: center;
-    background: var(--branco); pointer-events: none; animation: sair 0.45s 2.35s both;
+    background: var(--branco); pointer-events: none; animation: sair 0.4s 1.95s both;
   }
   .abertura :global(svg) { width: min(620px, 74vw); }
   @keyframes sair { to { opacity: 0; visibility: hidden; } }
