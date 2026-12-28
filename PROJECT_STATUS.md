@@ -13,8 +13,10 @@
 - `npm audit`: avisos em dependências do Astro (svgo), usadas só na geração do site. Não rodar `audit fix --force`, que volta o Astro para a versão 5.
 - **Sprint 5, no ar: em andamento.** Regra de segurança (CSP) gerada no build por `scripts/seguranca.mjs`, HSTS, assinatura para o Gmail em `/marca/assinatura` e medição sem cookies ligada automaticamente pela Cloudflare no domínio (não incluir outro código, para não contar em dobro).
 - **Publicação:** `main` é a produção; o trabalho segue na branch e vai para `main` depois de testado. **Para voltar atrás:** Cloudflare → indmeth → Deployments → versão anterior → Rollback; ou reverter o commit em `main`.
+- **Sprint 6, motor comercial: pronta, falta ligar o acesso.** Área interna em `/painel` (contatos, etapa, roteiro da conversa e proposta em PDF, PT e EN), fechada até `ACESSO_TIME` e `ACESSO_AUD` serem preenchidos em `wrangler.jsonc`. Dois artigos em cada idioma.
 
 ## Próximos passos
-1. Responder como `contato@` pelo Gmail.
-2. Revisão jurídica de privacidade e termos; depois, `publicado = true`, Search Console e sitemap.
-3. Após 7 dias estáveis (a partir de 04/01/2027), apagar o projeto da Vercel.
+1. Cloudflare Access para `/painel`, depois um teste do formulário à proposta.
+2. Responder como `contato@` pelo Gmail.
+3. Revisão jurídica de privacidade e termos; depois, `publicado = true`, Search Console e sitemap.
+4. Após 7 dias estáveis (a partir de 04/01/2027), apagar o projeto da Vercel.

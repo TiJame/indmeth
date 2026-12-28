@@ -3,13 +3,14 @@
   "name": "indmeth",
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": ["/api/*"] },
+  "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": ["/api/*", "/painel"] },
   // Sem id: a Cloudflare cria o espaço no primeiro envio e o reaproveita nos seguintes.
   "kv_namespaces": [{ "binding": "CONTATOS" }],
   "ratelimits": [{ "name": "LIMITE", "namespace_id": "7301", "simple": { "limit": 5, "period": 60 } }],
   // Reenvia os e-mails que falharam.
   "triggers": { "crons": ["*/30 * * * *"] },
-  "vars": { "SITE": "https://indmeth.com.br" },
+  // ACESSO_*: time e aplicativo do Cloudflare Access que protege /painel (não são segredo). Vazios: painel fechado.
+  "vars": { "SITE": "https://indmeth.com.br", "ACESSO_TIME": "", "ACESSO_AUD": "" },
   "observability": { "enabled": true }
   // Segredos, só no painel: TURNSTILE_SECRET e RESEND_API_KEY.
 }

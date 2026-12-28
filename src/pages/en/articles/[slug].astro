@@ -1,0 +1,7 @@
+---
+import Artigo from '../../../components/paginas/Artigo.astro';
+import { rotas } from '../../../i18n';
+import { artigos } from '../../../i18n/artigos';
+export const getStaticPaths = () => artigos.map((id) => ({ params: { slug: rotas[id].en.split('/').pop() }, props: { id } }));
+---
+<Artigo idioma="en" id={Astro.props.id} />

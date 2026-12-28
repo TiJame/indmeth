@@ -7,12 +7,14 @@ export interface Ambiente {
   SITE: string;
   TURNSTILE_SECRET?: string;
   RESEND_API_KEY?: string;
+  ACESSO_TIME?: string;
+  ACESSO_AUD?: string;
 }
 export interface Contato { id: string; quando: string; nome: string; email: string; mensagem: string; idioma: 'pt' | 'en' }
 interface Pendente extends Contato { equipe?: true; visitante?: true }
 
 /** 24 meses. O próprio armazenamento apaga o contato no prazo. */
-const PRAZO = 730 * 24 * 3600;
+export const PRAZO = 730 * 24 * 3600;
 const TAMANHO = 20_000;
 
 const responder = (status: number, erro?: string) =>

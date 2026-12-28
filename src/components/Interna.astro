@@ -1,13 +1,14 @@
 ---
 // Moldura das páginas internas: trilha, título, conteúdo e convite.
 import { linkContato, paginas, rotas, textos, type Idioma, type Rota } from '../i18n';
+import { textosArtigos } from '../i18n/artigos';
 import Pagina from '../layouts/Pagina.astro';
-interface Props { idioma: Idioma; rota: Rota; titulo: string; descricao: string; chamada: string; abre: string; nome: string; pai?: 'processos'; semConvite?: boolean }
+interface Props { idioma: Idioma; rota: Rota; titulo: string; descricao: string; chamada: string; abre: string; nome: string; pai?: 'processos' | 'artigos'; semConvite?: boolean }
 const { idioma, rota, titulo, descricao, chamada, abre, nome, pai, semConvite } = Astro.props;
 const p = paginas[idioma];
 const trilha = [
   { nome: 'IndMeth', rota: 'home' as Rota },
-  ...(pai ? [{ nome: p[pai].nome, rota: pai as Rota }] : []),
+  ...(pai ? [{ nome: pai === 'artigos' ? textosArtigos[idioma].nome : p[pai].nome, rota: pai as Rota }] : []),
   { nome, rota },
 ];
 const dados = {

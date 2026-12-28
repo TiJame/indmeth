@@ -190,7 +190,7 @@ export const paginasPt = {
       ...(medicao ? [['Medição de visitas', 'Contamos visitas com o Cloudflare Web Analytics, que não usa cookies nem cria um perfil seu. Vemos apenas totais, como páginas abertas, país e tipo de aparelho.']] : []),
       ['O que fica no seu navegador', 'Um único aviso, apagado quando você fecha a aba, para que a animação de abertura não se repita a cada página.'],
       ...(turnstile ? [
-        ['Formulário', 'Ao enviar, você nos informa nome, e-mail e uma mensagem. Guardamos também a data e o idioma. Usamos esses dados só para responder a você e tratar do seu pedido. Não vendemos nem usamos para propaganda.'],
+        ['Formulário', 'Ao enviar, você nos informa nome, e-mail e uma mensagem. Guardamos também a data, o idioma e as anotações da nossa conversa com você. Usamos esses dados só para responder a você e tratar do seu pedido. Não vendemos nem usamos para propaganda.'],
         ['Por quanto tempo', 'O registro do formulário é apagado automaticamente em até 24 meses. O e-mail que recebemos com a sua mensagem é apagado quando você pedir ou quando não for mais necessário.'],
         ['Quem processa esses dados para nós', 'A Cloudflare guarda o registro, encaminha nossos e-mails e confere se quem envia é uma pessoa, usando dados técnicos do navegador e da conexão. O Resend envia os e-mails. Essas empresas podem processar dados fora do Brasil.'],
         ['Seus direitos', 'Você pode pedir para ver, corrigir ou apagar seus dados escrevendo para contato@indmeth.com.br.'],

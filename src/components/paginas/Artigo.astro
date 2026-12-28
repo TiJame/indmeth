@@ -1,0 +1,61 @@
+---
+import { artigos, publicadoEm, textosArtigos, type IdArtigo } from '../../i18n/artigos';
+import { rotas, textos, type Idioma } from '../../i18n';
+import Interna from '../Interna.astro';
+const { idioma, id } = Astro.props as { idioma: Idioma; id: IdArtigo };
+const { secoes, ...p } = textosArtigos[idioma].itens[id];
+const outro = artigos.find((a) => a !== id)!;
+const data = new Date(`${publicadoEm[id]}T12:00:00Z`).toLocaleDateString(textos[idioma].html, { dateStyle: 'long', timeZone: 'UTC' });
+const org = { '@type': 'Organization', name: 'IndMeth', url: new URL('/', Astro.site).href };
+const dados = { '@context': 'https://schema.org', '@type': 'Article', headline: p.chamada, description: p.descricao, datePublished: publicadoEm[id], inLanguage: textos[idioma].html, author: org, publisher: org, mainEntityOfPage: new URL(rotas[id][idioma], Astro.site).href };
+---
+<Interna idioma={idioma} rota={id} pai="artigos" {...p}>
+  <script is:inline type="application/ld+json" set:html={JSON.stringify(dados)} />
+  <article>
+    <div class="miolo">
+      <p class="data"><time datetime={publicadoEm[id]}>{data}</time></p>
+      {secoes.map(([titulo, ...blocos]) => (
+        <section>
+          <h2>{titulo}</h2>
+          <div>{blocos.map((b) => typeof b === 'string' ? <p>{b}</p> : 'lista' in b ? <ul>{b.lista.map((i) => <li>{i}</li>)}</ul> : (
+            <figure>
+              <table>
+                <thead><tr>{b.tabela[0].map((c) => <th scope="col">{c}</th>)}</tr></thead>
+                <tbody>{b.tabela.slice(1).map((l) => <tr>{l.map((c, i) => <td data-coluna={b.tabela[0][i]}>{c}</td>)}</tr>)}</tbody>
+              </table>
+              {b.nota && <figcaption>{b.nota}</figcaption>}
+            </figure>
+          ))}</div>
+        </section>
+      ))}
+      <a class="outro" href={rotas[outro][idioma]}>{textosArtigos[idioma].itens[outro].chamada}</a>
+    </div>
+  </article>
+</Interna>
+<style>
+  article { padding: 0 var(--margem) var(--bloco); }
+  .data { font-size: 16px; margin-bottom: 20px; }
+  section { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 10px 48px; border-top: 1px solid var(--linha); padding-block: clamp(28px, 4vw, 52px); }
+  h2 { font-size: clamp(24px, 2.4vw, 32px); line-height: 1.15; margin: 0; }
+  section p, li { font-size: 19px; line-height: 1.6; max-width: 62ch; }
+  section p + p, section p + ul, ul + p { margin-top: 18px; }
+  ul { margin: 0; padding-left: 22px; }
+  li + li { margin-top: 10px; }
+  li::marker { color: var(--azul); }
+  figure { margin: 28px 0; background: var(--noite); color: var(--branco); border-radius: var(--raio); padding: clamp(18px, 2.6vw, 34px); }
+  table { width: 100%; border-collapse: collapse; font-size: 17px; line-height: 1.35; }
+  th, td { text-align: left; vertical-align: top; padding: 11px 14px 11px 0; }
+  th { font-weight: 800; border-bottom: 3px solid var(--ciano); }
+  td { border-bottom: 1px solid #2b3c68; }
+  tr:last-child td { border-bottom: 0; }
+  figcaption { font-size: 15px; margin-top: 12px; }
+  .outro { display: block; font-size: clamp(24px, 3vw, 38px); font-weight: 800; line-height: 1.15; border-top: 1px solid var(--linha); padding-top: 34px; color: var(--azul); }
+  @media (max-width: 860px) { section { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 600px) {
+    thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+    tr { display: block; padding-block: 12px; border-bottom: 1px solid #2b3c68; }
+    td { display: grid; grid-template-columns: 6.4em minmax(0, 1fr); border: 0; padding: 3px 0; }
+    td::before { content: attr(data-coluna); font-weight: 800; }
+    tr:last-child { border: 0; padding-bottom: 0; }
+  }
+</style>

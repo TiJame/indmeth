@@ -47,3 +47,6 @@ Lighthouse 95+ no celular, página inicial até 200 KB comprimidos sem contar fo
 
 ## Segurança
 Segredos só no Worker. Cabeçalhos CSP, HSTS e nosniff. Limite por IP no formulário. Campos validados no servidor. Contatos apagados após 24 meses sem relação comercial.
+
+## Área interna (`/painel`)
+Página gerada pelo Worker (`worker/painel.ts`), sem arquivo público. O Cloudflare Access pede o login e o Worker confere a assinatura do crachá (`worker/acesso.ts`), inclusive no endereço `workers.dev`. Sem configuração, responde 403. As fichas ficam no mesmo registro do contato, com o prazo de 24 meses contado da chegada. A proposta (`worker/proposta.ts`) vira PDF pela impressão do navegador. Valores e condições nunca entram no código.
