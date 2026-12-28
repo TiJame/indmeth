@@ -172,6 +172,23 @@ export const paginasEn: Paginas = {
       pessoa: 'The analyst interprets the gap. The system delivers a checked number and where it came from.',
     },
   },
+  publicacoes: {
+    nome: 'Posts',
+    titulo: 'Posts | IndMeth, Industrial Methods',
+    descricao: 'What IndMeth publishes about method, industrial processes, data and automation.',
+    chamada: 'Posts',
+    abre: 'Short ideas about method, process and automation. The same ones we share on LinkedIn.',
+    casa: 'Posts',
+    todas: 'See all',
+    assine: 'Get them by email',
+    promessa: 'One message when a new post comes out. Leave whenever you like.',
+    email: 'Your email',
+    botao: 'Subscribe',
+    enviando: 'Sending...',
+    feito: 'One step left: confirm in the email we just sent you.',
+    erros: { dados: 'Check the email address.', limite: 'Too many attempts. Wait a minute.', geral: 'We couldn’t subscribe you right now. Please try later.' },
+    linkedin: 'Follow on LinkedIn',
+  },
   privacidade: {
     nome: 'Privacy',
     titulo: 'Privacy | IndMeth, Industrial Methods',
@@ -180,7 +197,8 @@ export const paginasEn: Paginas = {
     abre: 'What this site keeps, for how long and why.',
     secoes: [
       ['What we don’t do', medicao ? 'This site uses no advertising cookies and does not follow you to other sites.' : 'This site uses no advertising cookies, does not track you across sites and loads no third-party analytics tools.'],
-      ...(medicao ? [['Measuring visits', 'We count visits with Cloudflare Web Analytics, which uses no cookies and builds no profile of you. We only see totals, such as pages opened, country and device type.']] : []),
+      ...(medicao ? [['Measuring visits', 'We count visits without cookies and without building a profile of you. We keep the page opened, the site you came from, the approximate city and country, the language, and the device and browser type. Your IP address is not kept: it becomes a code that changes every day and cannot be rebuilt. These records are erased within 13 months. We also use Cloudflare Web Analytics, which follows the same rule. If your browser asks not to be measured, our count respects it.'],
+        ['Posts by email', 'If you subscribe, we keep your email, language and the date only to send you our posts. Your address joins the list only after you confirm it; without confirmation, it is erased in about 7 days. Every email has an unsubscribe link.']] : []),
       ['What stays in your browser', 'A single marker, erased when you close the tab, so the opening animation doesn’t repeat on every page.'],
       ...(turnstile ? [
         ['Form', 'When you send it, you give us your name, email and a message. We also keep the date, the language and our notes from talking with you. We use this only to reply and deal with your request. We don’t sell it or use it for advertising.'],

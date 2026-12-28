@@ -17,7 +17,8 @@
 | Contatos | Cloudflare KV | Pedido não se perde se o e-mail falhar; o prazo de 24 meses apaga sozinho; a publicação automática já tem permissão para criá-lo (para D1, não teria) |
 | Envio | Resend | 100/dia e 3.000/mês grátis, contando enviados e recebidos |
 | Recebimento | Cloudflare Email Routing | Encaminha `contato@` para uma caixa existente |
-| Medição | Cloudflare Web Analytics | Sem cookies |
+| Dados do portal | Durable Object com SQLite | Gratuito, consistente e criado pela própria publicação |
+| Medição | Contagem própria e Cloudflare Web Analytics | Sem cookies |
 
 ## Fluxo do formulário
 Navegador → validação → Turnstile no servidor → grava no KV → Resend avisa a equipe e confirma ao visitante. Falha no e-mail não perde o contato: fica marcado para reenvio.
@@ -48,5 +49,11 @@ Lighthouse 95+ no celular, página inicial até 200 KB comprimidos sem contar fo
 ## Segurança
 Segredos só no Worker. Cabeçalhos CSP, HSTS e nosniff. Limite por IP no formulário. Campos validados no servidor. Contatos apagados após 24 meses sem relação comercial.
 
-## Área interna (`/painel`)
-Página gerada pelo Worker (`worker/painel.ts`), sem arquivo público. O Cloudflare Access pede o login e o Worker confere a assinatura do crachá (`worker/acesso.ts`), inclusive no endereço `workers.dev`. Sem configuração, responde 403. As fichas ficam no mesmo registro do contato, com o prazo de 24 meses contado da chegada. A proposta (`worker/proposta.ts`) vira PDF pela impressão do navegador. Valores e condições nunca entram no código.
+## Portal da equipe
+Telas geradas pelo Worker, em `portal.indmeth.com.br/portal`; no endereço do site, `/portal` e `/painel` levam para lá. Instalável (manifesto e `sw.js` em `worker/tela.ts`), sem guardar nada interno no aparelho.
+- **Entrada** (`entrada.ts`): código de seis números por e-mail, dez minutos, cinco tentativas, sessão de 30 dias. Entram `contato@indmeth.com.br` e os e-mails do segredo `PORTAL_EMAILS`, separados por vírgula.
+- **Clientes** (`clientes.ts`) no KV `CONTATOS`, com o prazo de 24 meses contado da chegada. **Orçamentos** (`orcamentos.ts`): itens, situação e folha em PDF pela impressão. Valores e condições nunca entram no código.
+- **Publicações** (`publicacoes.ts`): entram na página pronta no lugar de `<!--publicacoes-->`; se o banco falhar, a página sai sem elas. **Newsletter** (`newsletter.ts`): confirmação e saída por página com botão; até 70 e-mails por dia, para caber no plano gratuito do Resend.
+- **Acessos** (`acessos.ts`): `POST /api/visita`, sem cookie nem IP guardado; o código do visitante usa um segredo que troca todo dia.
+- **Banco** (`banco.ts`): SQLite num Durable Object (`DADOS`, classe `Dados`), criado na publicação e gratuito neste porte. Nunca renomear nem apagar a classe: os dados vão junto. Prazos em `limpar()`, a cada 30 minutos.
+- `/`, `/en/`, `/publicacoes` e `/en/posts` passam pelo Worker; o resto do site continua estático.

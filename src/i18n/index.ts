@@ -28,6 +28,7 @@ export const rotas = {
   qualidade: { pt: '/processos/qualidade', en: '/en/processes/quality' },
   procedimentos: { pt: '/processos/procedimentos', en: '/en/processes/procedures' },
   relatorio: { pt: '/processos/relatorio-diario', en: '/en/processes/daily-report' },
+  publicacoes: { pt: '/publicacoes', en: '/en/posts' },
   artigos: { pt: '/artigos', en: '/en/articles' },
   medir: { pt: '/artigos/medir-um-processo', en: '/en/articles/measure-a-process' },
   ia: { pt: '/artigos/onde-a-ia-ajuda', en: '/en/articles/where-ai-helps' },

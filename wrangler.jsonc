@@ -3,14 +3,17 @@
   "name": "indmeth",
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": ["/api/*", "/painel"] },
+  "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": ["/", "/en/", "/publicacoes", "/en/posts", "/api/*", "/painel", "/portal", "/portal/*"] },
   // Sem id: a Cloudflare cria o espaço no primeiro envio e o reaproveita nos seguintes.
   "kv_namespaces": [{ "binding": "CONTATOS" }],
-  "ratelimits": [{ "name": "LIMITE", "namespace_id": "7301", "simple": { "limit": 5, "period": 60 } }],
-  // Reenvia os e-mails que falharam.
+  "ratelimits": [{ "name": "LIMITE", "namespace_id": "7301", "simple": { "limit": 5, "period": 60 } }, { "name": "LIMITE_SITE", "namespace_id": "7302", "simple": { "limit": 60, "period": 60 } }],
+  // Dados do portal (publicações, assinantes, orçamentos, acessos). Nunca apagar nem renomear a classe: os dados vão junto.
+  "durable_objects": { "bindings": [{ "name": "DADOS", "class_name": "Dados" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Dados"] }],
+  // Reenvia os e-mails que falharam, manda a newsletter em partes e apaga o que passou do prazo.
   "triggers": { "crons": ["*/30 * * * *"] },
-  // ACESSO_*: time e aplicativo do Cloudflare Access que protege /painel (não são segredo). Vazios: painel fechado.
-  "vars": { "SITE": "https://indmeth.com.br", "ACESSO_TIME": "", "ACESSO_AUD": "" },
+  // Quem entra no portal além de contato@indmeth.com.br: PORTAL_EMAILS, só no painel da Cloudflare.
+  "vars": { "SITE": "https://indmeth.com.br" },
   "observability": { "enabled": true }
-  // Segredos, só no painel: TURNSTILE_SECRET e RESEND_API_KEY.
+  // Segredos, só no painel: TURNSTILE_SECRET, RESEND_API_KEY e PORTAL_EMAILS.
 }

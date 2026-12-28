@@ -13,13 +13,17 @@
 - `npm audit`: avisos em dependências do Astro (svgo), usadas só na geração do site. Não rodar `audit fix --force`, que volta o Astro para a versão 5.
 - **Sprint 5, no ar: em andamento.** Regra de segurança (CSP) gerada no build por `scripts/seguranca.mjs`, HSTS, assinatura para o Gmail em `/marca/assinatura` e medição sem cookies ligada automaticamente pela Cloudflare no domínio (não incluir outro código, para não contar em dobro).
 - **Publicação:** `main` é a produção; o trabalho segue na branch e vai para `main` depois de testado. **Para voltar atrás:** Cloudflare → indmeth → Deployments → versão anterior → Rollback; ou reverter o commit em `main`.
-- **Sprint 6, motor comercial: pronta, falta ligar o acesso.** Área interna em `/painel` (contatos, etapa, roteiro da conversa e proposta em PDF, PT e EN), fechada até `ACESSO_TIME` e `ACESSO_AUD` serem preenchidos em `wrangler.jsonc`. Dois artigos em cada idioma.
+- **Sprint 6, motor comercial:** passou a viver no portal (abaixo). Dois artigos em cada idioma.
 - **Revisão geral de 28/12/2026 (15 pontos do dono), aguardando aprovação:** página de soluções com simulador de cobertura, transformação digital, Raio-X de maturidade no método, calculadora nova, menu novo, transição com a marca entre páginas (`Espera.astro`), estados de envio no formulário, WhatsApp, rodapé com Limeira, CNPJ, LinkedIn e um globo do Brasil para o mundo (`Mundo.astro`). Produtos saiu do site (`_redirects`). "Um dia comum" foi para a página de apontamento.
 
 - **Desenhos em pontos (28/12/2026), aprovados e enviados ao `main`:** `src/lib/pontos.ts` (formas, figuras, animação e `revezar`, que acende um item por vez), `src/lib/funil.ts` (funil do método) e `Pontos.astro` (uma figura por página de processo). Usados na abertura, em `cenas/Compromissos.astro` (no lugar de "Quatro pedidos que recusamos"), em Processos e no Método. Só rodam enquanto aparecem na tela; com movimento reduzido ficam parados. Saíram a trilha visível das páginas internas (continua nos dados para buscadores) e "Quando não somos a escolha certa". "O que entregamos" passou a oito grupos, começando por processos; o simulador de cobertura fica junto de Planejamento e materiais.
 
+- **Pedido de 28/12/2026 (8 itens), pronto na branch, aguardando aprovação para publicar:** abertura em fundo branco e sem legenda nem botão; "Quando não vale" retirado; WhatsApp só com a logo; cartões de "O que entregamos" que viram cena em pontos; Soluções e Etapas com a cena fixa que muda na rolagem (`cenas/Palco.astro`); Transformação digital refeita (`cenas/Vitrine.astro`, três caminhos, camadas, cuidados); Raio-X de maturidade interativo (`src/lib/radar.ts`); entrada da logo por contornos (`logo.css`), sem máscaras e com as cenas paradas enquanto ela roda.
+- **Portal (`portal.indmeth.com.br/portal`), pronto, falta ligar o endereço:** aplicativo instalável com Início, Clientes, Orçamentos, Publicações, Assinantes e Acessos. Entrada por código no e-mail. Substitui `/painel` e o Cloudflare Access. Ver `docs/ARQUITETURA.md`.
+- **Publicações no site:** `/publicacoes` e `/en/posts`, mais as três últimas na página inicial; assinatura por e-mail com confirmação. Testado localmente no ambiente da Cloudflare; e-mails reais (código, confirmação e newsletter) só dão para testar depois de publicar.
+
 ## Próximos passos
-1. Aprovação do dono; depois, `publicado = true`, Search Console e sitemap.
-2. Cloudflare Access para `/painel`, depois um teste do formulário à proposta.
+1. Aprovação do dono para publicar; junto, `publicado = true`, Search Console e sitemap.
+2. Cloudflare → indmeth → Settings → Domains & Routes → adicionar `portal.indmeth.com.br`. Depois testar entrada, assinatura e uma newsletter com e-mail próprio.
 3. Responder como `contato@` pelo Gmail.
 4. Após 7 dias estáveis (a partir de 04/01/2027), apagar o projeto da Vercel.

@@ -4,7 +4,7 @@ import Rodape from '../components/Rodape.astro';
 import Espera from '../components/Espera.astro';
 import Topo from '../components/Topo.astro';
 import Zap from '../components/Zap.astro';
-import { linkedin, whatsapp } from '../config';
+import { linkedin, medicao, whatsapp } from '../config';
 import { contato, publicado, rotas, textos, type Idioma, type Rota } from '../i18n';
 import '../styles/tokens.css';
 import '../styles/logo.css';
@@ -60,5 +60,14 @@ const url = (c: string) => new URL(c, Astro.site).href;
     <main id="conteudo"><slot /></main>
     <Rodape idioma={idioma} />
     <Zap idioma={idioma} />
+    {medicao && (
+      <script>
+        // Conta a visita sem cookies. Quem pede para não ser medido fica fora.
+        const n = navigator as Navigator & { globalPrivacyControl?: boolean };
+        if (n.doNotTrack !== '1' && !n.globalPrivacyControl && !n.webdriver) {
+          n.sendBeacon('/api/visita', JSON.stringify({ caminho: location.pathname, origem: document.referrer, campanha: new URLSearchParams(location.search).get('utm_source') ?? '', idioma: n.language }));
+        }
+      </script>
+    )}
   </body>
 </html>

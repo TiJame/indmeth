@@ -1,0 +1,7 @@
+---
+import { paginas, type Idioma } from '../../i18n';
+import Interna from '../Interna.astro';
+import Lista from '../cenas/Publicacoes.astro';
+const { idioma } = Astro.props as { idioma: Idioma };
+---
+<Interna idioma={idioma} rota="publicacoes" {...paginas[idioma].publicacoes}><Lista idioma={idioma} /></Interna>

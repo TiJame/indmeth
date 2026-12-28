@@ -175,6 +175,23 @@ export const paginasPt = {
       pessoa: 'O analista interpreta o desvio. O sistema entrega o número conferido e a origem dele.',
     },
   } satisfies Record<string, Detalhe> as Record<'apontamento' | 'compras' | 'manutencao' | 'qualidade' | 'procedimentos' | 'relatorio', Detalhe>,
+  publicacoes: {
+    nome: 'Publicações',
+    titulo: 'Publicações | IndMeth',
+    descricao: 'O que a IndMeth publica sobre método, processo industrial, dados e automação.',
+    chamada: 'Publicações',
+    abre: 'Ideias curtas sobre método, processo e automação. As mesmas do nosso LinkedIn.',
+    casa: 'Publicações',
+    todas: 'Ver todas',
+    assine: 'Receba por e-mail',
+    promessa: 'Uma mensagem quando sai uma publicação nova. Dá para sair quando quiser.',
+    email: 'Seu e-mail',
+    botao: 'Assinar',
+    enviando: 'Enviando...',
+    feito: 'Falta um passo: confirme no e-mail que acabamos de enviar.',
+    erros: { dados: 'Confira o e-mail digitado.', limite: 'Muitas tentativas. Espere um minuto.', geral: 'Não foi possível assinar agora. Tente mais tarde.' },
+    linkedin: 'Seguir no LinkedIn',
+  },
   privacidade: {
     nome: 'Privacidade',
     titulo: 'Privacidade | IndMeth',
@@ -183,7 +200,8 @@ export const paginasPt = {
     abre: 'O que este site guarda, por quanto tempo e para quê.',
     secoes: [
       ['O que não fazemos', medicao ? 'Este site não usa cookies de propaganda nem acompanha você em outros sites.' : 'Este site não usa cookies de propaganda, não faz rastreamento entre sites e não carrega ferramentas de análise de terceiros.'],
-      ...(medicao ? [['Medição de visitas', 'Contamos visitas com o Cloudflare Web Analytics, que não usa cookies nem cria um perfil seu. Vemos apenas totais, como páginas abertas, país e tipo de aparelho.']] : []),
+      ...(medicao ? [['Medição de visitas', 'Contamos as visitas sem cookies e sem criar um perfil seu. Guardamos a página aberta, o site de onde você veio, a cidade e o país aproximados, o idioma e o tipo de aparelho e de navegador. O endereço IP não é guardado: ele vira um código que muda todo dia e não pode ser refeito. Esses registros são apagados em até 13 meses. Usamos também o Cloudflare Web Analytics, que segue a mesma regra. Se o seu navegador pede para não ser medido, a nossa contagem respeita.'],
+        ['Publicações por e-mail', 'Se você assinar, guardamos seu e-mail, o idioma e a data só para enviar nossas publicações. O endereço só entra na lista depois que você confirma; sem confirmação, é apagado em cerca de 7 dias. Todo e-mail tem um link para sair.']] : []),
       ['O que fica no seu navegador', 'Um único aviso, apagado quando você fecha a aba, para que a animação de abertura não se repita a cada página.'],
       ...(turnstile ? [
         ['Formulário', 'Ao enviar, você nos informa nome, e-mail e uma mensagem. Guardamos também a data, o idioma e as anotações da nossa conversa com você. Usamos esses dados só para responder a você e tratar do seu pedido. Não vendemos nem usamos para propaganda.'],

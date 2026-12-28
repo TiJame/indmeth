@@ -7,8 +7,11 @@ export interface Ambiente {
   SITE: string;
   TURNSTILE_SECRET?: string;
   RESEND_API_KEY?: string;
-  ACESSO_TIME?: string;
-  ACESSO_AUD?: string;
+  PORTAL_EMAILS?: string;
+  /** Espera entre e-mails, em ms. Só os testes mudam. */
+  PAUSA?: number;
+  LIMITE_SITE: RateLimit;
+  DADOS: { idFromName(nome: string): DurableObjectId; get(id: DurableObjectId, o?: { locationHint?: 'sam' }): { chamar(metodo: string, args: unknown[]): Promise<any> } };
 }
 export interface Contato { id: string; quando: string; nome: string; email: string; mensagem: string; idioma: 'pt' | 'en' }
 interface Pendente extends Contato { equipe?: true; visitante?: true }
@@ -17,18 +20,20 @@ interface Pendente extends Contato { equipe?: true; visitante?: true }
 export const PRAZO = 730 * 24 * 3600;
 const TAMANHO = 20_000;
 
-const responder = (status: number, erro?: string) =>
+export const responder = (status: number, erro?: string) =>
   Response.json(erro ? { erro } : { ok: true }, { status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
 
-const limpar = (v: unknown, linhas = false) =>
+export const limpar = (v: unknown, linhas = false) =>
   typeof v === 'string' ? v.replace(linhas ? /[\u0000-\u0009\u000b-\u001f\u007f]/g : /[\u0000-\u001f\u007f]/g, ' ').trim() : '';
+
+export const ehEmail = (e: string) => e.length <= 200 && /^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;]{2,}$/.test(e);
 
 /** Devolve null quando algum campo não serve. */
 export const validar = (d: Record<string, unknown>) => {
   const nome = limpar(d.nome);
   const email = limpar(d.email);
   const mensagem = limpar(typeof d.mensagem === 'string' ? d.mensagem.replace(/\r\n?/g, '\n') : '', true);
-  const certo = nome && nome.length <= 100 && email.length <= 200 && /^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;]{2,}$/.test(email) && mensagem && mensagem.length <= 3000;
+  const certo = nome && nome.length <= 100 && ehEmail(email) && mensagem && mensagem.length <= 3000;
   return certo ? { nome, email, mensagem, idioma: d.idioma === 'en' ? ('en' as const) : ('pt' as const) } : null;
 };
 
@@ -86,7 +91,7 @@ export const receber = async (pedido: Request, env: Ambiente, depois: (p: Promis
 };
 
 /** true quando não há mais o que tentar: enviado, ou recusado de forma definitiva. */
-const mandar = async (env: Ambiente, chave: string, m: Mensagem) => {
+export const mandar = async (env: Ambiente, chave: string, m: Mensagem) => {
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json', 'User-Agent': 'indmeth-site/1.0', 'Idempotency-Key': chave },
