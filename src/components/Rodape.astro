@@ -9,7 +9,7 @@ const p = paginas[idioma];
   <div class="miolo">
     <div><Logo id="pe" fundoEscuro nomeUnico={idioma === 'en'} /><p>{t.descritor}</p></div>
     <nav aria-label={p.menu}>{[...menu, 'privacidade' as const, 'termos' as const].map((k) => <a href={rotas[k][idioma]}>{p[k].nome}</a>)}</nav>
-    <address><a href={`mailto:${contato}`}>{contato}</a><br />{t.lugar}</address>
+    <address><a href={`mailto:${contato[idioma]}`}>{contato[idioma]}</a><br />{t.lugar}</address>
   </div>
 </footer>
 <style>

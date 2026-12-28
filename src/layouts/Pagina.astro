@@ -46,7 +46,7 @@ const url = (c: string) => new URL(c, Astro.site).href;
     <link rel="manifest" href="/site.webmanifest" />
     <link rel="preload" href={fonte} as="font" type="font/woff2" crossorigin />
     {rota === 'home' && (
-      <script is:inline type="application/ld+json" set:html={JSON.stringify({ '@context': 'https://schema.org', '@type': 'Organization', name: 'IndMeth', alternateName: 'Industrial Methods', url: url('/'), logo: url('/marca/icone-512.png'), email: contato, description: descricao })} />
+      <script is:inline type="application/ld+json" set:html={JSON.stringify({ '@context': 'https://schema.org', '@type': 'Organization', name: 'IndMeth', alternateName: 'Industrial Methods', url: url('/'), logo: url('/marca/icone-512.png'), email: contato[idioma], description: descricao })} />
     )}
   </head>
   <body>

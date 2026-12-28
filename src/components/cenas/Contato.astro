@@ -7,7 +7,7 @@ const falas = { ...t.erros, enviando: t.enviando, enviado: t.enviado, outro: t.o
 <section class="faixa" id={ancoras.contato}>
   <div class="miolo">
     <div><h2>{t.titulo}</h2><p class="abre">{t.texto}</p></div>
-    <form id="contato-form" method="post" action="/api/contato" data-chave={turnstile} data-idioma={idioma} data-email={contato} data-falas={JSON.stringify(falas)}>
+    <form id="contato-form" method="post" action="/api/contato" data-chave={turnstile} data-idioma={idioma} data-email={contato[idioma]} data-falas={JSON.stringify(falas)}>
       <label for="c-nome">{t.nome}<input id="c-nome" name="nome" autocomplete="name" maxlength="100" required /></label>
       <label for="c-email">{t.email}<input id="c-email" name="email" type="email" autocomplete="email" maxlength="200" required /></label>
       <label class="largo" for="c-mensagem">{t.mensagem}<textarea id="c-mensagem" name="mensagem" rows="4" maxlength="3000" required></textarea></label>
@@ -17,7 +17,7 @@ const falas = { ...t.erros, enviando: t.enviando, enviado: t.enviado, outro: t.o
         <button class="botao">{t.enviar}</button>
         <p role="status">{!turnstile && t.previa}</p>
         {turnstile && <p class="nota">{t.aviso} <a href={rotas.privacidade[idioma]}>{paginas[idioma].privacidade.nome}</a>.</p>}
-        <noscript><p class="nota">{t.semJs} <a href={`mailto:${contato}`}>{contato}</a>.</p></noscript>
+        <noscript><p class="nota">{t.semJs} <a href={`mailto:${contato[idioma]}`}>{contato[idioma]}</a>.</p></noscript>
       </div>
     </form>
   </div>
