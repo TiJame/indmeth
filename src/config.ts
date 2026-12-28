@@ -1,6 +1,6 @@
 export const contato = { pt: 'contato@indmeth.com.br', en: 'contact@indmeth.com.br' };
-/** Trocar para true na Sprint 5, quando o domínio apontar para este site. */
-export const publicado = false;
+/** Aberto aos buscadores desde 28/12/2026. */
+export const publicado: boolean = true;
 /** Chave pública do Turnstile. Vazia: o formulário aparece, mas avisa que é uma prévia. */
 export const turnstile: string = import.meta.env.PUBLIC_TURNSTILE ?? '0x4AAAAAAG_bhuxm1wiwnukk';
 /** A Cloudflare inclui a medição sem cookies (Web Analytics) nas páginas do domínio; aqui só muda o texto de privacidade. */

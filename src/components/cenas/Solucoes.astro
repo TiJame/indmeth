@@ -1,65 +1,57 @@
 ---
 import { rotas, type Idioma } from '../../i18n';
 import { solucoes } from '../../i18n/solucoes';
-import IconeSolucao from '../IconeSolucao.astro';
 const { idioma } = Astro.props as { idioma: Idioma };
+const desenhos = ['ordem', 'medidor', 'quadro', 'equipe', 'qualidade', 'manutencao', 'estoque', 'rede'];
 const { casa, grupos } = solucoes[idioma];
 ---
 <section class="faixa">
   <div class="miolo">
     <div class="topo"><div><h2>{casa.titulo}</h2><p class="abre">{casa.texto}</p></div><a class="botao" href={rotas.solucoes[idioma]}>{casa.acao}</a></div>
-    <ul class="cartoes">{grupos.map((g, i) => <li><a href={`${rotas.solucoes[idioma]}#g${i + 1}`}><IconeSolucao n={i} /><h3>{g.nome}</h3><p>{g.resumo}</p></a></li>)}</ul>
+    <ul class="cartoes">{grupos.map((g, i) => <li><a href={`${rotas.solucoes[idioma]}#g${i + 1}`}><canvas data-figura={desenhos[i]} aria-hidden="true"></canvas><h3>{g.nome}</h3><p>{g.resumo}</p></a></li>)}</ul>
   </div>
 </section>
 <script>
-  import { figuras } from '../../lib/pontos';
-  // Com o mouse em cima, o ícone vira a cena em pontos e acompanha o movimento.
-  document.querySelectorAll<HTMLElement>('.cartoes').forEach((lista) => {
-    const tela = document.createElement('canvas'), modo = { giro: 0, ritmo: 0.9 };
-    let ir: ReturnType<typeof figuras> | undefined, alvo = 0;
-    tela.setAttribute('aria-hidden', 'true');
-    lista.querySelectorAll('a').forEach((a, i) => {
-      const abrir = () => {
-        if (a.contains(tela) || !matchMedia('(min-width: 601px)').matches) return;
-        a.append(tela);
-        ir ??= figuras(tela, ['ordem', 'medidor', 'quadro', 'equipe', 'qualidade', 'manutencao', 'estoque', 'rede'], [], modo);
-        ir(i, true);
-      };
-      const fechar = () => { if (a.contains(tela)) tela.remove(); };
-      a.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') abrir(); });
-      a.addEventListener('pointerleave', fechar);
-      a.addEventListener('focus', () => { if (a.matches(':focus-visible')) abrir(); });
-      a.addEventListener('blur', fechar);
-      a.addEventListener('pointermove', (e) => {
-        const r = a.getBoundingClientRect();
-        alvo = ((e.clientX - r.left) / r.width - 0.5) * 1.1;
-        modo.giro += (alvo - modo.giro) * 0.18;
-      });
+  import { figuras, type Icone, type NomeFigura } from '../../lib/pontos';
+  // O contorno e o ícone seguem o mouse. Sem mouse, acende o cartão que passa pelo meio da tela.
+  const OLHAR = -0.3, semMouse = matchMedia('(hover: none)');
+  const cartoes = [...document.querySelectorAll<HTMLElement>('.cartoes a')].map((a) => {
+    const tela = a.querySelector('canvas')!, icone: Icone = { alvo: OLHAR, vivo: false };
+    figuras(tela, [tela.dataset.figura as NomeFigura], [], icone);
+    const acender = (sim: boolean) => { icone.vivo = sim; if (!sim) icone.alvo = OLHAR; a.classList.toggle('aceso', sim); };
+    a.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') acender(true); });
+    a.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') acender(false); });
+    a.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      const r = a.getBoundingClientRect(), x = e.clientX - r.left;
+      a.style.setProperty('--x', `${x}px`); a.style.setProperty('--y', `${e.clientY - r.top}px`);
+      icone.alvo = (x / r.width - 0.5) * 1.5;
     });
+    a.addEventListener('focus', () => { if (a.matches(':focus-visible')) acender(true); });
+    a.addEventListener('blur', () => acender(false));
+    return { a, acender };
   });
+  const olho = new IntersectionObserver((es) => es.forEach((e) => { if (semMouse.matches) cartoes.find((c) => c.a === e.target)!.acender(e.isIntersecting); }), { rootMargin: '-46% 0px -46% 0px' });
+  cartoes.forEach((c) => olho.observe(c.a));
 </script>
 <style>
   .topo { display: flex; flex-wrap: wrap; gap: 20px 60px; align-items: end; justify-content: space-between; }
   .topo > div { flex: 1 1 420px; }
   ul { list-style: none; margin: 34px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-  .cartoes a { position: relative; display: flex; flex-direction: column; justify-content: end; height: 100%; min-height: 316px; padding: clamp(20px, 2.2vw, 30px); border-radius: var(--raio); background: var(--nevoa); text-decoration: none; overflow: hidden; transition: background 0.35s, color 0.35s, transform 0.35s cubic-bezier(0.3, 0.8, 0.3, 1); }
-  .cartoes :global(svg) { margin-bottom: auto; color: var(--azul); transition: opacity 0.25s, transform 0.35s; }
-  .cartoes :global(canvas) { position: absolute; top: 4px; left: 0; width: 100%; height: 53%; animation: chega 0.3s both; }
-  @keyframes chega { from { opacity: 0; } }
-  h3 { font-size: 21px; font-weight: 800; line-height: 1.2; margin: 26px 0 6px; }
+  .cartoes a { position: relative; display: block; height: 100%; padding: 14px clamp(20px, 2.2vw, 30px) clamp(22px, 2.2vw, 30px); border-radius: var(--raio); background: var(--nevoa); text-decoration: none; overflow: hidden; }
+  .cartoes a > * { position: relative; z-index: 2; }
+  .cartoes a::before, .cartoes a::after { content: ''; position: absolute; opacity: 0; transition: opacity 0.3s; }
+  .cartoes a::before { inset: 0; background: radial-gradient(280px circle at var(--x, 70%) var(--y, 20%), var(--ciano), var(--azul) 55%, transparent); }
+  .cartoes a::after { inset: 3px; border-radius: calc(var(--raio) - 3px); background: var(--branco); }
+  .cartoes .aceso::before, .cartoes .aceso::after { opacity: 1; }
+  canvas { display: block; width: 100%; height: 168px; }
+  h3 { font-size: 21px; font-weight: 800; line-height: 1.2; margin: 14px 0 6px; }
   .cartoes p { font-size: 16px; line-height: 1.4; }
-  @media (hover: hover) {
-    .cartoes a:hover { background: var(--noite); color: var(--branco); transform: translateY(-6px); }
-    .cartoes a:hover :global(svg) { opacity: 0; transform: scale(1.25); }
-  }
-  .cartoes a:focus-visible { background: var(--noite); color: var(--branco); }
-  .cartoes a:focus-visible :global(svg) { opacity: 0; }
   @media (max-width: 1040px) { ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 600px) {
     ul { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-    .cartoes a { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 0 18px; min-height: 0; padding: 18px 20px; }
-    .cartoes a :global(svg) { width: 44px; grid-row: 1 / 3; align-self: center; margin: 0; opacity: 1; }
-    h3 { margin: 0; font-size: 20px; }
+    .cartoes a { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 0 16px; padding: 12px 18px 12px 12px; }
+    canvas { height: 104px; grid-row: 1 / 3; }
+    h3 { margin: 0 0 4px; font-size: 20px; align-self: end; }
   }
-  @media (prefers-reduced-motion: reduce) { .cartoes a:hover { transform: none; } }
 </style>

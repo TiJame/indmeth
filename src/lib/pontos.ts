@@ -225,7 +225,7 @@ const preparar = (nome: NomeFigura): Figura => {
 
 // ---------- animação ----------
 /** Desenha só enquanto aparece na tela. Quem pede menos movimento vê o quadro parado. */
-export const animar = (tela: HTMLCanvasElement, quadro: (c: CanvasRenderingContext2D, L: number, A: number, dt: number) => void) => {
+export const animar = (tela: HTMLCanvasElement, quadro: (c: CanvasRenderingContext2D, L: number, A: number, dt: number) => void, dorme = () => false) => {
   const c = tela.getContext('2d')!;
   const parado = matchMedia('(prefers-reduced-motion: reduce)');
   let L = 0, A = 0, id = 0, antes = 0, visivel = false;
@@ -236,7 +236,7 @@ export const animar = (tela: HTMLCanvasElement, quadro: (c: CanvasRenderingConte
     const dt = Math.min(Math.max(agora - antes, 0) / 1000, 0.05);
     antes = agora;
     // Durante a abertura da logo a cena espera, para não disputar o aparelho com ela.
-    if (!document.documentElement.classList.contains('abrindo')) pintar(dt);
+    if (!document.documentElement.classList.contains('abrindo') && !dorme()) pintar(dt);
     id = requestAnimationFrame(rodar);
   };
   const seguir = () => { if (!id) { antes = performance.now(); id = requestAnimationFrame(rodar); } };
@@ -297,42 +297,49 @@ export const AZUL = [92, 139, 255] as const;
 const CIANO = [34, 203, 234] as const;
 export const mescla = (l: number) => `rgb(${AZUL.map((v, i) => Math.round(v + (CIANO[i] - v) * l)).join()})`;
 
-/** Uma nuvem de pontos que muda de figura. Fundo escuro. */
-export const figuras = (tela: HTMLCanvasElement, nomes: NomeFigura[], itens: HTMLElement[] = [], modo: { giro?: number; ritmo?: number } = {}) => {
+/** Ícone vivo: em fundo claro, monta uma vez, descansa e só volta a andar com `vivo`. `alvo` é para onde olha. */
+export interface Icone { alvo: number; vivo: boolean }
+const DIA = { ponto: ['#1f5ae4', '#0097b8'], linha: '#1f5ae4', luz: '#02b2d4', ponta: '#0a1633' };
+const NOITE = { ponto: ['', ''], linha: '#22cbea', luz: '#a5f3ff', ponta: '#fff' };
+
+/** Uma nuvem de pontos que muda de figura. Fundo escuro; com `icone`, fundo claro. */
+export const figuras = (tela: HTMLCanvasElement, nomes: NomeFigura[], itens: HTMLElement[] = [], icone?: Icone) => {
+  const cor = icone ? DIA : NOITE;
   const prontas = new Map<number, Figura>();
   const pega = (i: number) => { if (!prontas.has(i)) prontas.set(i, preparar(nomes[i])); return prontas.get(i)!; };
   const ac = sorteio(5);
   const atraso = Array.from({ length: N }, () => ac() * 0.35);
-  let para = pega(0), mt = 0, tempo = 0;
+  let para = pega(0), mt = 0, tempo = 0, giro = icone?.alvo ?? 0;
   // Começa solta e se junta.
-  const soltar = () => para.pontos.map(([x, y, z, l]): P => [x * 1.25 + (ac() - 0.5) * 1.1, y * 1.15 + (ac() - 0.5) * 1.1, z + (ac() - 0.5), l]);
-  let ini = soltar();
+  let ini = para.pontos.map(([x, y, z, l]): P => [x * 1.25 + (ac() - 0.5) * 1.1, y * 1.15 + (ac() - 0.5) * 1.1, z + (ac() - 0.5), l]);
   const lugar = (i: number): P => {
     const k = suave(mt * 1.35 - atraso[i]), a = ini[i], b = para.pontos[i], v = Math.sin(k * Math.PI) * 0.16;
     return [a[0] + (b[0] - a[0]) * k - (b[1] - a[1]) * v, a[1] + (b[1] - a[1]) * k + (b[0] - a[0]) * v, a[2] + (b[2] - a[2]) * k + v * 0.6, a[3] + (b[3] - a[3]) * k];
   };
-  const ir = (n: number, solta = false) => {
+  const ir = (n: number) => {
     const nova = pega(n);
-    if (nova === para && !solta) return;
+    if (nova === para) return;
     ini = Array.from({ length: N }, (_, i) => lugar(i));
     para = nova; mt = 0;
-    if (solta) ini = soltar();
     if (cena.parado.matches) cena.pintar();
   };
   const passo = itens.length ? revezar(itens, ir) : undefined;
   const cena = animar(tela, (c, L, A, dt) => {
     tempo += dt;
-    mt = cena?.parado.matches ? 1 : Math.min(1, mt + dt / (modo.ritmo ?? 1.7));
+    mt = cena?.parado.matches ? 1 : Math.min(1, mt + dt / 1.7);
+    if (icone) giro += (icone.alvo - giro) * Math.min(1, dt * 7);
     passo?.(dt);
-    const g = Math.min(1.25, Math.max(0.62, Math.min(L, A) / 530)), R = Math.min(L / 2.32, A / 2.02);
-    const lon = modo.giro ?? -0.12 + Math.sin(tempo * 0.35) * 0.42, [co, si, ci, sn] = [Math.cos(lon), Math.sin(lon), Math.cos(0.2), Math.sin(0.2)];
+    const g = Math.min(1.25, Math.max(icone ? 0.4 : 0.62, Math.min(L, A) / 530)), R = Math.min(L / 2.32, A / 2.02);
+    // Em desenho pequeno, metade dos pontos: mais leve e mais nítido.
+    const salto = icone ? 2 : 1;
+    const lon = icone ? giro + Math.sin(tempo * 0.7) * 0.12 : -0.12 + Math.sin(tempo * 0.35) * 0.42, [co, si, ci, sn] = [Math.cos(lon), Math.sin(lon), Math.cos(0.2), Math.sin(0.2)];
     const vira = ([x, y, z]: readonly number[]): V => { const a = x * co + z * si, b = -x * si + z * co, q = y * sn + b * ci, p = 1 + q * 0.13; return [L / 2 + a * R * p, A / 2 - (y * ci - b * sn) * R * p, q]; };
-    const pts = Array.from({ length: N }, (_, i): P => { const o = lugar(i); return [...vira(o), o[3]]; }).sort((a, b) => a[2] - b[2]);
+    const pts = Array.from({ length: N / salto }, (_, k): P => { const o = lugar(k * salto); return [...vira(o), o[3]]; }).sort((a, b) => a[2] - b[2]);
     for (const [x, y, z, l] of pts) {
       const f = Math.max(0.16, Math.min(1, 0.62 + z * 0.5));
       c.globalAlpha = Math.min(1, l > 0.5 ? f + 0.15 : f * 0.85);
-      c.fillStyle = mescla(l);
-      c.beginPath(); c.arc(x, y, (1.8 + l * 0.75 + z * 0.5) * g, 0, 7); c.fill();
+      c.fillStyle = icone ? cor.ponto[l > 0.5 ? 1 : 0] : mescla(l);
+      c.beginPath(); c.arc(x, y, ((icone ? 2.3 : 1.8) + l * 0.75 + z * 0.5) * g, 0, 7); c.fill();
     }
     const forca = Math.max(0, (mt - 0.72) / 0.28);
     if (!forca) return;
@@ -342,12 +349,12 @@ export const figuras = (tela: HTMLCanvasElement, nomes: NomeFigura[], itens: HTM
       let a = vira(l[0]);
       for (let k = 0; k < n; k++) {
         const b = vira(l[k + 1]), d = cabeca - k, luz = d >= 0 && d < n * 0.2 ? 1 - d / (n * 0.2) : 0;
-        c.globalAlpha = (0.34 + luz * 0.66) * forca; c.strokeStyle = luz ? '#a5f3ff' : '#22cbea'; c.lineWidth = (1.4 + luz * 2.4) * g;
+        c.globalAlpha = (0.34 + luz * 0.66) * forca; c.strokeStyle = luz ? cor.luz : cor.linha; c.lineWidth = (1.4 + luz * 2.4) * g;
         c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke();
         a = b;
       }
-      if (para.pontas) { c.globalAlpha = forca; c.fillStyle = '#fff'; c.beginPath(); c.arc(a[0], a[1], 4 * g, 0, 7); c.fill(); }
+      if (para.pontas) { c.globalAlpha = forca; c.fillStyle = cor.ponta; c.beginPath(); c.arc(a[0], a[1], 4 * g, 0, 7); c.fill(); }
     });
-  });
+  }, () => !!icone && !icone.vivo && mt === 1 && Math.abs(icone.alvo - giro) < 0.004);
   return ir;
 };
