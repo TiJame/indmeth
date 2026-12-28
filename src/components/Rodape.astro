@@ -1,13 +1,12 @@
 ---
-import { cnpj } from '../config';
+import { cnpj, linkedin } from '../config';
 import { contato, linkZap, rotas, textos, type Idioma } from '../i18n';
 import { nomeDe } from '../i18n/nomes';
 import IconeZap from './IconeZap.astro';
 import Logo from './Logo.astro';
+import Mundo from './Mundo.astro';
 const { idioma } = Astro.props as { idioma: Idioma };
 const t = textos[idioma];
-// Rotas que saem das duas cidades para fora do quadro.
-const rumos = ['M250 210C330 60 470 20 640 6', 'M250 210C380 130 520 120 640 96', 'M250 210C400 220 520 214 640 190', 'M150 250C120 150 60 70 0 30', 'M150 250C90 240 40 220 0 190', 'M150 250C240 330 450 330 640 286'];
 ---
 <footer>
   <div class="miolo">
@@ -17,17 +16,13 @@ const rumos = ['M250 210C330 60 470 20 640 6', 'M250 210C380 130 520 120 640 96'
         <p class="abre">{t.alcanceTexto}</p>
         <a class="botao" href={linkZap(idioma)} target="_blank" rel="noopener"><IconeZap />{t.zap.acao}</a>
       </div>
-      <svg viewBox="0 0 640 340" aria-hidden="true">
-        {rumos.map((d, i) => <><path class="rumo" d={d} /><path class="sinal" style={`--i:${i}`} pathLength="100" d={d} /></>)}
-        {[[250, 210, t.lugares[0], 22, -20], [150, 250, t.lugares[1], -10, 40]].map(([x, y, nome, dx, dy]) => (
-          <><circle class="onda" cx={x} cy={y} r="13" /><circle cx={x} cy={y} r="9" fill="#22cbea" /><text x={Number(x) + Number(dx)} y={Number(y) + Number(dy)}>{nome}</text></>
-        ))}
-      </svg>
+      <Mundo nome={t.brasil} />
     </section>
     <div class="base">
       <div><Logo id="pe" fundoEscuro nomeUnico={idioma === 'en'} /><p>{t.descritor}</p></div>
-      <address>{t.lugares.join(' · ')}<br /><a href={`mailto:${contato[idioma]}`}>{contato[idioma]}</a></address>
-      <p class="legal"><span>© {new Date().getFullYear()} IndMeth</span><span>CNPJ {cnpj}</span>{(['privacidade', 'termos'] as const).map((r) => <a href={rotas[r][idioma]}>{nomeDe(r, idioma)}</a>)}</p>
+      <address>{t.lugar}<br /><a href={`mailto:${contato[idioma]}`}>{contato[idioma]}</a></address>
+      <div class="fim"><a class="rede" href={linkedin} target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" /></svg>LinkedIn</a>
+      <p class="legal"><span>© {new Date().getFullYear()} IndMeth</span><span>CNPJ {cnpj}</span>{(['privacidade', 'termos'] as const).map((r) => <a href={rotas[r][idioma]}>{nomeDe(r, idioma)}</a>)}</p></div>
     </div>
   </div>
 </footer>
@@ -36,18 +31,11 @@ const rumos = ['M250 210C330 60 470 20 640 6', 'M250 210C380 130 520 120 640 96'
   .alcance { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 24px clamp(24px, 5vw, 80px); align-items: center; }
   h2 { font-size: clamp(30px, 4vw, 52px); }
   .botao { gap: 10px; margin-top: 24px; background: var(--branco); color: var(--noite); }
-  .alcance svg:not(.botao svg) { width: 100%; height: auto; overflow: visible; }
-  .rumo, .sinal { fill: none; stroke-linecap: round; }
-  .rumo { stroke: #34508f; stroke-width: 2; }
-  .sinal { stroke: #22cbea; stroke-width: 4; stroke-dasharray: 7 200; stroke-dashoffset: 7; animation: ir 4.8s calc(var(--i) * 0.7s) infinite linear; }
-  @keyframes ir { 70%, 100% { stroke-dashoffset: -100; } }
-  .onda { fill: none; stroke: #22cbea; stroke-width: 2; transform-box: fill-box; transform-origin: center; animation: onda 2.6s infinite ease-out; }
-  @keyframes onda { from { transform: scale(0.7); opacity: 1; } to { transform: scale(3); opacity: 0; } }
-  text { fill: var(--branco); font-size: 21px; font-weight: 800; paint-order: stroke; stroke: var(--noite); stroke-width: 7px; }
   .base { display: grid; grid-template-columns: 1fr auto auto; gap: 24px clamp(24px, 5vw, 72px); align-items: end; margin-top: clamp(32px, 5vw, 64px); padding-top: 28px; border-top: 1px solid #34508f; }
   .base :global(.logo) { width: 180px; margin-bottom: 10px; }
   address { font-style: normal; }
   .base a { display: inline-block; padding-block: 8px; }
+  .base .rede { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; }
   .legal { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; }
-  @media (max-width: 900px) { .alcance, .base { grid-template-columns: minmax(0, 1fr); } .base { gap: 16px; } text { font-size: 26px; } }
+  @media (max-width: 900px) { .alcance, .base { grid-template-columns: minmax(0, 1fr); } .base { gap: 16px; } }
 </style>

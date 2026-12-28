@@ -1,7 +1,8 @@
 export const pt = {
   html: 'pt-BR',
   descritor: 'Metodologias industriais avançadas',
-  lugares: ['Juiz de Fora, MG', 'Limeira, SP'],
+  lugar: 'Limeira, SP',
+  brasil: 'Brasil',
   alcance: 'Atendemos todo o Brasil e o exterior.',
   alcanceTexto: 'De perto quando o processo pede. A distância quando dá.',
   zap: { nome: 'WhatsApp', acao: 'Conversar no WhatsApp', texto: 'Olá! Vim pelo site da IndMeth e quero falar sobre um processo da minha empresa.' },

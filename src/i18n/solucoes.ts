@@ -57,18 +57,6 @@ const pt = {
       ['Transformar', 'A decisão muda', 'O histórico mostra que a peça falha antes da troca prevista. A manutenção muda o plano e a compra se antecipa.'],
     ] },
     serve: { titulo: 'Para que serve', itens: [['Ver antes', 'Falta, desvio e parada aparecem enquanto ainda dá para agir.'], ['Decidir igual', 'Todos olham o mesmo número, no mesmo horário.'], ['Crescer sem digitar mais', 'O volume aumenta e o trabalho manual não acompanha.']] },
-    fabula: {
-      selo: 'Uma história inventada', titulo: 'Os dez minutos de espera',
-      cenas: [
-        ['Ano 1', 'A impressora borra. A equipe combina: ninguém pega a ficha antes de dez minutos.', 'Espera secar!'],
-        ['Ano 3', 'Chega uma impressora nova, que não borra. A espera continua.', 'Aqui é assim.'],
-        ['Ano 6', 'Metade da equipe mudou. Os novos aprendem a regra com os antigos.', 'Dez minutos, tá?'],
-        ['Ano 9', 'Ninguém ali conheceu a impressora velha. Todos esperam.', 'Sempre foi assim.'],
-        ['Hoje', 'Alguém sugere um aplicativo para avisar quando os dez minutos acabarem.', 'Boa ideia!'],
-      ],
-      antes: 'Voltar', depois: 'Passar os anos', controle: 'Ano da história', conhece: 'Quem ainda sabe o motivo', novo: 'Quem só aprendeu a regra',
-      moral: 'O aplicativo funcionaria perfeitamente. E a espera ficaria para sempre.', pergunta: 'Antes de digitalizar, perguntamos por que cada etapa existe. Quando ninguém sabe responder, é por ali que começamos.',
-    },
     ordem: { titulo: 'A ordem que seguimos', itens: [['Revisar', 'Tirar o que não precisa existir.'], ['Padronizar', 'Combinar um jeito só, com quem faz.'], ['Medir', 'Saber se melhorou.'], ['Digitalizar', 'Tirar a digitação e a espera.'], ['Ampliar', 'IoT, simulação e IA onde o ganho aparece.']] },
   },
 };
@@ -129,18 +117,6 @@ const en: typeof pt = {
       ['Transform', 'The decision changes', 'The history shows the part fails before its planned replacement. Maintenance changes the plan and purchasing gets ahead.'],
     ] },
     serve: { titulo: 'What it’s for', itens: [['See it sooner', 'Shortages, deviations and stoppages show up while you can still act.'], ['Decide on the same facts', 'Everyone looks at the same number at the same time.'], ['Grow without more typing', 'Volume goes up and manual work doesn’t follow.']] },
-    fabula: {
-      selo: 'A made-up story', titulo: 'The ten-minute wait',
-      cenas: [
-        ['Year 1', 'The printer smudges. The team agrees: nobody picks up a sheet for ten minutes.', 'Let it dry!'],
-        ['Year 3', 'A new printer arrives. It doesn’t smudge. The wait stays.', 'That’s how it works.'],
-        ['Year 6', 'Half the team has changed. Newcomers learn the rule from the others.', 'Ten minutes, OK?'],
-        ['Year 9', 'Nobody there ever saw the old printer. Everyone waits.', 'It’s always been so.'],
-        ['Today', 'Someone suggests an app to tell you when the ten minutes are up.', 'Great idea!'],
-      ],
-      antes: 'Back', depois: 'Let years pass', controle: 'Year in the story', conhece: 'Still knows why', novo: 'Only learned the rule',
-      moral: 'The app would work perfectly. And the wait would stay forever.', pergunta: 'Before we digitalize, we ask why each step exists. When nobody can answer, that’s where we start.',
-    },
     ordem: { titulo: 'The order we follow', itens: [['Review', 'Remove what doesn’t need to exist.'], ['Standardize', 'Agree on one way, with those who do it.'], ['Measure', 'Know whether it got better.'], ['Digitalize', 'Take out the typing and the waiting.'], ['Expand', 'IoT, simulation and AI where the gain shows.']] },
   },
 };

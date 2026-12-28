@@ -3,7 +3,8 @@ import type { Textos } from './pt';
 export const en: Textos = {
   html: 'en',
   descritor: 'Advanced industrial methodologies',
-  lugares: ['Juiz de Fora, MG', 'Limeira, SP'],
+  lugar: 'Limeira, SP, Brazil',
+  brasil: 'Brazil',
   alcance: 'We work across Brazil and abroad.',
   alcanceTexto: 'On site when the process needs it. Remotely when it doesn’t.',
   zap: { nome: 'WhatsApp', acao: 'Chat on WhatsApp', texto: 'Hello! I found IndMeth’s website and would like to talk about a process at my company.' },

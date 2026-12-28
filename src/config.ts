@@ -7,4 +7,5 @@ export const turnstile: string = import.meta.env.PUBLIC_TURNSTILE ?? '0x4AAAAAAG
 export const medicao: boolean = true;
 /** WhatsApp da empresa, com país e DDD, só números. */
 export const whatsapp = '5532991977784';
+export const linkedin = 'https://www.linkedin.com/company/indmeth';
 export const cnpj = '45.210.112/0001-05';

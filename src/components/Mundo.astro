@@ -1,0 +1,126 @@
+---
+// Globo em pontos: o Brasil aceso e as ligações que saem dele para o mundo.
+const { nome } = Astro.props as { nome: string };
+---
+<canvas class="mundo" data-nome={nome} aria-hidden="true"></canvas>
+<script>
+  import { PONTOS, brasil, terra } from '../lib/mapa';
+
+  type V = [number, number, number];
+  const GRAU = Math.PI / 180;
+  const ponto = (lon: number, lat: number): V => [Math.cos(lat * GRAU) * Math.sin(lon * GRAU), Math.sin(lat * GRAU), Math.cos(lat * GRAU) * Math.cos(lon * GRAU)];
+  const tela = document.querySelector<HTMLCanvasElement>('.mundo')!;
+  const c = tela.getContext('2d')!;
+  const bits = Uint8Array.from(atob(terra), (x) => x.charCodeAt(0));
+  const doBrasil = new Set(brasil);
+  const CASA = ponto(-52, -12);
+  const pontos: { v: V; br: boolean; longe: number }[] = [];
+  for (let i = 0; i < PONTOS; i++) {
+    if (!(bits[i >> 3] & (1 << (i & 7)))) continue;
+    const v = ponto((i * 137.50776405) % 360, Math.asin(1 - (2 * (i + 0.5)) / PONTOS) / GRAU);
+    pontos.push({ v, br: doBrasil.has(i), longe: Math.hypot(v[0] - CASA[0], v[1] - CASA[1], v[2] - CASA[2]) });
+  }
+  // América do Norte, México, Europa, África, Oriente Médio e sul do continente.
+  const PASSOS = 48;
+  const rotas = [[-80, 40], [-100, 21], [8, 48], [25, -29], [50, 25], [-64, -35], [-3, 9]].map(([lon, lat]) => {
+    const b = ponto(lon, lat);
+    const ang = Math.acos(CASA[0] * b[0] + CASA[1] * b[1] + CASA[2] * b[2]);
+    return Array.from({ length: PASSOS + 1 }, (_, k): V => {
+      const t = k / PASSOS;
+      const p = Math.sin((1 - t) * ang) / Math.sin(ang);
+      const q = Math.sin(t * ang) / Math.sin(ang);
+      const alto = 1 + Math.sin(t * Math.PI) * ang * 0.17;
+      return [0, 1, 2].map((e) => (CASA[e] * p + b[e] * q) * alto) as V;
+    });
+  });
+
+  let lado = 0;
+  const desenhar = (s: number) => {
+    // O giro vai e volta, sem perder o Brasil de vista.
+    const lon = (-42 + Math.sin(s * 0.22) * 26) * GRAU;
+    const lat = 4 * GRAU;
+    const R = lado * 0.415;
+    const m = lado / 2;
+    const vira = ([x, y, z]: V): V => {
+      const a = x * Math.cos(lon) - z * Math.sin(lon);
+      const b = x * Math.sin(lon) + z * Math.cos(lon);
+      return [m + a * R, m - (y * Math.cos(lat) - b * Math.sin(lat)) * R, y * Math.sin(lat) + b * Math.cos(lat)];
+    };
+    const bola = (x: number, y: number, r: number) => { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
+    c.clearRect(0, 0, lado, lado);
+    c.globalAlpha = 1;
+    c.fillStyle = '#10214a';
+    bola(m, m, R);
+    const g = lado / 520;
+    const onda = (s * 0.3) % 1.1;
+    for (const { v, br, longe } of pontos) {
+      const [x, y, z] = vira(v);
+      if (z < 0.02) continue;
+      if (br) {
+        const perto = Math.max(0, 1 - Math.abs(longe - onda) * 9);
+        c.globalAlpha = 1;
+        c.fillStyle = perto > 0.35 ? '#fff' : '#22cbea';
+        bola(x, y, (3.5 + perto * 1.6) * g);
+      } else {
+        c.globalAlpha = 0.25 + z * 0.6;
+        c.fillStyle = '#5c8bff';
+        bola(x, y, 2 * g);
+      }
+    }
+    c.lineCap = 'round';
+    rotas.forEach((r, i) => {
+      const cabeca = ((s * 0.2 + i * 0.29) % 1.7) * PASSOS;
+      for (let k = 0; k < PASSOS; k++) {
+        const [x1, y1, z1] = vira(r[k]);
+        const [x2, y2] = vira(r[k + 1]);
+        if (z1 < 0 && Math.hypot(x1 - m, y1 - m) < R) continue;
+        const atras = cabeca - k;
+        const luz = atras >= 0 && atras < 9 ? 1 - atras / 9 : 0;
+        c.globalAlpha = 0.32 + luz * 0.68;
+        c.strokeStyle = luz ? '#8ff0ff' : '#22cbea';
+        c.lineWidth = (1.5 + luz * 2.2) * g;
+        c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
+      }
+      const [x, y, z] = vira(r[PASSOS]);
+      if (z > 0) { c.globalAlpha = 1; c.fillStyle = '#fff'; bola(x, y, 3.6 * g); }
+    });
+    const [x, y] = vira(ponto(-44, -30));
+    c.globalAlpha = 1;
+    c.font = `800 ${Math.max(20, 27 * g)}px Nunito, sans-serif`;
+    c.lineWidth = 7;
+    c.lineJoin = 'round';
+    c.strokeStyle = '#0a1633';
+    c.strokeText(tela.dataset.nome!, x, y);
+    c.fillStyle = '#fff';
+    c.fillText(tela.dataset.nome!, x, y);
+  };
+
+  const parado = matchMedia('(prefers-reduced-motion: reduce)');
+  let quadro = 0;
+  let antes = 0;
+  let tempo = 1.6;
+  let visivel = false;
+  const rodar = (agora: number) => {
+    quadro = 0;
+    if (!visivel || parado.matches) return;
+    if (agora - antes > 30) {
+      tempo += Math.min((agora - antes) / 1000, 0.1);
+      antes = agora;
+      desenhar(tempo);
+    }
+    quadro = requestAnimationFrame(rodar);
+  };
+  const seguir = () => { if (!quadro) quadro = requestAnimationFrame(rodar); };
+  new ResizeObserver(() => {
+    lado = tela.clientWidth;
+    const d = Math.min(devicePixelRatio, 2);
+    tela.width = tela.height = lado * d;
+    c.setTransform(d, 0, 0, d, 0, 0);
+    if (lado) desenhar(tempo);
+  }).observe(tela);
+  new IntersectionObserver(([e]) => { visivel = e.isIntersecting; if (visivel) seguir(); }).observe(tela);
+  parado.addEventListener('change', seguir);
+</script>
+<style>
+  .mundo { display: block; width: min(100%, 520px); aspect-ratio: 1; margin: -20px auto; }
+</style>
