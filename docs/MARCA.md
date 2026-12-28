@@ -32,4 +32,4 @@ Nome da logo: desenho próprio, extraído da imagem. Títulos: Nunito 800. Texto
 - Escrever sempre "IndMeth". Descritor: "Métodos industriais" / "Industrial methods".
 - Em inglês, o nome inteiro fica em Noite (uma cor); em português, "Meth" fica em Céu.
 - Respiro mínimo: a altura do ponto. Não girar, contornar ou trocar cores.
-- Assinatura de e-mail: `docs/marca/assinatura.html`.
+- Assinatura de e-mail: https://indmeth.com.br/marca/assinatura (`public/marca/assinatura.html`).
