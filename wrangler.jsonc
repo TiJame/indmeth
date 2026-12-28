@@ -9,8 +9,6 @@
   "ratelimits": [{ "name": "LIMITE", "namespace_id": "7301", "simple": { "limit": 5, "period": 60 } }],
   // Reenvia os e-mails que falharam.
   "triggers": { "crons": ["*/30 * * * *"] },
-  // Provisório: preserva as chaves do painel enquanto estiverem como variável. Remover quando forem segredo.
-  "keep_vars": true,
   "vars": { "SITE": "https://indmeth.com.br" },
   "observability": { "enabled": true }
   // Segredos, só no painel: TURNSTILE_SECRET e RESEND_API_KEY.

@@ -96,7 +96,7 @@ export const en: Textos = {
     previa: 'Site preview: sending is not switched on yet.',
     naoEnviado: 'Nothing was sent: this is a preview of the site.',
     enviando: 'Sending…',
-    enviado: 'We got it. You’ll get a confirmation by email.',
+    enviado: 'We got it. You’ll get a confirmation by email. If you don’t see it, check your spam.',
     outro: 'Send another process',
     aviso: 'We use this only to reply to you. See our',
     semJs: 'The form needs JavaScript. If you prefer, write to',

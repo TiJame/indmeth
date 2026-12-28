@@ -94,7 +94,7 @@ export const pt = {
     previa: 'Prévia do site: o envio ainda não está ligado.',
     naoEnviado: 'Nada foi enviado: esta é uma prévia do site.',
     enviando: 'Enviando…',
-    enviado: 'Recebemos. A confirmação vai chegar no seu e-mail.',
+    enviado: 'Recebemos. A confirmação vai chegar no seu e-mail. Se não aparecer, olhe o spam.',
     outro: 'Enviar outro processo',
     aviso: 'Usamos estes dados só para responder a você. Veja a',
     semJs: 'O formulário precisa de JavaScript. Se preferir, escreva para',

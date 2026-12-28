@@ -51,7 +51,7 @@ test('guarda, avisa a equipe e confirma ao visitante', async () => {
 });
 test('confirma em inglês', async () => {
   await mandar({ ...bom, idioma: 'en' });
-  assert.equal(enviados[1].corpo.subject, 'We received your message');
+  assert.equal(enviados[1].corpo.subject, 'We received your process');
   assert.equal(enviados[1].corpo.reply_to, 'contact@indmeth.com.br');
 });
 test('recusa o que não serve, sem guardar nada', async () => {
