@@ -2,39 +2,131 @@
 import { type Idioma } from '../../i18n';
 import { solucoes } from '../../i18n/solucoes';
 import Interna from '../Interna.astro';
+import Vitrine from '../cenas/Vitrine.astro';
 const { idioma } = Astro.props as { idioma: Idioma };
-const { niveis, serve, ordem, ...p } = solucoes[idioma].digital;
+const { niveis, caminhos, camadas, cuidados, serve, ordem, ...p } = solucoes[idioma].digital;
+// Camadas em perspectiva, da decisão (em cima) à rotina (embaixo).
+const placa = 'M320 0L620 120L320 240L20 120Z';
+const grade = Array.from({ length: 9 }, (_, i) => Array.from({ length: 9 }, (_, k) => [320 + (i - k) * 32, 24 + (i + k) * 12.1])).flat();
 ---
-<Interna idioma={idioma} rota="digital" {...p}>
+<Interna idioma={idioma} rota="digital" {...p} escuro>
+  <Vitrine titulo={niveis.titulo} texto={niveis.texto} itens={niveis.itens} figuras={['papel', 'apontamento', 'rede']} />
+
   <section class="faixa">
     <div class="miolo">
-      <h2>{niveis.titulo}</h2><p class="abre">{niveis.texto}</p>
-      <ol class="niveis">{niveis.itens.map(([n, s, d]) => <li><h3>{n}</h3><p class="sub">{s}</p><p>{d}</p></li>)}</ol>
+      <h2>{caminhos.titulo}</h2><p class="abre">{caminhos.texto}</p>
+      <div class="caminhos anda">
+        {caminhos.itens.map(([n, passos]) => (
+          <div class="caminho" style={`--n:${passos.length}`}>
+            <h3>{n}</h3>
+            <ol>{(passos as string[]).map((x, k) => <li class:list={{ fim: k === passos.length - 1 }} style={`--k:${k}`}><span>{x}</span></li>)}</ol>
+          </div>
+        ))}
+      </div>
     </div>
   </section>
+
+  <section class="faixa camadas">
+    <div class="miolo" id="camadas">
+      <div>
+        <h2>{camadas.titulo}</h2><p class="abre">{camadas.texto}</p>
+        <ol>{camadas.itens.map(([n, d, e]) => <li><button type="button" aria-pressed="false"><strong>{n}</strong><span>{d}</span><em>{e}</em></button></li>)}</ol>
+      </div>
+      <svg viewBox="0 -40 640 640" aria-hidden="true">
+        {[3, 2, 1, 0].map((i) => (
+          <g class="placa" data-i={i} style={`--y:${i * 108}px`}>
+            <path class="chapa" d={placa} />
+            {grade.map(([x, y]) => <circle cx={x} cy={y} r="2.6" />)}
+          </g>
+        ))}
+        {[190, 320, 450].map((x, i) => <path class="sobe" style={`--i:${i}`} d={`M${x} ${x === 320 ? 470 : 445}V${x === 320 ? 96 : 122}`} pathLength="1" />)}
+      </svg>
+    </div>
+  </section>
+
+  <section class="faixa cuidados">
+    <div class="miolo"><h2>{cuidados.titulo}</h2><ul>{cuidados.itens.map(([n, d]) => <li><h3>{n}</h3><p>{d}</p></li>)}</ul></div>
+  </section>
+
   <section class="faixa serve">
     <div class="miolo"><h2>{serve.titulo}</h2><dl>{serve.itens.map(([n, d]) => <div><dt>{n}</dt><dd>{d}</dd></div>)}</dl></div>
   </section>
+
   <section class="faixa">
-    <div class="miolo"><h2>{ordem.titulo}</h2><ol class="ordem">{ordem.itens.map(([n, d], i) => <li class:list={{ vem: i > 2 }}><h3>{n}</h3><p>{d}</p></li>)}</ol></div>
+    <div class="miolo"><h2>{ordem.titulo}</h2><ol class="ordem anda">{ordem.itens.map(([n, d], i) => <li class:list={{ vem: i > 2 }} style={`--k:${i}`}><h3>{n}</h3><p>{d}</p></li>)}</ol></div>
   </section>
 </Interna>
+<script>
+  import { revezar } from '../../lib/pontos';
+  // As linhas correm quando a parte aparece.
+  const olho = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('indo-la'); olho.unobserve(e.target); } }), { threshold: 0.3 });
+  document.querySelectorAll('.anda').forEach((e) => { e.classList.add('pronta'); olho.observe(e); });
+
+  const raiz = document.getElementById('camadas')!;
+  const placas = [...raiz.querySelectorAll<SVGGElement>('.placa')];
+  const acender = (n: number) => placas.forEach((p) => p.classList.toggle('acesa', p.dataset.i === String(n)));
+  acender(0);
+  const passo = revezar([...raiz.querySelectorAll<HTMLElement>('button')], acender, 5);
+  let visivel = false, antes = 0;
+  const rodar = (t: number) => { if (!visivel) return; passo(Math.min((t - antes) / 1000, 0.1)); antes = t; requestAnimationFrame(rodar); };
+  new IntersectionObserver(([e]) => { const era = visivel; visivel = e.isIntersecting; if (visivel && !era) { antes = performance.now(); requestAnimationFrame(rodar); } }).observe(raiz);
+</script>
 <style>
-  .niveis { list-style: none; margin: 34px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: end; }
-  .niveis li { border-radius: var(--raio); padding: clamp(22px, 2.6vw, 34px); background: var(--nevoa); }
-  .niveis li:nth-child(2) { background: #c7dcfa; padding-block: 48px; }
-  .niveis li:nth-child(3) { background: var(--azul); color: var(--branco); padding-block: 68px; }
-  h3 { font-size: clamp(24px, 2.5vw, 32px); font-weight: 800; line-height: 1.15; margin: 0 0 4px; }
-  .sub { font-weight: 800; margin-bottom: 12px; }
-  .serve { background: var(--nevoa); }
+  h3 { font-size: clamp(21px, 2vw, 25px); font-weight: 800; line-height: 1.2; margin: 0 0 6px; }
+  .caminhos { margin-top: 38px; display: grid; gap: 34px; }
+  .caminho { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 12px 24px; }
+  .caminho ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .caminho li { position: relative; padding: 34px 18px 0 0; line-height: 1.35; font-weight: 700; }
+  .caminho li::after { content: ''; position: absolute; top: 4px; left: 0; width: 18px; height: 18px; border-radius: 50%; background: var(--azul); }
+  .caminho li:not(.fim)::before { content: ''; position: absolute; top: 11px; left: 0; width: 100%; height: 4px; background: var(--azul); transform-origin: left; }
+  .caminho .fim::after { box-shadow: 0 0 0 5px #02b2d440; background: var(--ciano); }
+  .caminho:first-child li::before, .caminho:first-child li::after { background: #8a9ab5; }
+  .caminho:first-child .fim::after { background: #c43b46; box-shadow: 0 0 0 5px #c43b4630; }
+  .pronta li::before { transform: scale(var(--sx, 0), var(--sy, 1)); }
+  .indo-la li::before { transform: none; transition: transform 0.45s calc(var(--k) * 0.4s) cubic-bezier(0.4, 0, 0.3, 1); }
+  .pronta li::after { scale: 0.45; }
+  .indo-la li::after { scale: 1; transition: scale 0.35s calc(var(--k) * 0.4s) cubic-bezier(0.3, 1.6, 0.5, 1); }
+
+  .camadas { background: var(--nevoa); }
+  .camadas .miolo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 20px clamp(24px, 5vw, 80px); align-items: center; }
+  .camadas ol { list-style: none; margin: 26px 0 0; padding: 0; }
+  button { position: relative; display: block; width: 100%; padding: 15px 0; border: 0; border-top: 1px solid #b9cbe6; background: none; color: #45557d; font: inherit; text-align: left; cursor: pointer; transition: color 0.3s; }
+  button::before { content: ''; position: absolute; top: -1px; left: 0; width: 100%; height: 2px; background: var(--azul); transform: scaleX(var(--p, 0)); transform-origin: left; }
+  button:hover, button[aria-pressed='true'] { color: var(--noite); }
+  strong { display: block; font-size: 22px; font-weight: 800; line-height: 1.3; }
+  button span { display: block; font-size: 16px; }
+  em { font-style: normal; font-size: 16px; font-weight: 700; color: var(--azul); }
+  .camadas svg { width: 100%; height: auto; max-width: 560px; justify-self: center; overflow: visible; }
+  .placa { transform: translateY(var(--y)); transition: transform 0.6s cubic-bezier(0.3, 1.3, 0.5, 1); }
+  .chapa { fill: #ffffffd9; stroke: #9db7e6; stroke-width: 2; stroke-linejoin: round; transition: fill 0.4s, stroke 0.4s; }
+  .placa circle { fill: #8fb0e8; transition: fill 0.4s; }
+  .acesa { transform: translateY(calc(var(--y) - 16px)); }
+  .acesa .chapa { fill: var(--noite); stroke: #22cbea; }
+  .acesa circle { fill: #22cbea; }
+  .sobe { fill: none; stroke: var(--ciano); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 0.09 1; stroke-dashoffset: 0.09; animation: subir 2.6s calc(var(--i) * 0.8s) infinite linear; }
+  @keyframes subir { to { stroke-dashoffset: -1; } }
+
+  .cuidados ul { list-style: none; margin: 32px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 32px; }
+  .cuidados li { position: relative; padding: 22px 0; border-top: 3px solid var(--linha); }
+  .cuidados li::before { content: ''; position: absolute; top: -3px; left: 0; width: 44px; height: 3px; background: var(--azul); transition: width 0.45s cubic-bezier(0.3, 0.8, 0.3, 1); }
+  .cuidados li:hover::before { width: 100%; }
+  .serve { background: var(--noite); color: var(--branco); }
   dl { margin: 28px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 48px; }
-  dt { font-size: 24px; font-weight: 800; line-height: 1.2; margin-bottom: 6px; } dd { margin: 0; }
-  .ordem { list-style: none; margin: 30px 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; }
+  dt { font-size: clamp(24px, 2.6vw, 34px); font-weight: 800; line-height: 1.2; margin-bottom: 8px; color: #7ff0ff; } dd { margin: 0; }
+  .ordem { list-style: none; margin: 34px 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .ordem li { position: relative; padding: 40px 20px 0 0; }
-  .ordem li::before { content: ''; position: absolute; top: 8px; left: 0; right: 0; height: 7px; background: var(--azul); }
+  .ordem li::before { content: ''; position: absolute; top: 8px; left: 0; width: 100%; height: 7px; background: var(--azul); transform-origin: left; }
   .ordem li::after { content: ''; position: absolute; top: 0; left: 0; width: 23px; height: 23px; border-radius: 50%; background: var(--azul); }
   .ordem .vem::before, .ordem .vem::after { background: var(--ciano); }
-  .ordem h3 { font-size: 23px; }
-  @media (max-width: 900px) { .niveis, dl { grid-template-columns: minmax(0, 1fr); } .niveis li:nth-child(n) { padding-block: 26px; }
-    .ordem { grid-template-columns: minmax(0, 1fr); } .ordem li { padding: 0 0 24px 44px; } .ordem li::before { top: 4px; bottom: -4px; left: 8px; right: auto; width: 7px; height: auto; } .ordem li:last-child::before { display: none; } }
+  @media (max-width: 900px) {
+    .camadas .miolo, dl, .caminho { grid-template-columns: minmax(0, 1fr); }
+    .camadas svg { max-width: 420px; order: -1; }
+    .cuidados ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .caminho ol, .ordem { grid-template-columns: minmax(0, 1fr); }
+    .caminho li, .ordem li { padding: 0 0 22px 40px; --sx: 1; --sy: 0; }
+    .caminho li:not(.fim)::before, .ordem li::before { top: 8px; left: 7px; width: 4px; height: 100%; transform-origin: top; }
+    .ordem li::before { left: 9px; } .ordem li:last-child::before { display: none; }
+  }
+  @media (max-width: 600px) { .cuidados ul { grid-template-columns: minmax(0, 1fr); } }
+  @media (prefers-reduced-motion: reduce) { .pronta li::before { transform: none; } .pronta li::after { scale: 1; } .sobe { stroke-dasharray: none; stroke-dashoffset: 0; stroke-width: 2; } }
 </style>

@@ -2,7 +2,7 @@ import { medicao, turnstile } from '../config';
 
 export interface Detalhe {
   titulo: string; descricao: string; chamada: string; abre: string;
-  hoje: string[]; depois: string[]; medir: string[]; pessoa: string; naoVale: string;
+  hoje: string[]; depois: string[]; medir: string[]; pessoa: string;
 }
 export const paginasPt = {
   menu: 'Menu',
@@ -14,27 +14,40 @@ export const paginasPt = {
     descricao: 'Raio-X do processo, redesenho, sistema em uso e operação assistida. O que você recebe em cada etapa e onde pode parar.',
     chamada: 'Você contrata uma etapa por vez',
     abre: 'Cada etapa termina com algo que é seu e com uma decisão. Dá para parar em qualquer uma.',
+    como: 'Como acontece',
+    perguntas: { titulo: 'Perguntas frequentes', itens: [
+      ['Preciso contratar todas as etapas?', 'Não. Cada etapa tem proposta própria e termina com algo que é seu. Você decide se continua.'],
+      ['A produção precisa parar?', 'Não. Acompanhamos o trabalho como ele acontece. Quando um teste mexe na rotina, o horário é combinado com a equipe.'],
+      ['Já tenho um sistema. Vocês trocam?', 'Só se fizer sentido. Muitas vezes o sistema atual resolve depois que o processo e os dados ficam organizados.'],
+      ['Quem precisa participar?', 'Quem faz o trabalho e alguém que possa decidir sobre a rotina. O tempo de cada pessoa é combinado antes.'],
+      ['O atendimento é presencial?', 'De perto quando o processo pede, como na medição. Reuniões e acompanhamento podem ser a distância.'],
+      ['Como sei que deu resultado?', 'Medimos antes e depois do mesmo jeito. A meta é definida após a medição e vai para o contrato.'],
+    ] },
     rotulos: ['Você recebe', 'Precisamos de você', 'Como termina'],
     itens: [
       {
+        passos: ['Conversa para escolher o processo', 'Acompanhamento no local, com quem faz', 'Medição de tempos, passagens e retrabalho', 'Apresentação do resultado e da primeira sprint'],
         acontece: 'Escolhemos um processo e acompanhamos o trabalho com quem faz. Contamos passagens, esperas, digitações repetidas e retrabalho.',
         recebe: ['Nível de maturidade em seis dimensões', 'Desenho do processo como ele é', 'Desenho do processo como deveria ser', 'Onde agir na primeira sprint, com a conta do retorno'],
         precisa: 'Acesso às pessoas que fazem o trabalho e a exemplos reais dos papéis e planilhas.',
         fim: 'Você sai com a primeira sprint definida. Se um sistema não se pagar, dizemos isso e seguimos só com a melhoria do processo.',
       },
       {
+        passos: ['Revisão das etapas com a equipe', 'Teste da nova rotina no próprio local', 'Ajuste e registro do novo padrão'],
         acontece: 'Cortamos etapas, juntamos digitações e definimos quem decide o quê, junto com a equipe.',
         recebe: ['Processo novo combinado com a equipe', 'Regras escritas, inclusive as exceções', 'Lista do que o sistema precisa fazer'],
         precisa: 'Alguém com autoridade para mudar a rotina.',
         fim: 'Às vezes a mudança de rotina já resolve. Nesse caso, não há sistema para comprar.',
       },
       {
+        passos: ['Primeira parte pequena, em uso real', 'Correções com quem usa', 'Próximas partes, uma por vez', 'Medição final, com a mesma régua'],
         acontece: 'Construímos em partes pequenas. Cada parte entra em uso real antes de começarmos a próxima.',
         recebe: ['Sistema em uso no processo escolhido', 'Treinamento de quem vai usar', 'Documentação, dados e acessos em nome da sua empresa'],
         precisa: 'Um responsável pelo processo, disponível para testar e responder.',
         fim: 'Comparamos o depois com a medição do Raio-X, usando a mesma régua.',
       },
       {
+        passos: ['Acompanhamento do uso', 'Conversa mensal de prioridades', 'Uma melhoria entregue por mês'],
         acontece: 'Acompanhamos o sistema, corrigimos falhas e escolhemos com você a melhoria do mês.',
         recebe: ['Acompanhamento e correções', 'Uma melhoria por mês', 'Resumo do que mudou no indicador'],
         precisa: 'Uma conversa por mês para escolher a prioridade.',
@@ -68,6 +81,10 @@ export const paginasPt = {
     },
     maturidade: {
       titulo: 'Raio-X de maturidade', texto: 'Uma nota de 1 a 5 em seis dimensões mostra como o processo está. O cruzamento entre ganho e esforço mostra por onde começar.',
+      convite: 'Marque como está o seu processo e veja por onde começar.', escala: ['Nunca', 'Sempre'], nivel: 'Nível do conjunto', comece: 'Comece por',
+      perguntas: ['A equipe se reúne e age todo dia?', 'O trabalho anda sem esperar nem voltar?', 'Todos fazem do mesmo jeito?', 'O erro é percebido na hora?', 'O número certo está a um toque?', 'O sistema ajuda em vez de atrapalhar?'],
+      acoes: ['Uma reunião curta por turno, no local, com três indicadores e um responsável por ação.', 'Mapear o caminho do pedido e separar o tempo de trabalho do tempo de espera.', 'Escrever o melhor jeito conhecido com quem faz e treinar no posto.', 'Levar a conferência para o momento em que o erro nasce e tratar a causa.', 'Escolher um lugar só para cada informação e registrar onde o fato acontece.', 'Rever o uso do sistema atual antes de comprar outro.'],
+      ajuda: 'É uma leitura inicial. No Raio-X, as notas saem da medição no local.',
       dimensoes: ['Rotina', 'Fluxo', 'Padrão', 'Qualidade', 'Dados', 'Tecnologia'], notas: [3, 2, 2, 3, 1, 2],
       descricao: 'Exemplo de perfil de maturidade: Rotina 3, Fluxo 2, Padrão 2, Qualidade 3, Dados 1 e Tecnologia 2, em uma escala de 1 a 5.',
       niveis: [['Improvisado', 'Depende de quem está no turno.'], ['Combinado', 'Existe um jeito certo, e a equipe o conhece.'], ['Medido', 'Os números mostram quando algo sai do padrão.'], ['Previsível', 'O desvio é percebido antes de virar problema.'], ['Adaptável', 'O processo aprende e se ajusta com a equipe.']],
@@ -93,7 +110,6 @@ export const paginasPt = {
     aviso: 'Exemplo ilustrativo. O caminho da sua empresa sai do Raio-X.',
     medir: 'O que medir antes',
     pessoa: 'Onde uma pessoa decide',
-    naoVale: 'Quando não vale',
     outros: 'Outros processos',
     ver: 'Ver este processo',
   },
@@ -107,7 +123,6 @@ export const paginasPt = {
       depois: ['O operador confirma peças, refugo e parada no celular', 'O sistema recusa número impossível na hora', 'O líder recebe só o que fugiu do padrão', 'O painel do turno fica pronto sozinho'],
       medir: ['Minutos por turno anotando e digitando', 'Horas entre o fato e o painel', 'Registros corrigidos depois'],
       pessoa: 'O líder define a causa da parada e o que fazer. O sistema aponta; não culpa.',
-      naoVale: 'Se a máquina já informa os dados e alguém os usa, talvez falte só um painel.',
     },
     compras: {
       titulo: 'Cotação e compras com proposta comparável | IndMeth',
@@ -118,7 +133,6 @@ export const paginasPt = {
       depois: ['As propostas chegam a um só lugar', 'A IA lê e mostra de onde tirou cada número', 'Preço, prazo e frete entram na mesma base', 'O comprador escolhe, justifica e aprova'],
       medir: ['Horas por cotação', 'Dias entre a necessidade e o pedido', 'Compras feitas sem comparação'],
       pessoa: 'O comprador escolhe o fornecedor e aprova. O sistema não compra nem negocia sozinho.',
-      naoVale: 'Com poucas cotações por mês, um modelo de planilha bem feito resolve.',
     },
     manutencao: {
       titulo: 'Manutenção e inspeção com foto | IndMeth',
@@ -129,7 +143,6 @@ export const paginasPt = {
       depois: ['A inspeção é feita no celular, com foto', 'O sistema sugere a prioridade pelas regras combinadas', 'A ordem nasce com foto e histórico', 'Quem inspecionou vê quando foi resolvido'],
       medir: ['Tempo entre ver a falha e abrir a ordem', 'Inspeções previstas e feitas', 'Falhas que voltam no mesmo equipamento'],
       pessoa: 'A manutenção confirma a prioridade e libera o equipamento. Segurança nunca depende só do sistema.',
-      naoVale: 'Se a equipe já tem um sistema de manutenção e não usa, o primeiro problema é a rotina.',
     },
     qualidade: {
       titulo: 'Não conformidade com dono e prazo | IndMeth',
@@ -140,7 +153,6 @@ export const paginasPt = {
       depois: ['Um registro só, com foto, lote e etapa', 'O sistema mostra casos parecidos do histórico', 'A ação sai com dono, prazo e lembrete', 'Só fecha depois de conferir se funcionou'],
       medir: ['Dias para fechar uma ação', 'Ações vencidas', 'Causas que se repetem'],
       pessoa: 'A equipe define a causa e decide o destino do lote. O sistema só mostra casos parecidos.',
-      naoVale: 'Se são poucas por mês, uma reunião curta e um quadro podem bastar.',
     },
     procedimentos: {
       titulo: 'Procedimentos que respondem com a fonte | IndMeth',
@@ -151,7 +163,6 @@ export const paginasPt = {
       depois: ['Uma versão em vigor por assunto', 'A pergunta é feita no celular, com as próprias palavras', 'A resposta cita o documento e o trecho', 'Sem fonte, a dúvida vai para o responsável'],
       medir: ['Dúvidas repetidas por semana', 'Documentos vencidos ou duplicados', 'Tempo para integrar alguém novo'],
       pessoa: 'O dono do documento aprova cada versão. Sem fonte, o assistente não inventa: encaminha.',
-      naoVale: 'Se os procedimentos não refletem o trabalho real, é preciso reescrevê-los antes.',
     },
     relatorio: {
       titulo: 'Relatório diário pronto antes da reunião | IndMeth',
@@ -162,7 +173,6 @@ export const paginasPt = {
       depois: ['Os dados são reunidos de madrugada', 'O sistema confere e avisa o que não bate', 'O relatório chega antes da primeira reunião', 'O analista explica o desvio e propõe a ação'],
       medir: ['Horas por semana montando relatórios', 'Relatórios que ninguém abre', 'Divergências entre as áreas'],
       pessoa: 'O analista interpreta o desvio. O sistema entrega o número conferido e a origem dele.',
-      naoVale: 'Se ninguém decide nada com o relatório, o melhor é acabar com ele.',
     },
   } satisfies Record<string, Detalhe> as Record<'apontamento' | 'compras' | 'manutencao' | 'qualidade' | 'procedimentos' | 'relatorio', Detalhe>,
   privacidade: {

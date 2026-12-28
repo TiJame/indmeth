@@ -11,27 +11,40 @@ export const paginasEn: Paginas = {
     descricao: 'Process X-ray, redesign, software in use and assisted operation. What you get at each stage, and where you can stop.',
     chamada: 'You hire one stage at a time',
     abre: 'Each stage ends with something that is yours, and with a decision. You can stop at any of them.',
+    como: 'How it works',
+    perguntas: { titulo: 'Frequently asked questions', itens: [
+      ['Do I have to hire every stage?', 'No. Each stage has its own proposal and ends with something that’s yours. You decide whether to continue.'],
+      ['Does production have to stop?', 'No. We follow the work as it happens. When a test changes the routine, we agree on the time with the team.'],
+      ['I already have a system. Will you replace it?', 'Only if it makes sense. Often the current system does the job once the process and the data are in order.'],
+      ['Who needs to take part?', 'The people who do the work and someone who can decide on the routine. We agree on everyone’s time beforehand.'],
+      ['Do you work on site?', 'Yes, when the process calls for it, as in the measuring phase. Meetings and follow-up can be remote.'],
+      ['How do I know it worked?', 'We measure before and after in the same way. The target is set after measuring and goes into the contract.'],
+    ] },
     rotulos: ['You get', 'We need from you', 'How it ends'],
     itens: [
       {
+        passos: ['A conversation to choose the process', 'Time on site with the people who do the work', 'Measuring times, handoffs and rework', 'Presenting the results and the first sprint'],
         acontece: 'We pick one process and follow the work with the people who do it. We count handoffs, waiting, retyping and rework.',
         recebe: ['Maturity level in six dimensions', 'A map of the process as it is', 'A map of the process as it should be', 'Where to act in the first sprint, with the return worked out'],
         precisa: 'Access to the people doing the work, and real examples of the forms and spreadsheets.',
         fim: 'You leave with the first sprint defined. If a system won’t pay for itself, we say so and carry on with the process improvement alone.',
       },
       {
+        passos: ['Reviewing the steps with the team', 'Testing the new routine where it happens', 'Adjusting and recording the new standard'],
         acontece: 'Together with your team, we cut steps, merge data entry and settle who decides what.',
         recebe: ['A new process agreed with the team', 'Written rules, exceptions included', 'A list of what the software must do'],
         precisa: 'Someone with the authority to change the routine.',
         fim: 'Sometimes the new routine is enough. Then there is no software to buy.',
       },
       {
+        passos: ['A small first part, in real use', 'Fixes with the people who use it', 'The next parts, one at a time', 'Final measurement, on the same scale'],
         acontece: 'We build in small parts. Each one goes into real use before we start the next.',
         recebe: ['Software in use on the chosen process', 'Training for the people who will use it', 'Documentation, data and access in your company’s name'],
         precisa: 'A process owner who is available to test and answer questions.',
         fim: 'We compare the result with the X-ray, using the same yardstick.',
       },
       {
+        passos: ['Following how it’s used', 'A monthly conversation about priorities', 'One improvement delivered each month'],
         acontece: 'We watch over the system, fix faults and choose the month’s improvement with you.',
         recebe: ['Monitoring and fixes', 'One improvement a month', 'A summary of what moved in the numbers'],
         precisa: 'One conversation a month to set the priority.',
@@ -65,6 +78,10 @@ export const paginasEn: Paginas = {
     },
     maturidade: {
       titulo: 'Maturity X-ray', texto: 'A score from 1 to 5 in six dimensions shows where the process stands. Weighing gain against effort shows where to start.',
+      convite: 'Mark where your process stands and see where to start.', escala: ['Never', 'Always'], nivel: 'Overall level', comece: 'Start with',
+      perguntas: ['Does the team meet and act every day?', 'Does work move without waiting or going back?', 'Does everyone do it the same way?', 'Are mistakes noticed right away?', 'Is the right number one tap away?', 'Does the system help rather than get in the way?'],
+      acoes: ['A short meeting each shift, on site, with three indicators and an owner for every action.', 'Map the order’s path and separate working time from waiting time.', 'Write down the best known way with those who do it, and train at the workstation.', 'Move the check to the moment the mistake is made, and treat the cause.', 'Choose one place for each piece of information and record it where it happens.', 'Review how the current system is used before buying another.'],
+      ajuda: 'This is a first reading. In the X-ray, scores come from measuring on site.',
       dimensoes: ['Routine', 'Flow', 'Standard', 'Quality', 'Data', 'Technology'], notas: [3, 2, 2, 3, 1, 2],
       descricao: 'Sample maturity profile: Routine 3, Flow 2, Standard 2, Quality 3, Data 1 and Technology 2, on a scale of 1 to 5.',
       niveis: [['Improvised', 'It depends on who is on shift.'], ['Agreed', 'There is a right way, and the team knows it.'], ['Measured', 'Numbers show when something goes off standard.'], ['Predictable', 'Deviations are noticed before they become problems.'], ['Adaptive', 'The process learns and adjusts with the team.']],
@@ -90,7 +107,6 @@ export const paginasEn: Paginas = {
     aviso: 'Illustrative example. Your own path comes out of the X-ray.',
     medir: 'What to measure first',
     pessoa: 'Where a person decides',
-    naoVale: 'When it’s not worth it',
     outros: 'Other processes',
     ver: 'See this process',
   },
@@ -104,7 +120,6 @@ export const paginasEn: Paginas = {
       depois: ['The operator confirms parts, scrap and stoppages on a phone', 'Impossible numbers are rejected on the spot', 'The lead gets only what went off standard', 'The shift dashboard builds itself'],
       medir: ['Minutes per shift writing and typing', 'Hours between the event and the dashboard', 'Records corrected later'],
       pessoa: 'The lead decides what caused the stoppage and what to do. The system points; it does not blame.',
-      naoVale: 'If the machine already reports the data and someone uses it, a dashboard may be all you need.',
     },
     compras: {
       titulo: 'Quotes and purchasing, truly comparable | IndMeth',
@@ -115,7 +130,6 @@ export const paginasEn: Paginas = {
       depois: ['Quotes arrive in one place', 'AI reads them and shows where each number came from', 'Price, lead time and freight share one basis', 'The buyer picks, gives a reason and approves'],
       medir: ['Hours per quote round', 'Days from need to order', 'Purchases made without comparison'],
       pessoa: 'The buyer chooses the supplier and approves. The system never buys or negotiates alone.',
-      naoVale: 'With only a few quotes a month, a well-made spreadsheet will do.',
     },
     manutencao: {
       titulo: 'Maintenance and photo inspections | IndMeth',
@@ -126,7 +140,6 @@ export const paginasEn: Paginas = {
       depois: ['Inspections happen on a phone, with photos', 'Priority is suggested by the agreed rules', 'The order starts with photo and history', 'Whoever inspected sees when it was fixed'],
       medir: ['Time from seeing a fault to raising the order', 'Inspections planned and done', 'Faults that return on the same asset'],
       pessoa: 'Maintenance confirms the priority and releases the asset. Safety never depends on the system alone.',
-      naoVale: 'If you already have maintenance software nobody uses, the first problem is the routine.',
     },
     qualidade: {
       titulo: 'Nonconformities with an owner and a date | IndMeth',
@@ -137,7 +150,6 @@ export const paginasEn: Paginas = {
       depois: ['One record, with photo, batch and step', 'Similar past cases are shown', 'The action leaves with an owner, a date and a reminder', 'It closes only once someone checks it worked'],
       medir: ['Days to close an action', 'Overdue actions', 'Causes that repeat'],
       pessoa: 'The team settles the cause and decides what happens to the batch. The system only shows similar cases.',
-      naoVale: 'If you have a few a month, a short meeting and a board may be enough.',
     },
     procedimentos: {
       titulo: 'Procedures that answer with a source | IndMeth',
@@ -148,7 +160,6 @@ export const paginasEn: Paginas = {
       depois: ['One version in force per subject', 'People ask on a phone, in their own words', 'The answer cites the document and passage', 'With no source, the question goes to the owner'],
       medir: ['Repeated questions per week', 'Expired or duplicate documents', 'Time to onboard someone new'],
       pessoa: 'The document owner approves each version. With no source, the assistant doesn’t guess: it hands over.',
-      naoVale: 'If the procedures don’t match the real work, they need rewriting first.',
     },
     relatorio: {
       titulo: 'Daily report ready before the meeting | IndMeth',
@@ -159,7 +170,6 @@ export const paginasEn: Paginas = {
       depois: ['Data is gathered overnight', 'The system checks it and flags mismatches', 'The report arrives before the first meeting', 'The analyst explains the gap and proposes action'],
       medir: ['Hours a week building reports', 'Reports nobody opens', 'Mismatches between areas'],
       pessoa: 'The analyst interprets the gap. The system delivers a checked number and where it came from.',
-      naoVale: 'If nobody decides anything with the report, the best move is to drop it.',
     },
   },
   privacidade: {

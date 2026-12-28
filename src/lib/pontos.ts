@@ -146,6 +146,66 @@ const quadros = {
     [0.2, 0.36, 0.28, 0.52].forEach((h, i) => plano(f, 0.27 + i * 0.18, -0.52, 0.08, 0.09, h, i === 3 ? 1 : 0, 0.034));
     return [0.6, 0.06, -0.46].map((y, i) => arco([-0.58, y, 0], [0.1, 0.24 - i * 0.24, 0.06], 0.1 - i * 0.08, 0.15));
   }),
+  // Soluções
+  medidor: () => figura((f) => {
+    // Medidor com o ponteiro na faixa boa.
+    for (const r of [0.8, 0.86, 0.92]) for (let i = 0; i <= 96; i++) { const a = Math.PI * (1 - i / 96); f.push([Math.cos(a) * r, Math.sin(a) * r - 0.4, 0, i > 66 ? 1 : 0]); }
+    for (let i = 0; i <= 10; i++) { const a = Math.PI * (1 - i / 10); linha(f, [Math.cos(a) * 0.68, Math.sin(a) * 0.68 - 0.4, 0], [Math.cos(a) * 0.76, Math.sin(a) * 0.76 - 0.4, 0], i > 6 ? 1 : 0, 3); }
+    const p = Math.PI * 0.22;
+    for (const o of [-0.02, 0.02]) linha(f, [o, -0.4, 0.06], [Math.cos(p) * 0.6, Math.sin(p) * 0.6 - 0.4, 0.06]);
+    esfera(f, 90, 0.09, 0, -0.4, 0.05, 1, 1);
+    [0.16, 0.24, 0.2, 0.32].forEach((h, i) => caixa(f, -0.42 + i * 0.28, -0.84, 0.1, 0.16, h, 0.16, i === 3 ? 1 : 0, 0.05));
+    return [Array.from({ length: 49 }, (_, i): V => { const a = Math.PI - (i / 48) * (Math.PI - p); return [Math.cos(a) * 1.02, Math.sin(a) * 1.02 - 0.4, 0]; })];
+  }),
+  quadro: () => figura((f) => {
+    // Quadro de gestão, com a equipe em volta.
+    moldura(f, 0, -0.22, 0, 1.7, 1.02, 0); moldura(f, 0, -0.18, 0.02, 1.62, 0.94, 0);
+    for (const x of [-0.6, 0.6]) linha(f, [x, -0.22, 0], [x * 1.12, -0.8, 0], 0);
+    [0.2, 0.32, 0.26, 0.44].forEach((h, i) => plano(f, -0.62 + i * 0.15, -0.08, 0.02, 0.08, h, i === 3 ? 1 : 0, 0.036));
+    for (const y of [0.6, 0.48, 0.36]) linha(f, [0.12, y, 0.02], [y === 0.36 ? 0.42 : 0.66, y, 0.02], y === 0.6 ? 1 : 0);
+    visto(f, 0.4, 0.1, 0.02, 0.14);
+    for (const x of [-0.62, 0, 0.62]) { esfera(f, 46, 0.085, x, -0.42, 0.55, 1.1, x ? 0 : 1); for (let i = 0; i < 70; i++) { const a = i * 2.399963, h = (i + 0.5) / 70; f.push([x + Math.cos(a) * 0.17 * h ** 0.45, -0.56 - h * 0.24, 0.55 + Math.sin(a) * 0.1 * h ** 0.45, x ? 0 : 1]); } }
+    return [[-0.18, 0.26, 0], [0.42, 0.5, 0], [0.4, 0.1, 0]].map((v, i) => arco([-0.62 + i * 0.62, -0.34, 0.55], v as V, 0.1, 0.25));
+  }),
+  equipe: () => figura((f) => {
+    // Três pessoas e o mesmo jeito de fazer.
+    for (const [x, z, s, l] of [[-0.62, -0.1, 0.8, 0], [0.62, -0.1, 0.8, 0], [0, 0.25, 1, 1]]) {
+      esfera(f, Math.round(150 * s), 0.17 * s, x, 0.26 * s - 0.02, z, 1.14, l);
+      for (let i = 0; i < 230 * s; i++) { const a = i * 2.399963, h = (i + 0.5) / (230 * s), r = h ** 0.42; f.push([x + Math.cos(a) * (0.08 + 0.3 * r) * s, (0.02 - h * 0.6) * s - 0.04, z + Math.sin(a) * (0.06 + 0.16 * r) * s, l]); }
+    }
+    return [arco([-0.62, 0.44, -0.1], [0, 0.56, 0.25], 0.26), arco([0, 0.56, 0.25], [0.62, 0.44, -0.1], 0.26), arco([0.62, 0.44, -0.1], [-0.62, 0.44, -0.1], 0.42, -0.3)];
+  }),
+  estoque: () => figura((f) => {
+    // Pallet que abastece a linha, com o próximo já a caminho.
+    for (const [x, y] of [[-0.66, -0.7], [-0.28, -0.7], [-0.66, -0.32], [-0.28, -0.32], [-0.47, 0.06]]) caixa(f, x, y, 0, 0.34, 0.34, 0.34, y > 0 ? 1 : 0, 0.068);
+    for (let i = 0; i < 3; i++) caixa(f, 0.32 + i * 0.32, -0.62, 0, 0.2, 0.2, 0.2, i === 0 ? 1 : 0, 0.05);
+    for (const z of [-0.16, 0, 0.16]) linha(f, [0.12, -0.67, z], [1.12, -0.67, z], 0);
+    return [arco([-0.47, 0.42, 0], [0.32, -0.38, 0], 0.5, 0.2), arco([0.96, -0.38, 0], [-0.28, 0.06, 0], 0.8, -0.3)];
+  }),
+  rede: () => figura((f) => {
+    // Pontos da fábrica ligados a um dado só.
+    esfera(f, 330, 0.27, 0, 0, 0, 1, 1);
+    const nos = Array.from({ length: 7 }, (_, i): V => { const a = (i / 7) * 6.283 + 0.4; return [Math.cos(a) * 0.92, Math.sin(a) * 0.72, Math.sin(a * 2) * 0.35]; });
+    nos.forEach((n, i) => { if (i % 2) caixa(f, n[0], n[1] - 0.11, n[2], 0.22, 0.22, 0.22, 0, 0.055); else esfera(f, 80, 0.13, ...n); });
+    return nos.map((n) => arco([n[0] * 0.85, n[1] * 0.85, n[2] * 0.85], [n[0] * 0.28, n[1] * 0.32, n[2] * 0.3], 0.06, 0.1));
+  }),
+  // Transformação digital e etapas
+  papel: () => figura((f) => {
+    // Pilha de papel: o registro existe, mas fica parado.
+    for (let k = 0; k < 7; k++) { const g = (k % 3) * 0.05 - 0.05; moldura(f, g, -0.66 + k * 0.02, -0.3 + k * 0.1, 0.98, 1.28, 0); }
+    [0.44, 0.3, 0.16, 0.02].forEach((y, i) => { moldura(f, -0.32, y - 0.04, 0.34, 0.08, 0.08, i < 2 ? 1 : 0); linha(f, [-0.18, y, 0.34], [i % 2 ? 0.2 : 0.34, y, 0.34], 0); });
+    linha(f, [-0.36, -0.34, 0.34], [0.08, -0.34, 0.34], 0);
+    return [arco([-0.32, 0.52, 0.34], [0.34, 0.44, 0.34], 0.16, 0.2)];
+  }),
+  raiox: () => figura((f) => {
+    // O processo visto por dentro: tempo de trabalho e tempo de espera.
+    for (let i = 0; i < 6; i++) caixa(f, -0.9 + i * 0.36, -0.7, 0, 0.24, [0.2, 0.5, 0.24, 0.66, 0.2, 0.32][i], 0.24, i % 2 ? 0 : 1, 0.06);
+    for (const z of [-0.03, 0.03]) for (const r of [0.38, 0.42, 0.46]) roda(f, 0.12, 0.34, z, r, 0, 0.036);
+    for (const o of [-0.04, 0, 0.04]) linha(f, [0.45 + o, 0.02 + o, 0], [0.82 + o, -0.34 + o, 0], 0);
+    for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.283; linha(f, [0.12 + Math.cos(a) * 0.27, 0.34 + Math.sin(a) * 0.27, 0], [0.12 + Math.cos(a) * 0.32, 0.34 + Math.sin(a) * 0.32, 0], 1, 2); }
+    linha(f, [0.12, 0.34, 0.02], [0.12, 0.55, 0.02]); linha(f, [0.12, 0.34, 0.02], [0.27, 0.26, 0.02]);
+    return [Array.from({ length: 73 }, (_, i): V => { const x = -1 + (i / 72) * 2; return [x, -0.76 + Math.max(0, Math.sin(i * 0.52)) * 0.05, 0.3]; })];
+  }),
 } satisfies Record<string, () => Figura>;
 export type NomeFigura = keyof typeof quadros;
 
@@ -214,6 +274,22 @@ export const revezar = (itens: HTMLElement[], trocar: (n: number) => void, segun
     if (tempo < segundos) return;
     if (n === itens.length - 1 && ++voltas > 1) { auto = false; marcar(); } else ir((n + 1) % itens.length);
   };
+};
+
+/** Acende o item que passa pelo meio da tela. */
+export const porRolagem = (itens: HTMLElement[], trocar: (n: number) => void) => {
+  let n = -1;
+  const ver = () => {
+    const linha = innerHeight * 0.58;
+    const i = Math.max(0, itens.filter((e) => e.getBoundingClientRect().top < linha).length - 1);
+    if (i === n) return;
+    n = i;
+    itens.forEach((e, k) => e.classList.toggle('ativo', k === i));
+    trocar(i);
+  };
+  addEventListener('scroll', ver, { passive: true });
+  addEventListener('resize', ver);
+  ver();
 };
 
 export const AZUL = [92, 139, 255] as const;

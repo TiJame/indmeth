@@ -1,39 +1,64 @@
 ---
 import { paginas, rotas, textos, type Idioma } from '../../i18n';
 import Interna from '../Interna.astro';
+import Palco from '../cenas/Palco.astro';
 const { idioma } = Astro.props as { idioma: Idioma };
 const p = paginas[idioma].servicos;
 const etapas = textos[idioma].etapas.itens;
 ---
-<Interna idioma={idioma} rota="servicos" {...p}>
-  {p.itens.map((s, i) => (
-    <section class="etapa">
-      <div class="miolo">
-        <div class="cabeca"><span class="prazo">{etapas[i].prazo}</span><h2>{etapas[i].nome}</h2><p class="abre">{s.acontece}</p>{i === 0 && <a class="mais" href={`${rotas.metodo[idioma]}#maturidade`}>{paginas[idioma].metodo.maturidade.titulo}</a>}</div>
-        <div class="corpo">
-          <div class="recebe"><h3>{p.rotulos[0]}</h3><ul>{s.recebe.map((r) => <li>{r}</li>)}</ul></div>
-          <div class="par">
-            <div><h3>{p.rotulos[1]}</h3><p>{s.precisa}</p></div>
-            <div><h3>{p.rotulos[2]}</h3><p>{s.fim}</p></div>
-          </div>
+<Interna idioma={idioma} rota="servicos" {...p} escuro>
+  <Palco figuras={['raiox', 'ordem', 'apontamento', 'meta']}>
+    {p.itens.map((s, i) => (
+      <article class="ato">
+        <span class="prazo">{etapas[i].prazo}</span>
+        <h2>{etapas[i].nome}</h2><p class="abre">{s.acontece}</p>
+        {i === 0 && <a class="mais" href={`${rotas.metodo[idioma]}#maturidade`}>{paginas[idioma].metodo.maturidade.titulo}</a>}
+        <h3>{p.como}</h3>
+        <ol>{s.passos.map((x) => <li>{x}</li>)}</ol>
+        <div class="recebe"><h3>{p.rotulos[0]}</h3><ul>{s.recebe.map((r) => <li>{r}</li>)}</ul></div>
+        <div class="par">
+          <div><h3>{p.rotulos[1]}</h3><p>{s.precisa}</p></div>
+          <div><h3>{p.rotulos[2]}</h3><p>{s.fim}</p></div>
         </div>
-      </div>
-    </section>
-  ))}
+      </article>
+    ))}
+  </Palco>
+  <section class="faixa">
+    <div class="miolo perguntas">
+      <h2>{p.perguntas.titulo}</h2>
+      <div>{p.perguntas.itens.map(([q, r]) => <details name="perguntas"><summary>{q}</summary><p>{r}</p></details>)}</div>
+    </div>
+  </section>
 </Interna>
 <style>
-  .etapa { padding: 0 var(--margem); }
-  .etapa .miolo { border-top: 1px solid var(--linha); padding-block: clamp(36px, 5vw, 72px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 28px clamp(28px, 6vw, 96px); }
-  .cabeca { position: sticky; top: 96px; align-self: start; }
-  .prazo { display: inline-block; background: var(--nevoa); border-radius: 18px; padding: 4px 14px; font-weight: 700; margin-bottom: 14px; }
-  .etapa h2 { font-size: clamp(28px, 3.6vw, 46px); }
-  .mais { display: inline-block; margin-top: 14px; padding-block: 8px; font-weight: 800; color: var(--azul); }
-  h3 { font-size: 18px; font-weight: 800; margin: 0 0 8px; }
-  ul { list-style: none; margin: 0; padding: 0; }
-  .recebe { background: var(--noite); color: var(--branco); border-radius: var(--raio); padding: clamp(22px, 3vw, 36px); }
-  .recebe li { font-size: clamp(19px, 2vw, 24px); font-weight: 700; line-height: 1.3; padding-block: 14px; border-top: 1px solid #ffffff38; }
-  .recebe li:first-child { border: 0; }
-  .par { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; padding: 28px clamp(0px, 3vw, 36px) 0; }
-  @media (max-width: 900px) { .etapa .miolo { grid-template-columns: minmax(0, 1fr); } .cabeca { position: static; } }
+  .prazo { justify-self: start; background: #182a57; border-radius: 18px; padding: 4px 14px; font-weight: 700; margin-bottom: 14px; }
+  h2 { font-size: clamp(29px, 3.8vw, 50px); }
+  .mais { justify-self: start; margin-top: 12px; padding-block: 8px; font-weight: 800; color: #7ff0ff; }
+  h3 { font-size: 18px; font-weight: 800; margin: 26px 0 10px; }
+  ol { list-style: none; margin: 0; padding: 0; }
+  ol li { position: relative; padding: 0 0 16px 32px; line-height: 1.35; }
+  ol li::before { content: ''; position: absolute; left: 0; top: 4px; width: 14px; height: 14px; border-radius: 50%; background: #22cbea; }
+  ol li:not(:last-child)::after { content: ''; position: absolute; left: 6px; top: 18px; bottom: -4px; width: 2px; background: linear-gradient(#22cbea, #34508f); transform-origin: top; }
+  :global(.ato.ativo) ol li::after { animation: descer 0.5s both cubic-bezier(0.4, 0, 0.3, 1); }
+  ol li:nth-child(2)::after { animation-delay: 0.25s !important; }
+  ol li:nth-child(3)::after { animation-delay: 0.5s !important; }
+  @keyframes descer { from { transform: scaleY(0); } }
+  .recebe { background: var(--azul); border-radius: var(--raio); padding: 22px clamp(20px, 2.6vw, 32px); margin-top: 12px; }
+  .recebe h3 { margin-top: 0; }
+  .recebe ul { list-style: none; margin: 0; padding: 0; }
+  .recebe li { font-size: clamp(18px, 1.6vw, 21px); font-weight: 700; line-height: 1.3; padding-block: 11px; border-top: 1px solid #ffffff40; }
+  .recebe li:first-child { border: 0; padding-top: 0; }
+  .par { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; }
+  .perguntas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 20px clamp(28px, 6vw, 96px); }
+  .perguntas h2 { font-size: clamp(28px, 3.4vw, 44px); }
+  details { border-top: 1px solid var(--linha); }
+  details:last-child { border-bottom: 1px solid var(--linha); }
+  summary { position: relative; list-style: none; cursor: pointer; padding: 18px 44px 18px 0; font-size: 20px; font-weight: 800; line-height: 1.3; }
+  summary::-webkit-details-marker { display: none; }
+  summary::before, summary::after { content: ''; position: absolute; right: 6px; top: 50%; width: 18px; height: 3px; margin-top: -1px; border-radius: 2px; background: var(--azul); transition: rotate 0.25s; }
+  summary::after { rotate: 90deg; }
+  details[open] summary::after { rotate: 0deg; }
+  details p { padding: 0 44px 20px 0; }
+  @media (max-width: 900px) { .perguntas { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 600px) { .par { grid-template-columns: minmax(0, 1fr); } }
 </style>

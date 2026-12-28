@@ -27,9 +27,6 @@ export const en: Textos = {
     hoje: 'Today',
     depois: 'With method',
     controle: 'Compare today’s path with the path with method',
-    legendaHoje: 'handoffs for one order.',
-    legendaDepois: 'handoffs. The office gets the data with nobody carrying paper.',
-    aviso: 'Illustrative example.',
   },
   dia: {
     titulo: 'An ordinary day: the same number, written five times',

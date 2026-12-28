@@ -25,9 +25,6 @@ export const pt = {
     hoje: 'Hoje',
     depois: 'Com método',
     controle: 'Comparar o caminho de hoje com o caminho com método',
-    legendaHoje: 'passagens de mão em mão para um pedido.',
-    legendaDepois: 'passagens. O escritório recebe os dados sem ninguém levar papel.',
-    aviso: 'Exemplo ilustrativo.',
   },
   dia: {
     titulo: 'Um dia comum: o mesmo número, escrito cinco vezes',

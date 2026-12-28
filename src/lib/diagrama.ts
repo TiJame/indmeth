@@ -5,5 +5,3 @@ const [p, e, m, q, x, o]: Local[] = ['pedido', 'estoque', 'producao', 'qualidade
 export const locais = [p, e, m, q, x, o];
 export const hoje = [p, o, e, o, e, m, o, m, q, o, m, q, o, x, o];
 export const depois = [p, e, m, q, x];
-export const passagensHoje = hoje.length - 1;
-export const passagensDepois = depois.length - 1;

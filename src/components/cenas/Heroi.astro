@@ -1,17 +1,13 @@
 ---
 import { textos, type Idioma } from '../../i18n';
-import { passagensDepois, passagensHoje } from '../../lib/diagrama';
 const { idioma } = Astro.props as { idioma: Idioma };
-const { home, diagrama: d, ancoras } = textos[idioma];
+const { home, diagrama: d } = textos[idioma];
 ---
 <section>
   <div class="miolo">
     <div class="chamada">
       <h1>{home.chamada.split(/(?<=\.) /).map((f) => <span>{f} </span>)}</h1>
-      <div>
-        <p class="abre">{home.texto}</p>
-        <a class="botao" href={`#${ancoras.contato}`}>{home.acao}</a>
-      </div>
+      <p class="abre">{home.texto}</p>
     </div>
     <div id="diagrama" data-nomes={JSON.stringify(d.locais)}>
       <canvas role="img" aria-label={d.descricao}></canvas>
@@ -20,23 +16,17 @@ const { home, diagrama: d, ancoras } = textos[idioma];
         <input id="mistura" type="range" min="0" max="100" value="100" aria-label={d.controle} aria-valuetext={d.depois} data-hoje={d.hoje} data-depois={d.depois} />
         <span aria-hidden="true">{d.depois}</span>
       </div>
-      <p class="legenda">
-        <span data-fim="0" hidden><b>{passagensHoje}</b> {d.legendaHoje}</span>
-        <span data-fim="1"><b>{passagensDepois}</b> {d.legendaDepois}</span>
-        <span>{d.aviso}</span>
-      </p>
     </div>
   </div>
 </section>
 
 <script>
   import { depois, hoje, locais, type Local, type Nomes } from '../../lib/diagrama';
-  import { animar, caixa, linha, mescla, moldura, plano, roda, sorteio, suave, type P, type V } from '../../lib/pontos';
+  import { animar, caixa, linha, moldura, plano, roda, sorteio, suave, type P, type V } from '../../lib/pontos';
 
   const raiz = document.getElementById('diagrama')!;
   const controle = raiz.querySelector('input')!;
   const nomes: Nomes = JSON.parse(raiz.dataset.nomes!);
-  const fins = [...raiz.querySelectorAll<HTMLElement>('[data-fim]')];
 
   const formas: Record<Local, (f: P[]) => void> = {
     pedido(f) {
@@ -106,9 +96,8 @@ const { home, diagrama: d, ancoras } = textos[idioma];
 
   let t = 0, tempo = 0, auto = true;
   // Espera a abertura da logo e um tempo para a pessoa ver o caminho de hoje.
-  let espera = document.documentElement.classList.contains('abrindo') ? 4.4 : 2.2;
+  let espera = document.documentElement.classList.contains('abrindo') ? 2.6 : 2.2;
   const legenda = () => {
-    fins.forEach((e) => (e.hidden = e.dataset.fim !== (t < 0.5 ? '0' : '1')));
     controle.setAttribute('aria-valuetext', (t < 0.5 ? controle.dataset.hoje : controle.dataset.depois)!);
   };
   const cena = animar(raiz.querySelector('canvas')!, (c, W, H, dt) => {
@@ -125,14 +114,14 @@ const { home, diagrama: d, ancoras } = textos[idioma];
     const onda = (tempo * 0.55) % 5.5;
     for (const [x, z] of piso) {
       const [a, b] = vira(x, 0, z), perto = Math.max(0, 1 - Math.abs(x + 2.6 - onda) * 3.2) * m, r = (1.15 + perto * 0.7) * g;
-      c.globalAlpha = Math.max(0, Math.min(1, (1 - Math.abs(x) / (estreito ? 1.02 : 2.55)) * 4)) * (0.4 + perto * 0.5);
-      c.fillStyle = perto > 0.3 ? '#22cbea' : '#3d5fae';
+      c.globalAlpha = Math.max(0, Math.min(1, (1 - Math.abs(x) / (estreito ? 1.02 : 2.55)) * 4)) * (0.42 + perto * 0.5);
+      c.fillStyle = perto > 0.3 ? '#02b2d4' : '#8fb0e8';
       c.fillRect(a - r, b - r * 0.8, r * 2, r * 1.6);
     }
     // O caminho do pedido e os pedidos em viagem.
     const via = A.map((v, i) => vira(v[0] + (B[i][0] - v[0]) * m, 0.02, v[1] + (B[i][1] - v[1]) * m));
     const cor = c.createLinearGradient(W * 0.05, 0, W * 0.95, 0);
-    cor.addColorStop(0, '#3f74ff'); cor.addColorStop(0.5, '#3f8cff'); cor.addColorStop(1, '#02b2d4');
+    cor.addColorStop(0, '#1d3a8c'); cor.addColorStop(0.5, '#1f5ae4'); cor.addColorStop(1, '#02b2d4');
     c.lineCap = c.lineJoin = 'round';
     c.strokeStyle = cor; c.globalAlpha = 0.6 + m * 0.4; c.lineWidth = (1.6 + m * 7) * g;
     c.beginPath(); via.forEach((v, i) => (i ? c.lineTo(v[0], v[1]) : c.moveTo(v[0], v[1]))); c.stroke();
@@ -140,8 +129,8 @@ const { home, diagrama: d, ancoras } = textos[idioma];
     for (let k = 0; k < 7; k++) {
       const u = ((tempo * (0.035 + 0.075 * m) + k / 7) % 1) * N, i = Math.floor(u), v = via[i], w = via[Math.min(N, i + 1)];
       const x = v[0] + (w[0] - v[0]) * (u - i), y = v[1] + (w[1] - v[1]) * (u - i);
-      c.fillStyle = '#0a1633'; bola(x, y, 6.2 * g);
-      c.fillStyle = '#a5f3ff'; bola(x, y, 4.3 * g);
+      c.fillStyle = '#fff'; bola(x, y, 6.2 * g);
+      c.fillStyle = '#02b2d4'; bola(x, y, 4.3 * g);
     }
     for (const { k, vez, pontos } of fundos) {
       const [lx, lz] = L[k], s = estreito ? 0.8 : 1.08, atras = k === 'escritorio' ? 0 : estreito ? 0.2 : 0.26;
@@ -149,7 +138,7 @@ const { home, diagrama: d, ancoras } = textos[idioma];
         const o = 1 - suave(t * 1.8 - e - vez), bal = o * 0.05, l = p[3];
         const v = vira(lx + (p[0] + a * o + Math.sin(tempo * 0.8 + q) * bal) * s, (p[1] + b * o + Math.cos(tempo * 0.7 + q) * bal) * s, lz - atras + (p[2] + d * o) * s);
         c.globalAlpha = Math.max(0.2, Math.min(1, (l ? 0.95 : 0.72) + (v[2] - lz + 0.2) * 1.5)) * (1 - o * 0.25);
-        c.fillStyle = mescla(l);
+        c.fillStyle = l ? '#0097b8' : '#1f5ae4';
         bola(v[0], v[1], (l ? 1.95 : 1.5) * g);
       }
       // Os dados sobem para o escritório sem ninguém levar.
@@ -158,14 +147,14 @@ const { home, diagrama: d, ancoras } = textos[idioma];
         let a = vira(...arco[0]);
         for (let i = 0; i < 40; i++) {
           const b = vira(...arco[i + 1]), d = cabeca - i, luz = d >= 0 && d < 10 ? 1 - d / 10 : 0;
-          c.globalAlpha = (0.32 + luz * 0.68) * forca; c.strokeStyle = luz ? '#a5f3ff' : '#22cbea'; c.lineWidth = (1.2 + luz * 2.2) * g;
+          c.globalAlpha = (0.32 + luz * 0.68) * forca; c.strokeStyle = luz ? '#02b2d4' : '#1f5ae4'; c.lineWidth = (1.2 + luz * 2.2) * g;
           c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke();
           a = b;
         }
       });
     }
     c.globalAlpha = 1; c.textAlign = 'center'; c.font = `800 ${estreito ? 15 : 17}px Nunito, sans-serif`;
-    c.lineWidth = 6; c.strokeStyle = '#0a1633'; c.fillStyle = '#fff';
+    c.lineWidth = 6; c.strokeStyle = '#fff'; c.fillStyle = '#0a1633';
     for (const k of locais) { const v = vira(L[k][0], 0, L[k][1] + 0.2), y = v[1] + (estreito ? 18 : 24); c.strokeText(nomes[k], v[0], y); c.fillText(nomes[k], v[0], y); }
   });
   if (cena.parado.matches) { auto = false; t = 1; } else controle.value = '0';
@@ -174,15 +163,11 @@ const { home, diagrama: d, ancoras } = textos[idioma];
 </script>
 
 <style>
-  section { background: var(--noite); color: var(--branco); padding: clamp(28px, 3.4vw, 48px) var(--margem) 24px; }
+  section { padding: clamp(24px, 3vw, 44px) var(--margem) clamp(28px, 3.4vw, 48px); }
   .chamada { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 20px 64px; align-items: end; }
   h1 { font-size: clamp(36px, 5.3vw, 70px); margin: 0; }
   h1 span { display: block; }
-  .abre { margin-bottom: 18px; }
   canvas { display: block; width: 100%; height: clamp(380px, 37vw, 500px); margin-top: 6px; }
   .controle { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 16px; align-items: center; max-width: 760px; margin-inline: auto; font-weight: 700; }
-  .legenda { font-size: 16px; text-align: center; max-width: none; min-height: 3.6em; }
-  .legenda span:last-child { display: block; }
-  b { font-size: 24px; font-weight: 800; }
-  @media (max-width: 800px) { .chamada { grid-template-columns: minmax(0, 1fr); } canvas { height: 570px; } .legenda { min-height: 5.4em; } }
+  @media (max-width: 800px) { .chamada { grid-template-columns: minmax(0, 1fr); } canvas { height: 570px; } }
 </style>
