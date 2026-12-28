@@ -1,10 +1,12 @@
 ---
-// Moldura das páginas internas: trilha, título, conteúdo e convite.
+// Moldura das páginas internas: título, conteúdo e convite. A trilha vai só para os buscadores.
 import { linkContato, paginas, rotas, type Idioma, type Rota } from '../i18n';
 import { nomeDe } from '../i18n/nomes';
 import Pagina from '../layouts/Pagina.astro';
-interface Props { idioma: Idioma; rota: Rota; titulo: string; descricao: string; chamada: string; abre: string; nome: string; pai?: 'processos' | 'artigos'; semConvite?: boolean }
-const { idioma, rota, titulo, descricao, chamada, abre, nome, pai, semConvite } = Astro.props;
+import type { NomeFigura } from '../lib/pontos';
+import Pontos from './Pontos.astro';
+interface Props { idioma: Idioma; rota: Rota; titulo: string; descricao: string; chamada: string; abre: string; nome: string; pai?: 'processos' | 'artigos'; semConvite?: boolean; escuro?: boolean; figura?: NomeFigura }
+const { idioma, rota, titulo, descricao, chamada, abre, nome, pai, semConvite, escuro, figura } = Astro.props;
 const p = paginas[idioma];
 const trilha = [
   { nome: 'IndMeth', rota: 'home' as Rota },
@@ -19,13 +21,10 @@ const dados = {
 ---
 <Pagina idioma={idioma} rota={rota} titulo={titulo} descricao={descricao}>
   <script is:inline type="application/ld+json" set:html={JSON.stringify(dados)} />
-  <section class="topo">
+  <section class:list={['topo', { escuro: escuro || figura, dupla: figura }]}>
     <div class="miolo">
-      <nav aria-label={p.trilha}>
-        <ol>{trilha.map((t, i) => <li>{i === trilha.length - 1 ? <span aria-current="page">{t.nome}</span> : <a href={rotas[t.rota][idioma]}>{t.nome}</a>}</li>)}</ol>
-      </nav>
-      <h1>{chamada}</h1>
-      <p class="abre">{abre}</p>
+      <div><h1>{chamada}</h1><p class="abre">{abre}</p></div>
+      {figura && <Pontos figura={figura} />}
     </div>
   </section>
   <slot />
@@ -39,11 +38,15 @@ const dados = {
   )}
 </Pagina>
 <style>
-  .topo { padding: clamp(16px, 2vw, 28px) var(--margem) clamp(32px, 4vw, 56px); }
-  ol { list-style: none; margin: 0 0 clamp(20px, 3vw, 40px); padding: 0; display: flex; flex-wrap: wrap; font-size: 16px; }
-  li + li::before { content: '/'; margin-inline: 10px; color: var(--azul); }
-  li a, li span { display: inline-block; padding-block: 8px; }
+  .topo { padding: clamp(28px, 4vw, 60px) var(--margem) clamp(32px, 4vw, 56px); }
+  .escuro { background: var(--noite); color: var(--branco); }
+  .escuro:not(.dupla) { padding-block: clamp(24px, 2.6vw, 40px) clamp(12px, 1.6vw, 24px); }
+  .escuro:not(.dupla) h1 { max-width: none; font-size: clamp(36px, 4.8vw, 62px); margin-bottom: 12px; }
+  .dupla { padding-block: clamp(20px, 2.4vw, 36px); }
+  .dupla .miolo { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 0 clamp(24px, 4vw, 64px); align-items: center; }
+  .dupla h1 { font-size: clamp(34px, 4.6vw, 60px); }
   h1 { font-size: clamp(36px, 5.6vw, 72px); max-width: 19ch; }
+  @media (max-width: 800px) { .dupla .miolo { grid-template-columns: minmax(0, 1fr); } }
   .convite { background: var(--azul); color: var(--branco); }
   .convite .miolo { display: flex; flex-wrap: wrap; gap: 28px 60px; align-items: center; justify-content: space-between; }
   .convite .botao { background: var(--branco); color: var(--noite); }

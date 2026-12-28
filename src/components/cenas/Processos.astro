@@ -11,7 +11,8 @@ const { processos: t, ancoras } = textos[idioma];
       <div class="abas" role="tablist" aria-orientation="vertical" aria-label={t.titulo} hidden>
         {t.itens.map((p, i) => <button type="button" role="tab" id={`aba-${i}`} aria-controls={`painel-${i}`}>{p.nome}</button>)}
       </div>
-      <div class="paineis">
+      <div class="paineis" data-nomes={processos.join()}>
+        <canvas aria-hidden="true" hidden></canvas>
         {t.itens.map((p, i) => (
           <div class="painel" id={`painel-${i}`} aria-labelledby={`aba-${i}`}>
             <h3>{p.nome}</h3>
@@ -25,11 +26,16 @@ const { processos: t, ancoras } = textos[idioma];
 </section>
 
 <script>
+  import { figuras, type NomeFigura } from '../../lib/pontos';
   // Sem JavaScript, os processos aparecem em lista.
   const grade = document.getElementById('processos-grade')!;
   const abas = [...grade.querySelectorAll<HTMLButtonElement>('[role=tab]')];
   const paineis = [...grade.querySelectorAll<HTMLElement>('.painel')];
+  const tela = grade.querySelector('canvas')!;
+  tela.hidden = false;
+  const figura = figuras(tela, tela.parentElement!.dataset.nomes!.split(',') as NomeFigura[]);
   const escolher = (n: number) => {
+    figura(n);
     abas.forEach((a, i) => { a.ariaSelected = String(i === n); a.tabIndex = i === n ? 0 : -1; });
     paineis.forEach((p, i) => (p.hidden = i !== n));
   };
@@ -53,13 +59,17 @@ const { processos: t, ancoras } = textos[idioma];
 <style>
   section { background: var(--nevoa); }
   .grade { margin-top: 28px; }
-  .grade:global(.ativo) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 40px; align-items: start; }
-  .abas:not([hidden]) { display: grid; }
+  .grade:global(.ativo) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.3fr); gap: 32px; align-items: stretch; }
+  .abas:not([hidden]) { display: grid; align-content: center; }
   button { text-align: left; background: none; border: 0; border-top: 1px solid var(--linha); padding: 15px 18px 15px 4px; min-height: 56px; font: inherit; font-size: 19px; font-weight: 700; color: inherit; cursor: pointer; transition: padding 0.2s; }
   button[aria-selected='true'] { background: var(--azul); color: var(--branco); border-radius: 14px; border-color: transparent; padding-left: 18px; }
   button[aria-selected='true'] + button { border-color: transparent; }
   .paineis { display: grid; gap: 24px; }
   .painel { background: var(--branco); border-radius: var(--raio); padding: clamp(22px, 3vw, 40px); }
+  .grade:global(.ativo) .paineis { grid-template-columns: minmax(0, 1fr) minmax(0, 1.02fr); align-items: center; gap: 0 12px; padding: clamp(18px, 2.6vw, 36px); border-radius: var(--raio); background: var(--noite); color: var(--branco); }
+  .grade:global(.ativo) .painel { order: -1; padding: 0; background: none; }
+  .grade:global(.ativo) .painel a { color: #7ff0ff; }
+  canvas:not([hidden]) { display: block; width: 100%; aspect-ratio: 0.95; }
   .grade:global(.ativo) h3 { position: absolute; clip-path: inset(50%); }
   .painel a { display: inline-block; margin-top: 22px; padding-block: 8px; font-weight: 800; color: var(--azul); }
   h3 { font-size: 22px; font-weight: 800; margin: 0 0 18px; }
@@ -69,10 +79,11 @@ const { processos: t, ancoras } = textos[idioma];
   li::before { content: ''; position: absolute; left: -11px; top: 3px; width: 19px; height: 19px; border-radius: 50%; background: var(--azul); }
   li:last-child::before { background: var(--ciano); }
   li span { display: block; }
-  li strong { display: block; font-size: clamp(20px, 2.3vw, 28px); font-weight: 800; line-height: 1.25; }
+  li strong { display: block; font-size: clamp(19px, 1.75vw, 23px); font-weight: 800; line-height: 1.25; }
   .grade:global(.ativo) .painel:not([hidden]) li { animation: chegar 0.35s both; }
   .painel li:nth-child(2) { animation-delay: 0.08s !important; }
   .painel li:nth-child(3) { animation-delay: 0.16s !important; }
   @keyframes chegar { from { transform: translateY(12px); } }
+  @media (max-width: 1100px) { .grade:global(.ativo) .paineis { grid-template-columns: minmax(0, 1fr); } .grade:global(.ativo) .painel { order: 1; } canvas:not([hidden]) { aspect-ratio: 1.2; max-width: 460px; margin: auto; } }
   @media (max-width: 900px) { .grade:global(.ativo) { grid-template-columns: minmax(0, 1fr); gap: 24px; } }
 </style>

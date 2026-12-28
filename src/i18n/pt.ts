@@ -78,14 +78,14 @@ export const pt = {
       { nome: 'Operação assistida', texto: 'Acompanhamos, corrigimos e melhoramos um ponto por mês.', prazo: 'Mensal' },
     ],
   },
-  limites: {
-    titulo: 'Quatro pedidos que recusamos',
-    texto: 'Dizer não no começo evita um projeto caro no fim.',
+  compromissos: {
+    titulo: 'O que você pode esperar de nós',
+    texto: 'Quatro compromissos, em todo projeto.',
     itens: [
-      ['Automatiza do jeito que está.', 'Processo ruim automatizado só erra mais rápido.', 'Arrumamos primeiro. Automatizamos o que sobrar.'],
-      ['Deixa a IA decidir tudo.', 'Uma máquina não responde por uma compra errada.', 'A IA prepara. Uma pessoa aprova.'],
-      ['Guarda tudo no seu sistema.', 'Você não deve depender de nós para trabalhar.', 'Dados, acessos e documentos ficam com a sua empresa.'],
-      ['Me garante o número hoje.', 'Promessa feita antes da medição é chute.', 'Medimos com a sua equipe e a meta vai para o contrato.'],
+      ['Processo antes do sistema', 'Arrumamos primeiro e automatizamos só o que fizer sentido.'],
+      ['Uma pessoa decide', 'A IA prepara. Alguém da sua equipe aprova.'],
+      ['Tudo fica com você', 'Dados, acessos e documentos são da sua empresa.'],
+      ['Meta depois da medição', 'Medimos com a sua equipe, e a meta vai para o contrato.'],
     ],
   },
   contato: {

@@ -1,0 +1,11 @@
+---
+// Uma figura feita de pontos, sozinha. Só para fundo escuro.
+import type { NomeFigura } from '../lib/pontos';
+const { figura } = Astro.props as { figura: NomeFigura };
+---
+<canvas data-figura={figura} aria-hidden="true"></canvas>
+<script>
+  import { figuras, type NomeFigura } from '../lib/pontos';
+  document.querySelectorAll<HTMLCanvasElement>('canvas[data-figura]').forEach((t) => figuras(t, [t.dataset.figura as NomeFigura]));
+</script>
+<style>canvas { display: block; width: 100%; aspect-ratio: 1.12; }</style>

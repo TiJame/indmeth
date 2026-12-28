@@ -9,14 +9,16 @@ const { idioma } = Astro.props as { idioma: Idioma };
 const t = solucoes[idioma];
 ---
 <Interna idioma={idioma} rota="solucoes" titulo={t.titulo} descricao={t.descricao} chamada={t.chamada} abre={t.abre} nome={t.nome}>
-  <Cobertura idioma={idioma} />
   {t.grupos.map((g, i) => (
+    <Fragment>
     <section class="grupo" id={`g${i + 1}`}>
       <div class="miolo">
         <div class="cabeca"><IconeSolucao n={i} /><h2>{g.nome}</h2><p class="abre">{g.resumo}</p></div>
         <dl>{g.itens.map(([n, d]) => <div><dt>{n}</dt><dd>{d}</dd></div>)}</dl>
       </div>
     </section>
+    {i === 6 && <Cobertura idioma={idioma} />}
+    </Fragment>
   ))}
   <section class="leva"><div class="miolo">{(['digital', 'processos', 'servicos'] as const).map((r) => <a href={rotas[r][idioma]}>{nomeDe(r, idioma)}</a>)}</div></section>
 </Interna>

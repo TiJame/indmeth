@@ -6,7 +6,6 @@ export interface Detalhe {
 }
 export const paginasPt = {
   menu: 'Menu',
-  trilha: 'Você está em',
   convite: { titulo: 'Qual processo incomoda você?', texto: 'Conte em poucas linhas como ele funciona hoje.', acao: 'Mostre um processo' },
   servicos: {
     nome: 'Etapas do trabalho',
@@ -42,17 +41,13 @@ export const paginasPt = {
         fim: 'É opcional. O sistema continua sendo seu se você parar.',
       },
     ],
-    fora: {
-      titulo: 'Quando não somos a escolha certa',
-      itens: ['Controle de máquina crítico para a segurança de pessoas.', 'Projeto sem um responsável dentro da empresa.', 'Vontade de ter IA sem um processo que incomode.'],
-    },
   },
   metodo: {
     nome: 'Método',
     titulo: 'Método: medir, cortar, só então automatizar | IndMeth',
     descricao: 'Como medimos um processo, o que cortamos antes de programar e como decidimos se a automação e a IA valem a pena.',
     chamada: 'Automatizar é o último passo',
-    abre: 'Antes de qualquer sistema, cada etapa do processo passa por estas perguntas, nesta ordem.',
+    abre: 'Antes de qualquer sistema, cada etapa do processo passa por este funil. A cada pergunta, sobra menos para automatizar.',
     ordem: [
       ['Precisa existir?', 'Relatório que ninguém lê e assinatura que ninguém confere saem do processo.'],
       ['Dá para juntar?', 'O mesmo dado digitado em três lugares passa a ser digitado em um.'],

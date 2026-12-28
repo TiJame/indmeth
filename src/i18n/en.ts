@@ -80,14 +80,14 @@ export const en: Textos = {
       { nome: 'Assisted operation', texto: 'We monitor, fix and improve one thing every month.', prazo: 'Monthly' },
     ],
   },
-  limites: {
-    titulo: 'Four requests we turn down',
-    texto: 'Saying no at the start avoids an expensive project at the end.',
+  compromissos: {
+    titulo: 'What you can expect from us',
+    texto: 'Four commitments, on every project.',
     itens: [
-      ['Just automate it as it is.', 'A bad process, automated, only fails faster.', 'We fix it first. Then we automate what’s left.'],
-      ['Let AI decide everything.', 'A machine can’t answer for a wrong purchase.', 'AI prepares. A person approves.'],
-      ['Keep it all in your system.', 'You shouldn’t need us to get your work done.', 'Data, access and documents stay with your company.'],
-      ['Guarantee me a number today.', 'A promise made before measuring is a guess.', 'We measure with your team and the target goes into the contract.'],
+      ['Process before software', 'We fix it first and automate only what makes sense.'],
+      ['A person decides', 'AI prepares. Someone on your team approves.'],
+      ['Everything stays yours', 'Data, access and documents belong to your company.'],
+      ['Targets after measuring', 'We measure with your team, and the target goes into the contract.'],
     ],
   },
   contato: {

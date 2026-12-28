@@ -8,7 +8,7 @@ const p = paginas[idioma].processos;
 const d = paginas[idioma].detalhes[id];
 const nome = textos[idioma].processos.itens[processos.indexOf(id)].nome;
 ---
-<Interna idioma={idioma} rota={id} pai="processos" nome={nome} titulo={d.titulo} descricao={d.descricao} chamada={d.chamada} abre={d.abre}>
+<Interna idioma={idioma} rota={id} pai="processos" nome={nome} titulo={d.titulo} descricao={d.descricao} chamada={d.chamada} abre={d.abre} figura={id}>
   <section class="caminhos">
     <div class="miolo">
       <div class="hoje"><h2>{p.hoje}</h2><ol>{d.hoje.map((s) => <li>{s}</li>)}</ol></div>
@@ -32,7 +32,7 @@ const nome = textos[idioma].processos.itens[processos.indexOf(id)].nome;
   <section class="outros"><div class="miolo"><h2>{p.outros}</h2><ListaProcessos idioma={idioma} menos={id} nivel="h3" /></div></section>
 </Interna>
 <style>
-  .caminhos { padding: 0 var(--margem) var(--bloco); }
+  .caminhos { padding: var(--bloco) var(--margem); }
   .caminhos .miolo { display: grid; grid-template-columns: 1fr 1.15fr; gap: 24px; }
   .hoje, .depois { border-radius: var(--raio); padding: clamp(24px, 3.4vw, 48px); }
   .hoje { background: var(--nevoa); }

@@ -3,7 +3,6 @@ import type { Paginas } from './paginas.pt';
 
 export const paginasEn: Paginas = {
   menu: 'Menu',
-  trilha: 'You are here',
   convite: { titulo: 'Which process is getting in your way?', texto: 'Tell us in a few lines how it works today.', acao: 'Show us a process' },
   servicos: {
     nome: 'Stages of work',
@@ -39,17 +38,13 @@ export const paginasEn: Paginas = {
         fim: 'It is optional. If you stop, the system is still yours.',
       },
     ],
-    fora: {
-      titulo: 'When we’re not the right choice',
-      itens: ['Machine control that people’s safety depends on.', 'A project with no owner inside the company.', 'Wanting AI without a process that hurts.'],
-    },
   },
   metodo: {
     nome: 'Method',
     titulo: 'Method: measure, cut, only then automate | IndMeth',
     descricao: 'How we measure a process, what we cut before writing software, and how we decide whether automation and AI are worth it.',
     chamada: 'Automation is the last step',
-    abre: 'Before any software, every step of the process goes through these questions, in this order.',
+    abre: 'Before any software, every step of the process goes through this funnel. With each question, there’s less left to automate.',
     ordem: [
       ['Does it need to exist?', 'Reports nobody reads and signatures nobody checks leave the process.'],
       ['Can it be merged?', 'Data typed in three places gets typed in one.'],

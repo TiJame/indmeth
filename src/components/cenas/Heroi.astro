@@ -1,20 +1,20 @@
 ---
 import { textos, type Idioma } from '../../i18n';
-import { desenho, passagensDepois, passagensHoje } from '../../lib/diagrama';
+import { passagensDepois, passagensHoje } from '../../lib/diagrama';
 const { idioma } = Astro.props as { idioma: Idioma };
 const { home, diagrama: d, ancoras } = textos[idioma];
 ---
-<section class="faixa">
+<section>
   <div class="miolo">
-    <div>
+    <div class="chamada">
       <h1>{home.chamada.split(/(?<=\.) /).map((f) => <span>{f} </span>)}</h1>
-      <div class="resumo">
+      <div>
         <p class="abre">{home.texto}</p>
         <a class="botao" href={`#${ancoras.contato}`}>{home.acao}</a>
       </div>
     </div>
     <div id="diagrama" data-nomes={JSON.stringify(d.locais)}>
-      <svg viewBox="0 0 1152 484" role="img" aria-label={d.descricao} set:html={desenho(d.locais, 1152, 484, 1)} />
+      <canvas role="img" aria-label={d.descricao}></canvas>
       <div class="controle">
         <span aria-hidden="true">{d.hoje}</span>
         <input id="mistura" type="range" min="0" max="100" value="100" aria-label={d.controle} aria-valuetext={d.depois} data-hoje={d.hoje} data-depois={d.depois} />
@@ -30,94 +30,159 @@ const { home, diagrama: d, ancoras } = textos[idioma];
 </section>
 
 <script>
-  import { caminho, desenho, mistura, N, trilhas, type Nomes } from '../../lib/diagrama';
+  import { depois, hoje, locais, type Local, type Nomes } from '../../lib/diagrama';
+  import { animar, caixa, linha, mescla, moldura, plano, roda, sorteio, suave, type P, type V } from '../../lib/pontos';
 
   const raiz = document.getElementById('diagrama')!;
-  const svg = raiz.querySelector('svg')!;
   const controle = raiz.querySelector('input')!;
   const nomes: Nomes = JSON.parse(raiz.dataset.nomes!);
-  const parado = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fins = [...raiz.querySelectorAll<HTMLElement>('[data-fim]')];
 
-  let t = 0;
-  let auto = !parado;
-  let visivel = true;
-  let onde = 0;
-  let base = trilhas(1, 1);
-  let pontos = base.a;
-  let fita: Element, rede: SVGElement, ponto: Element;
-
-  const mover = () => {
-    const [x, y] = pontos[Math.floor(onde) % (N + 1)];
-    ponto.setAttribute('cx', String(x));
-    ponto.setAttribute('cy', String(y));
+  const formas: Record<Local, (f: P[]) => void> = {
+    pedido(f) {
+      plano(f, 0.09, 0.1, -0.12, 0.4, 0.54, 0, 0.043);
+      moldura(f, -0.06, 0.02, 0.06, 0.42, 0.56, 0);
+      [0.47, 0.37, 0.27].forEach((y, i) => linha(f, [-0.2, y, 0.07], [i === 2 ? -0.02 : 0.08, y, 0.07]));
+      linha(f, [-0.02, 0.13, 0.07], [0.02, 0.09, 0.07]); linha(f, [0.02, 0.09, 0.07], [0.1, 0.18, 0.07]);
+    },
+    estoque(f) { caixa(f, -0.17, 0, 0, 0.3, 0.26, 0.28); caixa(f, 0.17, 0, 0, 0.3, 0.26, 0.28); caixa(f, 0, 0.3, 0, 0.3, 0.26, 0.28, 1); },
+    producao(f) {
+      caixa(f, 0, 0, 0, 0.74, 0.26, 0.34);
+      for (let k = 0; k < 3; k++) for (const z of [-0.17, -0.085, 0, 0.085, 0.17]) {
+        const x = -0.37 + k * 0.247, frente = z === 0.17 ? 1 : 0;
+        linha(f, [x + 0.247, 0.3, z], [x + 0.247, 0.46, z], frente, frente ? 5 : 4);
+        linha(f, [x, 0.3, z], [x + 0.247, 0.46, z], frente, frente ? 9 : 6);
+      }
+      for (let y = 0.3; y < 0.8; y += 0.043) for (let i = 0; i < 9; i++) f.push([0.3 + Math.cos(i * 0.698) * 0.05, y, -0.1 + Math.sin(i * 0.698) * 0.05, 0]);
+    },
+    qualidade(f) {
+      for (const r of [0.21, 0.235, 0.26]) roda(f, -0.03, 0.4, 0.02, r, 0);
+      for (const o of [-0.02, 0, 0.02]) linha(f, [0.15 + o, 0.22 + o, 0.02], [0.34 + o, 0.03 + o, 0.02], 0);
+      for (const o of [0, 0.022]) { linha(f, [-0.14, 0.4 - o, 0.03], [-0.06, 0.31 - o, 0.03]); linha(f, [-0.06, 0.31 - o, 0.03], [0.1, 0.5 - o, 0.03]); }
+    },
+    expedicao(f) {
+      caixa(f, -0.1, 0.12, 0, 0.5, 0.36, 0.28); caixa(f, 0.28, 0.12, 0, 0.18, 0.22, 0.28, 1);
+      for (const x of [-0.22, 0.02, 0.27]) { roda(f, x, 0.08, 0.17, 0.075); roda(f, x, 0.08, 0.17, 0.035); }
+    },
+    escritorio(f) { caixa(f, 0, 0, 0, 0.42, 0.66, 0.26); for (let y = 0.1; y < 0.6; y += 0.13) for (const x of [-0.13, 0, 0.13]) linha(f, [x - 0.03, y, 0.15], [x + 0.03, y, 0.15], 1, 2); },
   };
-  const pintar = () => {
-    pontos = mistura(base, t);
-    fita.setAttribute('d', caminho(pontos));
-    fita.setAttribute('stroke-width', String(3 + t * 9));
-    rede.style.opacity = String(t * 0.6);
-    mover();
-    raiz.querySelectorAll<HTMLElement>('[data-fim]').forEach((e) => (e.hidden = e.dataset.fim !== (t < 0.5 ? '0' : '1')));
+  const ac = sorteio(11);
+  const desvio = () => (ac() + ac() + ac() - 1.5) * 1.15;
+  // Cada ponto tem o seu lugar na figura e um desvio para quando ainda não há método.
+  const areas = locais.map((k, i) => {
+    const f: P[] = [];
+    formas[k](f);
+    return { k, vez: i * 0.07, pontos: f.map((p) => ({ p, a: desvio() * 0.17, b: Math.abs(desvio()) * 0.19, d: desvio() * 0.2, e: ac() * 0.45, q: ac() * 6.28 })) };
+  });
+
+  const N = 560;
+  type Chao = [number, number];
+  let lado = 0, estreito = false;
+  let L: Record<Local, Chao>;
+  let U = 1, inc = 0.46, meioY = 0;
+  let piso: Chao[] = [], A: Chao[] = [], B: Chao[] = [], arcos: V[][] = [], fundos: typeof areas = [];
+  const trilha = (s: Local[], curva: number): Chao[] => Array.from({ length: N + 1 }, (_, i) => {
+    const u = (i / N) * (s.length - 1), k = Math.min(Math.floor(u), s.length - 2), f = u - k;
+    const [x0, z0] = L[s[k]], [x1, z1] = L[s[k + 1]], d = Math.hypot(x1 - x0, z1 - z0) || 1;
+    const c = curva * (((k * 37) % 5) - 2) * Math.min(0.24, d * 0.17) * Math.sin(Math.PI * f), g = curva ? f : suave(f);
+    return [x0 + (x1 - x0) * f - ((z1 - z0) / d) * c, z0 + (z1 - z0) * g + ((x1 - x0) / d) * c];
+  });
+  const medir = (W: number, H: number) => {
+    estreito = W < 700;
+    if (estreito) {
+      inc = 0.62; U = W / 2.1; meioY = H * 0.33;
+      L = { pedido: [-0.52, 0.02], escritorio: [0.5, -0.95], estoque: [0.5, 0.68], producao: [-0.48, 1.34], qualidade: [0.48, 2], expedicao: [-0.42, 2.68] };
+    } else {
+      inc = 0.46; U = Math.min(W / 5.15, H / 1.98); meioY = H * 0.64;
+      L = { pedido: [-2.05, 0.34], estoque: [-1.06, 0.88], producao: [0, 0.58], qualidade: [1.06, 0.88], expedicao: [2, 0.34], escritorio: [0, -1.12] };
+    }
+    const [x0, x1, z0, z1] = estreito ? [-0.95, 0.95, -1.2, 2.95] : [-2.45, 2.45, -1.6, 1.1];
+    piso = [];
+    for (let x = x0; x <= x1 + 0.01; x += 0.105) for (let z = z0; z <= z1; z += 0.135) piso.push([x, z]);
+    A = trilha(hoje, 1); B = trilha(depois, 0);
+    arcos = depois.map((k) => { const [a, b] = L[k], [o, p] = L.escritorio; return Array.from({ length: 41 }, (_, i): V => { const u = i / 40; return [a + (o - a) * u, 0.62 + Math.sin(u * Math.PI) * 0.3 * (1 - u * 0.4) - u * 0.02, b - 0.26 + (p - b + 0.26) * u]; }); });
+    fundos = [...areas].sort((a, b) => L[a.k][1] - L[b.k][1]);
+  };
+
+  let t = 0, tempo = 0, auto = true;
+  // Espera a abertura da logo e um tempo para a pessoa ver o caminho de hoje.
+  let espera = document.documentElement.classList.contains('abrindo') ? 4.4 : 2.2;
+  const legenda = () => {
+    fins.forEach((e) => (e.hidden = e.dataset.fim !== (t < 0.5 ? '0' : '1')));
     controle.setAttribute('aria-valuetext', (t < 0.5 ? controle.dataset.hoje : controle.dataset.depois)!);
   };
-  const montar = () => {
-    const { width: L, height: A } = svg.getBoundingClientRect();
-    if (!L) return;
-    svg.setAttribute('viewBox', `0 0 ${L} ${A}`);
-    svg.innerHTML = desenho(nomes, L, A, t);
-    [fita, rede, ponto] = ['.fita', '.rede', '.ponto'].map((s) => svg.querySelector(s)!) as [Element, SVGElement, Element];
-    base = trilhas(L, A);
-    pintar();
-  };
+  const cena = animar(raiz.querySelector('canvas')!, (c, W, H, dt) => {
+    if (lado !== W + H * 1e4) { lado = W + H * 1e4; medir(W, H); }
+    tempo += dt;
+    if (auto && (espera -= dt) < 0) { t = Math.min(1, t + dt / 3.4); controle.value = String(t * 100); legenda(); if (t === 1) auto = false; }
+    const lon = Math.sin(tempo * 0.32) * (estreito ? 0.05 : 0.1);
+    const [co, si, ci, sn] = [Math.cos(lon), Math.sin(lon), Math.cos(inc), Math.sin(inc)];
+    const vira = (x: number, y: number, z: number): V => { const a = x * co + z * si, b = -x * si + z * co, p = 1 + b * 0.05; return [W / 2 + a * U * p, meioY - (y * ci - b * sn) * U * p, b]; };
+    const m = suave(t), g = Math.max(0.8, Math.min(1.25, U / 250));
+    const bola = (x: number, y: number, r: number) => { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
 
-  controle.value = '0';
-  montar();
-  new ResizeObserver(montar).observe(svg);
-  controle.addEventListener('input', () => { auto = false; t = +controle.value / 100; pintar(); });
-
-  if (!parado) {
-    // Espera a abertura da logo e um tempo para a pessoa ver o caminho de hoje.
-    let espera = document.documentElement.classList.contains('abrindo') ? 4600 : 2200;
-    let antes = 0;
-    const quadro = (agora: number) => {
-      const passou = antes ? Math.min(Math.max(agora - antes, 0), 50) : 0;
-      antes = agora;
-      if (auto) {
-        espera -= passou;
-        if (espera <= 0) {
-          t = Math.min(1, t + passou / 2600);
-          controle.value = String(t * 100);
-          pintar();
-          if (t === 1) auto = false;
-        }
+    // Piso: uma onda corre quando tudo entra em ordem.
+    const onda = (tempo * 0.55) % 5.5;
+    for (const [x, z] of piso) {
+      const [a, b] = vira(x, 0, z), perto = Math.max(0, 1 - Math.abs(x + 2.6 - onda) * 3.2) * m, r = (1.15 + perto * 0.7) * g;
+      c.globalAlpha = Math.max(0, Math.min(1, (1 - Math.abs(x) / (estreito ? 1.02 : 2.55)) * 4)) * (0.4 + perto * 0.5);
+      c.fillStyle = perto > 0.3 ? '#22cbea' : '#3d5fae';
+      c.fillRect(a - r, b - r * 0.8, r * 2, r * 1.6);
+    }
+    // O caminho do pedido e os pedidos em viagem.
+    const via = A.map((v, i) => vira(v[0] + (B[i][0] - v[0]) * m, 0.02, v[1] + (B[i][1] - v[1]) * m));
+    const cor = c.createLinearGradient(W * 0.05, 0, W * 0.95, 0);
+    cor.addColorStop(0, '#3f74ff'); cor.addColorStop(0.5, '#3f8cff'); cor.addColorStop(1, '#02b2d4');
+    c.lineCap = c.lineJoin = 'round';
+    c.strokeStyle = cor; c.globalAlpha = 0.6 + m * 0.4; c.lineWidth = (1.6 + m * 7) * g;
+    c.beginPath(); via.forEach((v, i) => (i ? c.lineTo(v[0], v[1]) : c.moveTo(v[0], v[1]))); c.stroke();
+    c.globalAlpha = 1;
+    for (let k = 0; k < 7; k++) {
+      const u = ((tempo * (0.035 + 0.075 * m) + k / 7) % 1) * N, i = Math.floor(u), v = via[i], w = via[Math.min(N, i + 1)];
+      const x = v[0] + (w[0] - v[0]) * (u - i), y = v[1] + (w[1] - v[1]) * (u - i);
+      c.fillStyle = '#0a1633'; bola(x, y, 6.2 * g);
+      c.fillStyle = '#a5f3ff'; bola(x, y, 4.3 * g);
+    }
+    for (const { k, vez, pontos } of fundos) {
+      const [lx, lz] = L[k], s = estreito ? 0.8 : 1.08, atras = k === 'escritorio' ? 0 : estreito ? 0.2 : 0.26;
+      for (const { p, a, b, d, e, q } of pontos) {
+        const o = 1 - suave(t * 1.8 - e - vez), bal = o * 0.05, l = p[3];
+        const v = vira(lx + (p[0] + a * o + Math.sin(tempo * 0.8 + q) * bal) * s, (p[1] + b * o + Math.cos(tempo * 0.7 + q) * bal) * s, lz - atras + (p[2] + d * o) * s);
+        c.globalAlpha = Math.max(0.2, Math.min(1, (l ? 0.95 : 0.72) + (v[2] - lz + 0.2) * 1.5)) * (1 - o * 0.25);
+        c.fillStyle = mescla(l);
+        bola(v[0], v[1], (l ? 1.95 : 1.5) * g);
       }
-      onde = (onde + passou * (0.032 + 0.03 * t)) % N;
-      mover();
-      if (visivel) requestAnimationFrame(quadro);
-    };
-    new IntersectionObserver(([e]) => {
-      const era = visivel;
-      visivel = e.isIntersecting;
-      if (visivel && !era) { antes = 0; requestAnimationFrame(quadro); }
-    }).observe(svg);
-    requestAnimationFrame(quadro);
-  }
+      // Os dados sobem para o escritório sem ninguém levar.
+      if (k === 'escritorio' && m > 0.55) arcos.forEach((arco, j) => {
+        const cabeca = ((tempo * 0.42 + j * 0.27) % 1.6) * 40, forca = (m - 0.55) / 0.45;
+        let a = vira(...arco[0]);
+        for (let i = 0; i < 40; i++) {
+          const b = vira(...arco[i + 1]), d = cabeca - i, luz = d >= 0 && d < 10 ? 1 - d / 10 : 0;
+          c.globalAlpha = (0.32 + luz * 0.68) * forca; c.strokeStyle = luz ? '#a5f3ff' : '#22cbea'; c.lineWidth = (1.2 + luz * 2.2) * g;
+          c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke();
+          a = b;
+        }
+      });
+    }
+    c.globalAlpha = 1; c.textAlign = 'center'; c.font = `800 ${estreito ? 15 : 17}px Nunito, sans-serif`;
+    c.lineWidth = 6; c.strokeStyle = '#0a1633'; c.fillStyle = '#fff';
+    for (const k of locais) { const v = vira(L[k][0], 0, L[k][1] + 0.2), y = v[1] + (estreito ? 18 : 24); c.strokeText(nomes[k], v[0], y); c.fillText(nomes[k], v[0], y); }
+  });
+  if (cena.parado.matches) { auto = false; t = 1; } else controle.value = '0';
+  legenda();
+  controle.addEventListener('input', () => { auto = false; t = +controle.value / 100; legenda(); if (cena.parado.matches) cena.pintar(); });
 </script>
 
 <style>
-  section { padding-top: clamp(28px, 4vw, 56px); }
+  section { background: var(--noite); color: var(--branco); padding: clamp(28px, 3.4vw, 48px) var(--margem) 24px; }
+  .chamada { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 20px 64px; align-items: end; }
+  h1 { font-size: clamp(36px, 5.3vw, 70px); margin: 0; }
   h1 span { display: block; }
-  .resumo { display: flex; flex-wrap: wrap; gap: 20px 48px; align-items: center; }
-  .resumo .abre { flex: 0 1 560px; margin: 0; }
-  svg { display: block; width: 100%; height: clamp(300px, 42vw, 500px); margin-top: 24px; }
-  svg :global(rect) { fill: var(--noite); }
-  svg :global(text) { fill: var(--branco); font-size: 15px; font-weight: 700; text-anchor: middle; }
-  svg :global(.fita) { fill: none; stroke: url(#cor-caminho); stroke-linejoin: round; }
-  svg :global(.rede) { fill: none; stroke: var(--noite); stroke-width: 1.5; stroke-dasharray: 3 7; }
-  svg :global(.ponto) { fill: var(--ciano); stroke: var(--branco); stroke-width: 3; }
-  .controle { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 16px; align-items: center; margin-top: 12px; font-weight: 700; }
-  .legenda { font-size: 16px; margin-top: 8px; min-height: 4.8em; }
+  .abre { margin-bottom: 18px; }
+  canvas { display: block; width: 100%; height: clamp(380px, 37vw, 500px); margin-top: 6px; }
+  .controle { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 16px; align-items: center; max-width: 760px; margin-inline: auto; font-weight: 700; }
+  .legenda { font-size: 16px; text-align: center; max-width: none; min-height: 3.6em; }
   .legenda span:last-child { display: block; }
   b { font-size: 24px; font-weight: 800; }
-  @media (max-width: 600px) { svg :global(text) { font-size: 13px; } }
+  @media (max-width: 800px) { .chamada { grid-template-columns: minmax(0, 1fr); } canvas { height: 570px; } .legenda { min-height: 5.4em; } }
 </style>
