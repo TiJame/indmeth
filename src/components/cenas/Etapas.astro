@@ -1,5 +1,6 @@
 ---
 import { paginas, rotas, textos, type Idioma } from '../../i18n';
+import { solucoes } from '../../i18n/solucoes';
 import Logo from '../Logo.astro';
 const { idioma } = Astro.props as { idioma: Idioma };
 const { etapas: t, ancoras } = textos[idioma];
@@ -9,7 +10,8 @@ const barra = [[0, 33], [33, 19], [52, 28], [80, 20]];
 <section class="faixa" id={ancoras.metodo}>
   <div class="miolo">
     <h2>{t.titulo}</h2>
-    <p class="abre">{t.texto} <a href={rotas.servicos[idioma]}>{paginas[idioma].servicos.ver}</a></p>
+    <p class="abre">{t.texto}</p>
+    <p class="links"><a href={rotas.servicos[idioma]}>{paginas[idioma].servicos.ver}</a><a href={rotas.digital[idioma]}>{solucoes[idioma].digital.nome}</a></p>
     <div class="grade" id="etapas">
       <div class="simbolo"><Logo id="etapa" soSimbolo /></div>
       <ol>
@@ -43,7 +45,9 @@ const barra = [[0, 33], [33, 19], [52, 28], [80, 20]];
 </script>
 
 <style>
-  .grade { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr); gap: clamp(28px, 5vw, 80px); margin-top: 44px; }
+  .links { display: flex; flex-wrap: wrap; gap: 0 28px; max-width: none; margin-top: 8px; font-weight: 800; color: var(--azul); }
+  .links a { padding-block: 8px; }
+  .grade { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr); gap: clamp(28px, 5vw, 80px); margin-top: 32px; }
   .simbolo { position: sticky; top: 110px; align-self: start; }
   .simbolo :global(.parte) { transition: opacity 0.5s; }
   .simbolo :global(.apagada) { opacity: 0.13; }

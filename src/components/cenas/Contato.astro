@@ -1,12 +1,15 @@
 ---
-import { contato, paginas, rotas, textos, turnstile, type Idioma } from '../../i18n';
+import Logo from '../Logo.astro';
+import IconeZap from '../IconeZap.astro';
+import { contato, linkZap, paginas, rotas, textos, turnstile, type Idioma } from '../../i18n';
 const { idioma } = Astro.props as { idioma: Idioma };
 const { contato: t, ancoras } = textos[idioma];
-const falas = { ...t.erros, enviando: t.enviando, enviado: t.enviado, outro: t.outro, naoEnviado: t.naoEnviado };
+const falas = { ...t.erros, enviando: t.enviando, naoEnviado: t.naoEnviado };
 ---
 <section class="faixa" id={ancoras.contato}>
   <div class="miolo">
-    <div><h2>{t.titulo}</h2><p class="abre">{t.texto}</p></div>
+    <div><h2>{t.titulo}</h2><p class="abre">{t.texto}</p><a class="botao direto" href={linkZap(idioma)} target="_blank" rel="noopener"><IconeZap />{textos[idioma].zap.acao}</a></div>
+    <div class="quadro">
     <form id="contato-form" method="post" action="/api/contato" data-chave={turnstile} data-idioma={idioma} data-email={contato[idioma]} data-falas={JSON.stringify(falas)}>
       <label for="c-nome">{t.nome}<input id="c-nome" name="nome" autocomplete="name" maxlength="100" required /></label>
       <label for="c-email">{t.email}<input id="c-email" name="email" type="email" autocomplete="email" maxlength="200" required /></label>
@@ -20,6 +23,11 @@ const falas = { ...t.erros, enviando: t.enviando, enviado: t.enviado, outro: t.o
         <noscript><p class="nota">{t.semJs} <a href={`mailto:${contato[idioma]}`}>{contato[idioma]}</a>.</p></noscript>
       </div>
     </form>
+    <div class="envio" hidden>
+      <div class="indo"><Logo id="envio" soSimbolo fundoEscuro movimento="carregando" /><p>{t.enviando}</p></div>
+      <div class="feito" tabindex="-1"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" /><path d="M36 62l17 17 32-38" pathLength="1" /></svg><h3>{t.recebido}</h3><p>{t.enviado}</p><button type="button" class="botao">{t.outro}</button></div>
+    </div>
+    </div>
   </div>
 </section>
 
@@ -33,6 +41,16 @@ const falas = { ...t.erros, enviando: t.enviando, enviado: t.enviado, outro: t.o
   const falas: Record<string, string> = JSON.parse(form.dataset.falas!);
   const estado = form.querySelector<HTMLElement>('[role=status]')!;
   const botao = form.querySelector('button')!;
+
+  const envio = document.querySelector<HTMLElement>('.envio')!;
+  const feito = envio.querySelector<HTMLElement>('.feito')!;
+  /** Cobre o formulário enquanto envia e quando termina. Vazio: mostra o formulário. */
+  const mostrar = (fase: '' | 'indo' | 'feito') => {
+    envio.hidden = !fase;
+    envio.dataset.fase = fase;
+    form.inert = !!fase;
+  };
+  feito.querySelector('button')!.addEventListener('click', () => { mostrar(''); form.querySelector('input')!.focus(); });
 
   let token = '';
   let avisar: ((t: string) => void) | undefined;
@@ -80,15 +98,20 @@ const falas = { ...t.erros, enviando: t.enviando, enviado: t.enviado, outro: t.o
       const dados = Object.fromEntries(new FormData(form));
       const t = await pegarToken();
       if (!t) { falhar('robo'); return; }
+      mostrar('indo');
+      const minimo = new Promise((ok) => setTimeout(ok, 900));
       const r = await fetch(form.action, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...dados, idioma, token: t }), signal: AbortSignal.timeout(30000),
       });
-      if (!r.ok) { falhar(((await r.json().catch(() => ({}))) as { erro?: string }).erro ?? ''); return; }
+      await minimo;
+      if (!r.ok) { mostrar(''); falhar(((await r.json().catch(() => ({}))) as { erro?: string }).erro ?? ''); return; }
       form.reset();
-      estado.textContent = falas.enviado;
-      botao.textContent = falas.outro;
+      estado.textContent = '';
+      mostrar('feito');
+      feito.focus({ preventScroll: true });
     } catch {
+      mostrar('');
       falhar('');
     } finally {
       token = '';
@@ -101,6 +124,22 @@ const falas = { ...t.erros, enviando: t.enviando, enviado: t.enviado, outro: t.o
 <style>
   section { background: var(--azul); color: var(--branco); }
   .miolo { display: grid; grid-template-columns: 1fr 1.2fr; gap: clamp(28px, 6vw, 90px); }
+  .direto { gap: 10px; margin-top: 26px; }
+  .quadro { position: relative; }
+  .envio { position: absolute; inset: -14px; z-index: 1; border-radius: 26px; background: var(--noite); display: grid; place-items: center; text-align: center; padding: 28px; animation: cobrir 0.25s; }
+  .envio[hidden] { display: none; }
+  .envio > div { display: none; }
+  .envio[data-fase='indo'] .indo, .envio[data-fase='feito'] .feito { display: grid; justify-items: center; gap: 12px; }
+  .indo :global(svg) { width: 130px; }
+  .indo :global(.parte) { animation-duration: 1.3s; }
+  .indo p { font-size: 20px; font-weight: 800; }
+  .feito { outline: 0; }
+  .feito svg { width: 96px; fill: none; stroke: #22cbea; stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; }
+  .feito path { stroke-dasharray: 1 2; animation: riscar 0.5s 0.15s both; }
+  .feito h3 { font-size: 28px; font-weight: 800; margin: 0; }
+  .feito p { max-width: 40ch; }
+  @keyframes riscar { from { stroke-dashoffset: 1.1; } }
+  @keyframes cobrir { from { opacity: 0; } }
   form { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-content: start; }
   label { display: grid; gap: 6px; font-weight: 700; }
   .largo { grid-column: 1 / -1; }

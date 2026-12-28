@@ -8,7 +8,7 @@ const seguro = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)}
 
 const assinatura = (site: string, idioma: Contato['idioma']) => `<table cellpadding="0" cellspacing="0" role="presentation" style="margin-top:32px"><tr>
 <td style="background:#0A1633;padding:16px;border-radius:12px"><img src="${site}/marca/simbolo-claro.png" width="44" height="44" alt="IndMeth" style="display:block"></td>
-<td style="padding-left:16px;font-size:14px;line-height:21px"><strong style="font-size:16px">IndMeth</strong><br>${idioma === 'en' ? 'Industrial methods, software and AI' : 'Métodos industriais, sistemas e IA'}<br><a href="mailto:${caixa(idioma)}" style="color:#1F5AE4">${caixa(idioma)}</a></td>
+<td style="padding-left:16px;font-size:14px;line-height:21px"><strong style="font-size:16px">IndMeth</strong><br>${idioma === 'en' ? 'Advanced industrial methodologies' : 'Metodologias industriais avançadas'}<br><a href="mailto:${caixa(idioma)}" style="color:#1F5AE4">${caixa(idioma)}</a></td>
 </tr></table>`;
 
 const moldura = (idioma: Contato['idioma'], titulo: string, corpo: string, site: string) => `<!doctype html><html lang="${idioma === 'en' ? 'en' : 'pt-BR'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><title>${titulo}</title></head>

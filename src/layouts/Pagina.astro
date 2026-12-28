@@ -1,7 +1,10 @@
 ---
 import fonte from '@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2?url';
 import Rodape from '../components/Rodape.astro';
+import Espera from '../components/Espera.astro';
 import Topo from '../components/Topo.astro';
+import Zap from '../components/Zap.astro';
+import { whatsapp } from '../config';
 import { contato, publicado, rotas, textos, type Idioma, type Rota } from '../i18n';
 import '../styles/tokens.css';
 import '../styles/logo.css';
@@ -46,14 +49,16 @@ const url = (c: string) => new URL(c, Astro.site).href;
     <link rel="manifest" href="/site.webmanifest" />
     <link rel="preload" href={fonte} as="font" type="font/woff2" crossorigin />
     {rota === 'home' && (
-      <script is:inline type="application/ld+json" set:html={JSON.stringify({ '@context': 'https://schema.org', '@type': 'Organization', name: 'IndMeth', alternateName: 'Industrial Methods', url: url('/'), logo: url('/marca/icone-512.png'), email: contato[idioma], description: descricao })} />
+      <script is:inline type="application/ld+json" set:html={JSON.stringify({ '@context': 'https://schema.org', '@type': 'Organization', name: 'IndMeth', alternateName: 'Industrial Methods', slogan: t.descritor, url: url('/'), logo: url('/marca/icone-512.png'), email: contato[idioma], description: descricao, areaServed: ['BR', 'Worldwide'], contactPoint: { '@type': 'ContactPoint', contactType: 'sales', telephone: `+${whatsapp}`, availableLanguage: ['pt-BR', 'en'] } })} />
     )}
   </head>
   <body>
     <a class="pular" href="#conteudo">{t.pular}</a>
+    <Espera />
     <slot name="antes" />
     <Topo idioma={idioma} rota={rota ?? 'home'} />
     <main id="conteudo"><slot /></main>
     <Rodape idioma={idioma} />
+    <Zap idioma={idioma} />
   </body>
 </html>

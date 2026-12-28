@@ -25,7 +25,7 @@ const { processos: t, ancoras } = textos[idioma];
 </section>
 
 <script>
-  // Sem JavaScript, os seis processos aparecem em lista.
+  // Sem JavaScript, os processos aparecem em lista.
   const grade = document.getElementById('processos-grade')!;
   const abas = [...grade.querySelectorAll<HTMLButtonElement>('[role=tab]')];
   const paineis = [...grade.querySelectorAll<HTMLElement>('.painel')];
@@ -47,12 +47,12 @@ const { processos: t, ancoras } = textos[idioma];
       abas[n].focus();
     });
   });
-  escolher(1);
+  escolher(0);
 </script>
 
 <style>
   section { background: var(--nevoa); }
-  .grade { margin-top: 36px; }
+  .grade { margin-top: 28px; }
   .grade:global(.ativo) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 40px; align-items: start; }
   .abas:not([hidden]) { display: grid; }
   button { text-align: left; background: none; border: 0; border-top: 1px solid var(--linha); padding: 15px 18px 15px 4px; min-height: 56px; font: inherit; font-size: 19px; font-weight: 700; color: inherit; cursor: pointer; transition: padding 0.2s; }

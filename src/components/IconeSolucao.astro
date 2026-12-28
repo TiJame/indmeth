@@ -1,0 +1,13 @@
+---
+// Um desenho por grupo de soluções, na ordem de `grupos`.
+const { n } = Astro.props as { n: number };
+const d = [
+  'M6 40V22l18-10 18 10v18M6 22l18 10 18-10M24 32v14M15 17l18 10',
+  'M4 24h12l6-12 8 24 6-12h8',
+  'M6 8h36v24H6zM16 42h16M24 32v10M14 26v-6M24 26V14M34 26v-9',
+  'M12 5h18l8 8v30H12zM30 5v8h8M18 27l5 5 9-11',
+  'M8 38l10-12 8 6 14-20M8 8v30h34M34 12h6v6',
+  'M16 16h16v16H16zM24 4v12M24 32v12M4 24h12M32 24h12M9 9l7 7M39 39l-7-7M39 9l-7 7M9 39l7-7',
+][n];
+---
+<svg viewBox="0 0 48 48" width="52" height="52" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d={d} /></svg>

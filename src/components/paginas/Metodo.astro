@@ -3,6 +3,11 @@ import { paginas, type Idioma } from '../../i18n';
 import Interna from '../Interna.astro';
 const { idioma } = Astro.props as { idioma: Idioma };
 const p = paginas[idioma].metodo;
+const m = p.maturidade;
+// Perfil em seis eixos, com a nota de 1 a 5.
+const no = (i: number, v: number, raio = 34) => { const a = (Math.PI / 3) * i - Math.PI / 2; return [260 + Math.cos(a) * v * raio, 210 + Math.sin(a) * v * raio]; };
+const anel = (v: (i: number) => number) => m.dimensoes.map((_, i) => no(i, v(i)).map((n) => n.toFixed(1)).join(',')).join(' ');
+const menor = m.notas.indexOf(Math.min(...m.notas));
 ---
 <Interna idioma={idioma} rota="metodo" {...p}>
   <section class="escada">
@@ -14,6 +19,26 @@ const p = paginas[idioma].metodo;
     <div class="miolo">
       <h2>{p.medida.titulo}</h2><p class="abre">{p.medida.texto}</p>
       <dl>{p.medida.itens.map(([n, d]) => <div><dt>{n}</dt><dd>{d}</dd></div>)}</dl>
+    </div>
+  </section>
+  <section class="faixa maturidade" id="maturidade">
+    <div class="miolo">
+      <h2>{m.titulo}</h2><p class="abre">{m.texto}</p>
+      <div class="perfil">
+        <figure>
+          <svg viewBox="-26 0 572 420" role="img" aria-label={m.descricao}>
+            {[1, 2, 3, 4, 5].map((v) => <polygon class="anel" points={anel(() => v)} />)}
+            {m.dimensoes.map((_, i) => <line class="anel" x1="260" y1="210" x2={no(i, 5)[0]} y2={no(i, 5)[1]} />)}
+            <polygon class="nota" points={anel((i) => m.notas[i])} />
+            {m.notas.map((v, i) => <circle class:list={['pino', { foco: i === menor }]} cx={no(i, v)[0]} cy={no(i, v)[1]} r={i === menor ? 11 : 7} />)}
+            {m.dimensoes.map((d, i) => { const [x, y] = no(i, 5.65); return <text x={x} y={y + 6} text-anchor={i % 3 === 0 ? 'middle' : i < 3 ? 'start' : 'end'}>{d}</text>; })}
+          </svg>
+          <figcaption>{m.exemplo}</figcaption>
+        </figure>
+        <ol class="niveis">{m.niveis.map(([n, d], i) => <li style={`--v:${i + 1}`}><b>{i + 1}</b><div><h3>{n}</h3><p>{d}</p></div></li>)}</ol>
+      </div>
+      <div class="sprint"><h3>{m.sprint}</h3><p>{m.sprintTexto}</p></div>
+      <p class="base">{m.base}</p>
     </div>
   </section>
   <section class="faixa">
@@ -39,17 +64,36 @@ const p = paginas[idioma].metodo;
 </script>
 <style>
   .escada { padding: 0 var(--margem) var(--bloco); }
-  ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .escada ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
   /* Cada pergunta filtra mais: a faixa estreita até sobrar só o que precisa de IA. */
-  li { width: calc(100% - var(--n) * 7%); background: color-mix(in srgb, var(--azul) calc(var(--n) * 20%), var(--nevoa)); border-radius: var(--raio); padding: 22px clamp(20px, 3vw, 40px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 6px 32px; align-items: center; }
-  li:nth-child(n + 4) { background: var(--azul); color: var(--branco); }
-  li:nth-child(5) { background: #1d3a8c; }
-  li:nth-child(6) { background: var(--noite); }
-  li h2 { font-size: clamp(21px, 2.3vw, 29px); margin: 0; line-height: 1.2; }
+  .escada li { width: calc(100% - var(--n) * 7%); background: color-mix(in srgb, var(--azul) calc(var(--n) * 20%), var(--nevoa)); border-radius: var(--raio); padding: 22px clamp(20px, 3vw, 40px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 6px 32px; align-items: center; }
+  .escada li:nth-child(n + 4) { background: var(--azul); color: var(--branco); }
+  .escada li:nth-child(5) { background: #1d3a8c; }
+  .escada li:nth-child(6) { background: var(--noite); }
+  .escada li h2 { font-size: clamp(21px, 2.3vw, 29px); margin: 0; line-height: 1.2; }
   .medida { background: var(--nevoa); }
-  dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 60px; margin: 40px 0 0; }
+  dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 60px; margin: 32px 0 0; }
   dt { font-size: 24px; font-weight: 800; }
   dd { margin: 0; }
+  .maturidade { background: var(--noite); color: var(--branco); }
+  .perfil { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 24px clamp(24px, 5vw, 80px); align-items: center; margin-top: 24px; }
+  figure { margin: 0; }
+  figure svg { width: 100%; height: auto; }
+  .anel { fill: none; stroke: #4a64a0; stroke-width: 1.5; }
+  .nota { fill: #22cbea40; stroke: #22cbea; stroke-width: 4; stroke-linejoin: round; }
+  .pino { fill: #22cbea; }
+  .foco { fill: var(--branco); stroke: #22cbea; stroke-width: 5; }
+  figure text { fill: var(--branco); font-size: 19px; font-weight: 800; }
+  figcaption { font-size: 15px; }
+  .niveis { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .niveis li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 14px; align-items: center; padding: 13px 18px; border-radius: 16px; background: color-mix(in srgb, var(--azul) calc(var(--v) * 20%), #1b2a55); }
+  .niveis b { font-size: 30px; font-weight: 800; }
+  h3 { font-size: 20px; font-weight: 800; margin: 0; line-height: 1.25; }
+  .sprint { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 40px; align-items: center; margin-top: 28px; padding: 24px clamp(20px, 3vw, 36px); border-radius: var(--raio); background: var(--ciano); color: var(--noite); }
+  .sprint h3 { font-size: 28px; }
+  .sprint p { font-weight: 700; }
+  .base { margin-top: 22px; font-size: 16px; max-width: 80ch; }
+  @media (max-width: 600px) { .sprint { grid-template-columns: minmax(0, 1fr); } figure text { font-size: 24px; } figure svg { overflow: visible; } }
   .teste { display: grid; grid-template-columns: 1.2fr 1fr; gap: 36px clamp(28px, 6vw, 90px); align-items: center; }
   fieldset { border: 0; margin: 0; padding: 0; }
   legend { padding: 0; }
@@ -58,6 +102,6 @@ const p = paginas[idioma].metodo;
   input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--azul); }
   .resposta { background: var(--noite); color: var(--branco); border-radius: var(--raio); padding: clamp(26px, 4vw, 48px); }
   [role='status'] { font-size: clamp(22px, 2.6vw, 32px); font-weight: 800; line-height: 1.25; min-height: 5em; }
-  @media (max-width: 900px) { li { width: calc(100% - var(--n) * 2.5%); } li, .teste { grid-template-columns: minmax(0, 1fr); } [role='status'] { min-height: 4em; } }
+  @media (max-width: 900px) { .escada li { width: calc(100% - var(--n) * 2.5%); } .escada li, .teste, .perfil { grid-template-columns: minmax(0, 1fr); } [role='status'] { min-height: 4em; } }
   @media (max-width: 600px) { dl { grid-template-columns: minmax(0, 1fr); } }
 </style>

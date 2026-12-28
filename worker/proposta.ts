@@ -16,21 +16,21 @@ export type CampoProposta = keyof typeof camposProposta;
 const t = {
   pt: {
     html: 'pt-BR', titulo: 'Proposta de Raio-X do processo', para: 'Para', data: 'Data', ouvimos: 'O que ouvimos', processo: 'O processo', medir: 'O que vamos medir',
-    recebe: 'O que você recebe', recebeItens: ['Desenho do processo como ele é hoje', 'Desenho do processo como deveria ser', 'Conta do retorno, com as premissas à vista', 'Recomendação clara: automatizar, só redesenhar ou não mexer'],
+    recebe: 'O que você recebe', recebeItens: ['Nível de maturidade em seis dimensões e onde agir na primeira sprint', 'Desenho do processo como ele é hoje', 'Desenho do processo como deveria ser', 'Conta do retorno, com as premissas à vista', 'Recomendação clara: automatizar, só redesenhar ou não mexer'],
     precisamos: 'O que precisamos de você', precisamosItens: ['Acesso às pessoas que fazem o trabalho', 'Exemplos reais dos papéis e planilhas usados', 'Um responsável para tirar dúvidas'],
     responsavel: 'Responsável', prazo: 'Prazo', valor: 'Valor', condicoes: 'Condições', validade: 'Válida até',
     regra: 'Se a conta não fechar, recomendamos não automatizar. Os desenhos e a conta ficam com você nos dois casos.',
     fora: 'Esta etapa não inclui a construção do sistema. Se fizer sentido seguir, ela vem em outra proposta.',
-    seguir: 'Para seguir', seguirTexto: 'Responda ao e-mail que trouxe esta proposta. Enviamos o contrato, com as condições completas e a confidencialidade, e combinamos o início.', email: 'contato@indmeth.com.br', lema: 'Métodos industriais, sistemas e IA', falta: 'a preencher',
+    seguir: 'Para seguir', seguirTexto: 'Responda ao e-mail que trouxe esta proposta. Enviamos o contrato, com as condições completas e a confidencialidade, e combinamos o início.', email: 'contato@indmeth.com.br', lema: 'Metodologias industriais avançadas', falta: 'a preencher',
   },
   en: {
     html: 'en', titulo: 'Process X-ray proposal', para: 'For', data: 'Date', ouvimos: 'What we heard', processo: 'The process', medir: 'What we will measure',
-    recebe: 'What you get', recebeItens: ['A map of the process as it is today', 'A map of the process as it should be', 'The return calculation, with every assumption visible', 'A clear recommendation: automate, only redesign, or leave it alone'],
+    recebe: 'What you get', recebeItens: ['Maturity level in six dimensions and where to act in the first sprint', 'A map of the process as it is today', 'A map of the process as it should be', 'The return calculation, with every assumption visible', 'A clear recommendation: automate, only redesign, or leave it alone'],
     precisamos: 'What we need from you', precisamosItens: ['Access to the people who do the work', 'Real examples of the forms and spreadsheets in use', 'One person to answer questions'],
     responsavel: 'Contact person', prazo: 'Timeframe', valor: 'Price', condicoes: 'Terms', validade: 'Valid until',
     regra: 'If the numbers don’t add up, we recommend not automating. Either way, you keep the maps and the calculation.',
     fora: 'This step does not include building the system. If it makes sense to continue, that comes in a separate proposal.',
-    seguir: 'To go ahead', seguirTexto: 'Reply to the email that brought you this proposal. We’ll send the contract, with full terms and confidentiality, and agree on a start date.', email: 'contact@indmeth.com.br', lema: 'Industrial methods, software and AI', falta: 'to be filled in',
+    seguir: 'To go ahead', seguirTexto: 'Reply to the email that brought you this proposal. We’ll send the contract, with full terms and confidentiality, and agree on a start date.', email: 'contact@indmeth.com.br', lema: 'Advanced industrial methodologies', falta: 'to be filled in',
   },
 };
 

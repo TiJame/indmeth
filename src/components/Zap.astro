@@ -1,0 +1,24 @@
+---
+import { linkZap, textos, type Idioma } from '../i18n';
+import IconeZap from './IconeZap.astro';
+const { idioma } = Astro.props as { idioma: Idioma };
+const { zap } = textos[idioma];
+---
+<aside aria-label={zap.nome}><a class="zap" href={linkZap(idioma)} target="_blank" rel="noopener" aria-label={zap.acao}><IconeZap /><span>{zap.nome}</span></a></aside>
+<script>
+  // Sai da frente do formulário e do rodapé, que já têm o mesmo contato.
+  const botao = document.querySelector<HTMLElement>('.zap')!;
+  const vistos = new Set<Element>();
+  const olho = new IntersectionObserver((es) => {
+    es.forEach((e) => (e.isIntersecting ? vistos.add(e.target) : vistos.delete(e.target)));
+    botao.classList.toggle('longe', vistos.size > 0);
+  });
+  document.querySelectorAll('#contato-form, footer').forEach((e) => olho.observe(e));
+</script>
+<style>
+  .zap { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); z-index: 8; display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 22px 0 18px; border-radius: 28px; background: var(--noite); color: var(--branco); font-weight: 800; text-decoration: none; box-shadow: 0 0 0 2px var(--branco), 0 6px 22px #0a163350; transition: transform 0.25s, opacity 0.25s, visibility 0.25s; }
+  .zap:hover { transform: translateY(-3px); }
+  .zap :global(svg) { color: #2be070; }
+  .zap.longe { transform: translateY(80px); opacity: 0; visibility: hidden; }
+  @media (max-width: 600px) { .zap { padding: 0 16px; } .zap span { display: none; } }
+</style>

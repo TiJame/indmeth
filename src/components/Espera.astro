@@ -1,0 +1,65 @@
+---
+// Animação da marca entre as páginas. Quem pede menos movimento navega direto.
+import Logo from './Logo.astro';
+---
+<div class="espera" aria-hidden="true"><Logo id="esp" soSimbolo movimento="carregando" /></div>
+<script is:inline>
+  try {
+    if (sessionStorage.indo) {
+      sessionStorage.removeItem('indo');
+      document.documentElement.classList.add('chegando');
+      setTimeout(() => document.documentElement.classList.remove('chegando'), 750);
+    }
+  } catch {}
+</script>
+<script>
+  const raiz = document.documentElement;
+  const calmo = matchMedia('(prefers-reduced-motion: reduce)');
+  const guardar = (f: (s: Storage) => void) => { try { f(sessionStorage); } catch {} };
+  let fim = 0;
+
+  document.addEventListener('click', (e) => {
+    const a = (e.target as Element).closest('a');
+    if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target || a.hasAttribute('download')) return;
+    const u = new URL(a.href);
+    if (u.origin !== location.origin) return;
+    const marca = a.matches('.marca');
+    const mesma = u.pathname === location.pathname;
+
+    if (marca && mesma) {
+      // Já está no início: volta ao topo e repete a abertura.
+      e.preventDefault();
+      scrollTo({ top: 0, behavior: 'instant' });
+      if (calmo.matches) return;
+      clearTimeout(fim);
+      raiz.classList.remove('abrindo');
+      void raiz.offsetWidth;
+      raiz.classList.add('abrindo');
+      fim = window.setTimeout(() => raiz.classList.remove('abrindo'), 2900);
+      return;
+    }
+    if (mesma) return;
+    if (marca) guardar((s) => s.removeItem('abertura'));
+    if (calmo.matches) return;
+    e.preventDefault();
+    raiz.classList.add('indo');
+    if (!marca) guardar((s) => s.setItem('indo', '1'));
+    setTimeout(() => (location.href = u.href), marca ? 160 : 420);
+  });
+  // Voltar pelo navegador não pode encontrar a tela de espera parada.
+  addEventListener('pageshow', () => raiz.classList.remove('indo'));
+</script>
+<style>
+  .espera { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: var(--branco); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.16s; }
+  .espera :global(svg) { width: clamp(96px, 12vw, 150px); }
+  .espera :global(.parte) { animation-duration: 1.15s; animation-delay: calc(var(--o, 0) * 0.1s); }
+  .espera :global(.parte-subida1) { --o: 1; }
+  .espera :global(.parte-dobra) { --o: 2; }
+  .espera :global(.parte-subida2) { --o: 3; }
+  .espera :global(.parte-entrega) { --o: 4; }
+  .espera :global(.parte-ponto) { --o: 5; }
+  :global(.indo) .espera, :global(.chegando) .espera { visibility: visible; opacity: 1; }
+  :global(.chegando) .espera { animation: sumir 0.38s 0.32s both; }
+  @keyframes sumir { to { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .espera { display: none; } }
+</style>

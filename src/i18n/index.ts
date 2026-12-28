@@ -1,3 +1,4 @@
+import { whatsapp } from '../config';
 import { en } from './en';
 import { paginasEn } from './paginas.en';
 import { paginasPt } from './paginas.pt';
@@ -14,10 +15,11 @@ export type Processo = (typeof processos)[number];
 /** Rotas nos dois idiomas. Toda página nova entra aqui, com o par. */
 export const rotas = {
   home: { pt: '/', en: '/en/' },
+  solucoes: { pt: '/solucoes', en: '/en/solutions' },
+  digital: { pt: '/transformacao-digital', en: '/en/digital-transformation' },
   servicos: { pt: '/servicos', en: '/en/services' },
   processos: { pt: '/processos', en: '/en/processes' },
   metodo: { pt: '/metodo', en: '/en/method' },
-  produtos: { pt: '/produtos', en: '/en/products' },
   privacidade: { pt: '/privacidade', en: '/en/privacy' },
   termos: { pt: '/termos', en: '/en/terms' },
   apontamento: { pt: '/processos/apontamento-de-producao', en: '/en/processes/production-reporting' },
@@ -32,6 +34,6 @@ export const rotas = {
 } satisfies Record<string, Record<Idioma, string>>;
 export type Rota = keyof typeof rotas;
 
-export const menu = ['servicos', 'processos', 'metodo', 'produtos'] as const;
 export const linkContato = (i: Idioma) => `${rotas.home[i]}#${textos[i].ancoras.contato}`;
+export const linkZap = (i: Idioma) => `https://wa.me/${whatsapp}?text=${encodeURIComponent(textos[i].zap.texto)}`;
 export { contato, medicao, publicado, turnstile } from '../config';

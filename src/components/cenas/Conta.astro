@@ -3,55 +3,92 @@ import { textos, type Idioma } from '../../i18n';
 const { idioma } = Astro.props as { idioma: Idioma };
 const t = textos[idioma].conta;
 const lingua = textos[idioma].html;
+// `ate` é o fim da barra; `teto`, o maior número aceito na caixa.
 const campos = [
-  { id: 'pessoas', nome: t.pessoas, min: 1, max: 20, valor: 3 },
-  { id: 'horas', nome: t.horas, min: 1, max: 30, valor: 6 },
-  { id: 'custo', nome: t.custo, min: 15, max: 200, valor: 45 },
+  { id: 'pessoas', nome: t.pessoas, min: 1, ate: 500, teto: 100000, valor: 40 },
+  { id: 'horas', nome: t.horas, min: 1, ate: 56, teto: 56, valor: 12, nota: t.limite },
+  { id: 'custo', nome: t.custo, min: 1, ate: 500, teto: 10000, valor: 45 },
+  { id: 'parte', nome: t.parte, min: 1, ate: 80, teto: 80, valor: 30 },
 ];
-const horas = 3 * 6 * 48;
+const ano = 40 * 12 * 48;
+const dinheiro = (n: number) => `${t.moeda} ${Math.round(n).toLocaleString(lingua)}`;
 ---
 <section class="faixa">
-  <div class="miolo" id="conta" data-lingua={lingua} data-explica={t.explica}>
+  <div class="miolo" id="conta" data-lingua={lingua} data-moeda={t.moeda} data-explica={t.explica} data-aviso={t.aviso}>
     <div>
       <h2>{t.titulo}</h2>
-      {campos.map((c) => (
-        <label for={`conta-${c.id}`}>
-          <span>{c.nome}<output for={`conta-${c.id}`}>{c.valor}</output></span>
-          <input type="range" id={`conta-${c.id}`} min={c.min} max={c.max} value={c.valor} />
-        </label>
-      ))}
+      <p class="abre">{t.texto}</p>
+      <div class="campos">
+        {campos.map((c) => (
+          <div class="campo" data-teto={c.teto}>
+            <label for={`conta-${c.id}`}>{c.nome}</label>
+            <input type="number" inputmode="numeric" id={`conta-${c.id}`} min={c.min} max={c.teto} value={c.valor} aria-describedby={c.nota && `nota-${c.id}`} />
+            <input type="range" min={c.min} max={c.ate} value={c.valor} aria-label={c.nome} />
+            {c.nota && <small id={`nota-${c.id}`}>{c.nota}</small>}
+          </div>
+        ))}
+      </div>
     </div>
-    <div aria-live="polite">
-      <p>{t.total}</p>
-      <p class="total">R$ {(horas * 45).toLocaleString(lingua)}</p>
-      <p class="explica">{t.explica.replace('{h}', horas.toLocaleString(lingua))}</p>
+    <div class="saida">
+      <div aria-live="polite">
+        <p>{t.ganho}</p>
+        <p class="ganho">{dinheiro(ano * 45 * 0.3)}</p>
+        <div class="barra" aria-hidden="true"><i style="width:30%"></i></div>
+        <p>{t.total}: <b class="total">{dinheiro(ano * 45)}</b></p>
+        <p class="explica">{t.explica.replace('{h}', ano.toLocaleString(lingua))}</p>
+      </div>
+      <p class="aviso">{t.aviso.replace('{p}', '30')}</p>
     </div>
   </div>
 </section>
 
 <script>
   const raiz = document.getElementById('conta')!;
-  const campos = [...raiz.querySelectorAll('input')];
-  const { lingua, explica } = raiz.dataset;
+  const { lingua, moeda, explica } = raiz.dataset;
+  const campos = [...raiz.querySelectorAll<HTMLElement>('.campo')].map((c) => {
+    const [numero, barra] = c.querySelectorAll('input');
+    return { numero, barra, teto: +c.dataset.teto!, valor: +numero.value };
+  });
+  const escrever = (s: string, v: string) => (raiz.querySelector(s)!.textContent = v);
+  const dinheiro = (n: number) => `${moeda} ${Math.round(n).toLocaleString(lingua)}`;
   const calcular = () => {
-    const [pessoas, horas, custo] = campos.map((c) => {
-      c.previousElementSibling!.querySelector('output')!.textContent = c.value;
-      return +c.value;
-    });
+    const [pessoas, horas, custo, parte] = campos.map((c) => c.valor);
     const ano = pessoas * horas * 48;
-    raiz.querySelector('.total')!.textContent = `R$ ${(ano * custo).toLocaleString(lingua)}`;
-    raiz.querySelector('.explica')!.textContent = explica!.replace('{h}', ano.toLocaleString(lingua));
+    escrever('.total', dinheiro(ano * custo));
+    escrever('.ganho', dinheiro((ano * custo * parte) / 100));
+    escrever('.explica', explica!.replace('{h}', ano.toLocaleString(lingua)));
+    raiz.querySelector<HTMLElement>('.barra i')!.style.width = `${parte}%`;
   };
-  raiz.addEventListener('input', calcular);
+  campos.forEach((c) => {
+    c.barra.addEventListener('input', () => { c.valor = +c.barra.value; c.numero.value = c.barra.value; calcular(); });
+    c.numero.addEventListener('input', () => {
+      if (!(c.numero.valueAsNumber > 0)) return;
+      c.valor = Math.min(c.numero.valueAsNumber, c.teto);
+      c.barra.value = String(c.valor);
+      calcular();
+    });
+    // Ao sair da caixa, mostra o número que entrou na conta.
+    c.numero.addEventListener('change', () => (c.numero.value = String(c.valor)));
+    c.barra.value = c.numero.value;
+    c.valor = Math.min(Math.max(c.numero.valueAsNumber || 1, 1), c.teto);
+  });
   calcular();
 </script>
 
 <style>
   section { background: var(--noite); color: var(--branco); }
-  .miolo { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(28px, 6vw, 90px); align-items: center; }
-  label { display: grid; gap: 4px; margin-bottom: 18px; font-weight: 700; }
-  h2 { margin-bottom: 28px; }
-  label span { display: flex; justify-content: space-between; }
-  .total { font-size: clamp(42px, 7.2vw, 96px); font-weight: 800; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: #22cbea; margin: 6px 0 14px; white-space: nowrap; }
+  .miolo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: clamp(28px, 6vw, 90px); align-items: center; }
+  .campos { display: grid; gap: 14px; margin-top: 26px; }
+  .campo { display: grid; grid-template-columns: minmax(0, 1fr) 116px; align-items: center; gap: 2px 14px; }
+  label { font-weight: 700; }
+  input[type='number'] { width: 100%; min-height: 46px; font: inherit; font-size: 20px; font-weight: 800; text-align: right; color: var(--branco); background: #ffffff17; border: 1.5px solid #6f86b8; border-radius: 12px; padding: 4px 12px; appearance: textfield; -moz-appearance: textfield; }
+  input[type='number']::-webkit-inner-spin-button { appearance: none; }
+  input[type='range'], small { grid-column: 1 / -1; }
+  small { font-size: 15px; margin-top: -6px; }
+  .ganho { font-size: clamp(40px, 6.6vw, 88px); font-weight: 800; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: #22cbea; margin: 6px 0 18px; overflow-wrap: anywhere; }
+  .barra { height: 16px; border-radius: 8px; background: #ffffff2b; margin-bottom: 14px; overflow: hidden; }
+  .barra i { display: block; height: 100%; background: #22cbea; border-radius: 8px; transition: width 0.2s; }
+  .total { font-size: 22px; font-weight: 800; }
+  .aviso { margin-top: 24px; padding-top: 20px; border-top: 1px solid #ffffff3d; font-size: 16px; }
   @media (max-width: 900px) { .miolo { grid-template-columns: minmax(0, 1fr); } }
 </style>

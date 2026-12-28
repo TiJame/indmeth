@@ -1,0 +1,144 @@
+---
+import { type Idioma } from '../../i18n';
+import { solucoes } from '../../i18n/solucoes';
+import Interna from '../Interna.astro';
+const { idioma } = Astro.props as { idioma: Idioma };
+const { niveis, serve, fabula: f, ordem, ...p } = solucoes[idioma].digital;
+// Quantas das cinco pessoas ainda sabem o motivo da regra, em cada cena.
+const sabem = [5, 5, 2, 0, 0];
+---
+<Interna idioma={idioma} rota="digital" {...p}>
+  <section class="faixa historia">
+    <div class="miolo" id="fabula" data-cena="0" data-sabem={JSON.stringify(sabem)}>
+      <div class="palco">
+        <svg viewBox="0 0 640 330" aria-hidden="true">
+          <path class="chao" d="M10 296H630" />
+          <g class="maquina">
+            <rect class="corpo" x="22" y="196" width="132" height="100" rx="14" /><rect class="boca" x="42" y="180" width="92" height="22" rx="7" />
+            <rect class="ficha" x="54" y="128" width="68" height="62" rx="5" /><path class="texto" d="M66 146h44M66 158h44M66 170h28" />
+            <path class="borrao" d="M62 142c20-10 30 14 52 4s6 22-10 20-18 12-38 6-14-22-4-30z" />
+            <circle class="luz" cx="134" cy="216" r="6" />
+          </g>
+          <g class="relogio" transform="translate(88 60)"><circle r="40" /><path class="ponteiro" d="M0 6V-27" /><circle class="miolinho" r="4" /></g>
+          <g class="celular"><rect x="196" y="26" width="66" height="96" rx="12" /><text x="229" y="84">10:00</text></g>
+          {[0, 1, 2, 3, 4].map((i) => (
+            <g class="pessoa" data-i={i} transform={`translate(${228 + i * 88} 0)`}>
+              <g class="corpinho" style={`--i:${i}`}><circle cy="196" r="21" /><path d="M-34 290v-30a34 34 0 0 1 68 0v30z" /></g>
+            </g>
+          ))}
+          <g class="balao"><path d="M322 62h268a20 20 0 0 1 20 20v44a20 20 0 0 1-20 20H430l-24 24 2-24h-86a20 20 0 0 1-20-20V82a20 20 0 0 1 20-20z" /><text class="fala" x="456" y="113">{f.cenas[0][2]}</text></g>
+        </svg>
+        <p class="chaves"><span class="sabe">{f.conhece}: <b>5</b></span><span class="repete">{f.novo}: <b>0</b></span></p>
+      </div>
+      <div class="conto">
+        <p class="selo">{f.selo}</p>
+        <h2>{f.titulo}</h2>
+        <ol aria-live="polite">{f.cenas.map(([ano, texto, fala]) => <li data-fala={fala}><b>{ano}</b><p>{texto}</p></li>)}</ol>
+        <div class="controle" hidden>
+          <button type="button" class="botao antes" data-passo="-1">{f.antes}</button>
+          <button type="button" class="botao" data-passo="1">{f.depois}</button>
+        </div>
+        <div class="moral"><p>{f.moral}</p><p>{f.pergunta}</p></div>
+      </div>
+    </div>
+  </section>
+  <section class="faixa">
+    <div class="miolo">
+      <h2>{niveis.titulo}</h2><p class="abre">{niveis.texto}</p>
+      <ol class="niveis">{niveis.itens.map(([n, s, d]) => <li><h3>{n}</h3><p class="sub">{s}</p><p>{d}</p></li>)}</ol>
+    </div>
+  </section>
+  <section class="faixa serve">
+    <div class="miolo"><h2>{serve.titulo}</h2><dl>{serve.itens.map(([n, d]) => <div><dt>{n}</dt><dd>{d}</dd></div>)}</dl></div>
+  </section>
+  <section class="faixa">
+    <div class="miolo"><h2>{ordem.titulo}</h2><ol class="ordem">{ordem.itens.map(([n, d], i) => <li class:list={{ vem: i > 2 }}><h3>{n}</h3><p>{d}</p></li>)}</ol></div>
+  </section>
+</Interna>
+<script>
+  const raiz = document.getElementById('fabula')!;
+  const sabem: number[] = JSON.parse(raiz.dataset.sabem!);
+  const cenas = [...raiz.querySelectorAll<HTMLElement>('.conto li')];
+  const pessoas = [...raiz.querySelectorAll('.pessoa')];
+  const [antes, depois] = raiz.querySelectorAll<HTMLButtonElement>('[data-passo]');
+  const texto = (s: string, v: string) => (raiz.querySelector(s)!.textContent = v);
+  let n = 0;
+  const mostrar = () => {
+    raiz.dataset.cena = String(n);
+    cenas.forEach((c, i) => (c.hidden = i !== n));
+    // As pessoas trocam da direita para a esquerda.
+    pessoas.forEach((p, i) => p.classList.toggle('nova', i >= sabem[n]));
+    texto('.sabe b', String(sabem[n]));
+    texto('.repete b', String(5 - sabem[n]));
+    texto('.fala', cenas[n].dataset.fala!);
+    antes.disabled = n === 0;
+    depois.disabled = n === cenas.length - 1;
+  };
+  raiz.classList.add('ativa');
+  raiz.querySelector<HTMLElement>('.controle')!.hidden = false;
+  raiz.addEventListener('click', (e) => {
+    const b = (e.target as Element).closest<HTMLElement>('[data-passo]');
+    if (!b) return;
+    n = Math.min(Math.max(n + Number(b.dataset.passo), 0), cenas.length - 1);
+    mostrar();
+    if ((b as HTMLButtonElement).disabled) (b === depois ? antes : depois).focus();
+  });
+  mostrar();
+</script>
+<style>
+  .historia { background: var(--noite); color: var(--branco); }
+  .historia .miolo { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 28px clamp(28px, 5vw, 76px); align-items: center; }
+  .palco svg { width: 100%; height: auto; display: block; }
+  .chao { stroke: #4a64a0; stroke-width: 5; stroke-linecap: round; }
+  .corpo { fill: #5c6f9c; transition: fill 0.4s; } .boca { fill: #3a4b78; }
+  .ficha { fill: var(--branco); } .texto { stroke: #8a9ab5; stroke-width: 5; stroke-linecap: round; }
+  .borrao { fill: #0a1633; opacity: 0.85; transition: opacity 0.4s; }
+  .luz { fill: #ff7b7b; transition: fill 0.4s; }
+  [data-cena]:not([data-cena='0']) .borrao { opacity: 0; }
+  [data-cena]:not([data-cena='0']) .corpo { fill: var(--azul); }
+  [data-cena]:not([data-cena='0']) .luz { fill: #2be070; }
+  .relogio circle { fill: var(--branco); } .relogio .miolinho { fill: var(--noite); }
+  .ponteiro { stroke: var(--noite); stroke-width: 6; stroke-linecap: round; animation: hora 4s linear infinite; }
+  @keyframes hora { to { transform: rotate(1turn); } }
+  .celular { opacity: 0; transform: translateY(20px); transition: opacity 0.4s, transform 0.4s; }
+  [data-cena='4'] .celular { opacity: 1; transform: none; }
+  .celular rect { fill: var(--branco); stroke: #22cbea; stroke-width: 6; } .celular text { fill: var(--noite); font-size: 19px; font-weight: 800; text-anchor: middle; }
+  .corpinho { fill: #22cbea; transition: fill 0.45s calc(var(--i) * 0.09s), transform 0.45s calc(var(--i) * 0.09s); }
+  .nova .corpinho { fill: #b9c6e4; transform: translateY(6px); }
+  .balao path { fill: var(--branco); } .fala { fill: var(--noite); font-size: 27px; font-weight: 800; text-anchor: middle; }
+  .chaves { display: flex; flex-wrap: wrap; gap: 6px 26px; margin-top: 12px; font-size: 16px; }
+  .chaves span::before { content: ''; display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin-right: 9px; background: #22cbea; }
+  .chaves .repete::before { background: #b9c6e4; }
+  .selo { font-weight: 700; color: #22cbea; }
+  .conto h2 { font-size: clamp(30px, 4vw, 50px); }
+  .conto ol { list-style: none; margin: 0; padding: 0; }
+  .conto li + li { margin-top: 14px; }
+  .conto li b { font-size: 24px; font-weight: 800; }
+  .conto li p { font-size: 20px; line-height: 1.4; }
+  .ativa ol { min-height: 8.4em; }
+  .controle:not([hidden]) { display: flex; flex-wrap: wrap; gap: 12px; }
+  .controle .botao { border: 0; font: inherit; font-weight: 800; background: var(--branco); color: var(--noite); cursor: pointer; }
+  .controle .antes { background: #2a3b6b; color: var(--branco); }
+  .controle .botao:disabled { opacity: 0.45; cursor: default; transform: none; }
+  .moral { margin-top: 26px; padding-top: 20px; border-top: 1px solid #ffffff3d; }
+  .moral p:first-child { font-size: 20px; font-weight: 800; margin-bottom: 8px; color: #22cbea; transition: opacity 0.4s; }
+  .ativa:not([data-cena='4']) .moral p:first-child { visibility: hidden; opacity: 0; }
+  .niveis { list-style: none; margin: 34px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: end; }
+  .niveis li { border-radius: var(--raio); padding: clamp(22px, 2.6vw, 34px); background: var(--nevoa); }
+  .niveis li:nth-child(2) { background: #c7dcfa; padding-block: 48px; }
+  .niveis li:nth-child(3) { background: var(--azul); color: var(--branco); padding-block: 68px; }
+  h3 { font-size: clamp(24px, 2.5vw, 32px); font-weight: 800; line-height: 1.15; margin: 0 0 4px; }
+  .sub { font-weight: 800; margin-bottom: 12px; }
+  .serve { background: var(--nevoa); }
+  dl { margin: 28px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 48px; }
+  dt { font-size: 24px; font-weight: 800; line-height: 1.2; margin-bottom: 6px; } dd { margin: 0; }
+  .ordem { list-style: none; margin: 30px 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; }
+  .ordem li { position: relative; padding: 40px 20px 0 0; }
+  .ordem li::before { content: ''; position: absolute; top: 8px; left: 0; right: 0; height: 7px; background: var(--azul); }
+  .ordem li::after { content: ''; position: absolute; top: 0; left: 0; width: 23px; height: 23px; border-radius: 50%; background: var(--azul); }
+  .ordem .vem::before, .ordem .vem::after { background: var(--ciano); }
+  .ordem h3 { font-size: 23px; }
+  @media (max-width: 900px) { .historia .miolo, .niveis, dl { grid-template-columns: minmax(0, 1fr); } .niveis li:nth-child(n) { padding-block: 26px; }
+    .ordem { grid-template-columns: minmax(0, 1fr); } .ordem li { padding: 0 0 24px 44px; } .ordem li::before { top: 4px; bottom: -4px; left: 8px; right: auto; width: 7px; height: auto; } .ordem li:last-child::before { display: none; } }
+  @media (max-width: 600px) { .ativa ol { min-height: 9.8em; } .fala { font-size: 30px; } }
+</style>

@@ -16,7 +16,7 @@
   --linha: #cbd8ea;
   --branco: #fff;
   --margem: max(5vw, 20px);
-  --bloco: clamp(56px, 8vw, 120px);
+  --bloco: clamp(44px, 5.6vw, 80px);
   --raio: 20px;
 }
 
@@ -59,10 +59,9 @@ a { color: inherit; }
 .pular { position: absolute; left: -999px; }
 .pular:focus { left: 16px; top: 12px; z-index: 30; background: var(--branco); padding: 10px 16px; }
 
-@view-transition { navigation: auto; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  *, ::view-transition-group(*) { transition: none !important; animation: none !important; }
+  * { transition: none !important; animation: none !important; }
 }
 
 input[type='range'] { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0; background: none; cursor: grab; }

@@ -1,5 +1,6 @@
 ---
 import { paginas, processos, textos, type Idioma, type Processo } from '../../i18n';
+import Dia from '../cenas/Dia.astro';
 import Interna from '../Interna.astro';
 import ListaProcessos from '../ListaProcessos.astro';
 const { idioma, id } = Astro.props as { idioma: Idioma; id: Processo };
@@ -15,6 +16,7 @@ const nome = textos[idioma].processos.itens[processos.indexOf(id)].nome;
       <p class="aviso">{p.aviso}</p>
     </div>
   </section>
+  {id === 'apontamento' && <Dia idioma={idioma} />}
   <section class="faixa medir">
     <div class="miolo">
       <h2>{p.medir}</h2>

@@ -5,3 +5,6 @@ export const publicado = false;
 export const turnstile: string = import.meta.env.PUBLIC_TURNSTILE ?? '0x4AAAAAAG_bhuxm1wiwnukk';
 /** A Cloudflare inclui a medição sem cookies (Web Analytics) nas páginas do domínio; aqui só muda o texto de privacidade. */
 export const medicao: boolean = true;
+/** WhatsApp da empresa, com país e DDD, só números. */
+export const whatsapp = '5532991977784';
+export const cnpj = '45.210.112/0001-05';
