@@ -20,12 +20,12 @@
 
 - **Pedido de 28/12/2026 (8 itens), aprovado e publicado:** abertura em fundo branco e sem legenda nem botão; "Quando não vale" retirado; WhatsApp só com a logo; cartões de "O que entregamos" com ícones 3D em pontos e contorno com luz; Soluções e Etapas com a cena fixa que muda na rolagem (`cenas/Palco.astro`); Transformação digital refeita (`cenas/Vitrine.astro`, três caminhos, camadas, cuidados); Raio-X de maturidade interativo (`src/lib/radar.ts`); entrada da logo por contornos (`logo.css`), sem máscaras e com as cenas paradas enquanto ela roda.
 - **Portal (`https://portal.indmeth.com.br`), no ar.** Em 29/12/2026 entrou a versão com janelas de vidro, agenda, calendário de publicações e estúdio de arte.
-- **Na branch, aguardando aprovação para publicar (tabela nova `usuarios`):** convite por e-mail, três níveis de acesso, funções, perfil com CEP e foto, bloqueio, entrada por senha ou código; agente de conteúdo no modelo do Boofoll (escolhe e lê a notícia, pesquisa o tema livre), bancos de imagens; publicação no LinkedIn à mão, com arte guardada e texto copiado.
+- **Usuários e agente, no ar desde 29/12/2026:** convite por e-mail, três níveis de acesso, funções, perfil com CEP e foto, bloqueio, entrada por senha ou código; agente de conteúdo no modelo do Boofoll (escolhe e lê a notícia, pesquisa o tema livre), bancos de imagens; publicação no LinkedIn à mão, com arte guardada e texto copiado.
 - **Chaves (segredos na Cloudflare):** `ANTHROPIC_API_KEY` para os textos; opcionais `UNSPLASH_ACCESS_KEY` ou `PIXABAY_API_KEY` para fotos (sem elas, Openverse, que limita as buscas). O aplicativo do LinkedIn não foi aprovado; o código da ligação ficou e só aparece se as chaves dele existirem. A IA foi testada só com respostas simuladas.
 - **Publicações no site:** `/publicacoes` e `/en/posts`, mais as três últimas na página inicial; assinatura por e-mail com confirmação. Testado localmente no ambiente da Cloudflare; e-mails reais (código, confirmação e newsletter) só dão para testar depois de publicar.
 
 ## Próximos passos
 1. Search Console: cadastrar o domínio e enviar o sitemap.
-2. Portal: aprovar usuários e agente, colar a chave da IA e gerar o primeiro texto real. Testar um convite, a assinatura e uma newsletter com e-mail próprio.
+2. Portal: colar a chave da IA e a do Unsplash e gerar o primeiro texto real. Testar um convite, a assinatura e uma newsletter com e-mail próprio.
 3. Responder como `contato@` pelo Gmail.
 4. Após 7 dias estáveis (a partir de 04/01/2027), apagar o projeto da Vercel.
