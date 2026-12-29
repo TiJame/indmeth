@@ -76,6 +76,7 @@ Nada que se toca tem menos de 44, salvo item de calendário, opção dentro de u
 - **Vazio:** uma frase e, se houver, a ação que resolve.
 - **Espera:** a logo que se desenha (`marcaViva`), nunca texto ou roda girando. Em troca de tela e gravação aparece só se passar de um instante (`trabalhando`).
 - **Próximos passos:** lista vertical numerada. Feito em verde com o que aconteceu; o atual aberto, com a ação; o seguinte com cadeado e o que falta.
+- **Cartão do serviço:** degradê noite para azul, reflexo diagonal e a logo em marca d'água (`marca-dagua.svg`). A faixa do topo traz a cor do prazo; em atenção, urgente ou atrasado, um anel da mesma cor contorna o cartão.
 - **Cores de prazo:** verde no prazo, amarelo perto, vermelho atrasado, sempre com a data escrita junto.
 - **Gantt:** azul cheio é o feito, claro é o previsto, contorno laranja é o caminho crítico, linha cinza é a linha de base. No celular, só nome e progresso ao lado das barras.
 - **Gestos:** o portal não dá zoom nem desloca a tela; só rolam as áreas de conteúdo.

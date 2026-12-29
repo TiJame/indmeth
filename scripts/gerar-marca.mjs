@@ -31,6 +31,9 @@ await writeFile('public/marca/icone-192.png', await png(quadro(simbolo, 192, 192
 await writeFile('public/marca/icone-512.png', await png(quadro(simbolo, 512, 512, '#ffffff', 0.6)));
 // Portal: aplicativo separado, com ícone próprio.
 await writeFile('public/marca/logo-claro.svg', await ler('logo-negativa'));
+// Marca d'água dos cartões do portal: só o símbolo, em branco.
+const formas = [...(await ler('logo-negativa')).matchAll(/<path d="([^"]+)" fill="url|<circle cx="([^"]+)" cy="([^"]+)" r="([^"]+)"/g)].map((m) => (m[1] ? `<path d="${m[1]}"/>` : `<circle cx="${m[2]}" cy="${m[3]}" r="${m[4]}"/>`)).join('');
+await writeFile('public/marca/marca-dagua.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="125 340 639 445" fill="#fff">${formas}</svg>\n`);
 const portal = (l, canto, ocupa) => {
   const [, , w, h] = medida(negativo), lw = l * ocupa, lh = (lw * h) / w;
   const pl = l * 0.44, pa = l * 0.135, y = (l - lh - pa - l * 0.075) / 2;

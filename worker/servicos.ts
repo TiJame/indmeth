@@ -28,7 +28,7 @@ const emExecucao = (s: Servico) => s.fase === 'andamento' || (s.fase === 'pagame
 
 const cartao = (s: Servico, c: Contexto, arrasta: boolean) => {
   const p = c.projetos[s.id], lider = c.gente.get(s.responsavel) ?? '', nome = cliente(s, c);
-  return `<a class="ficha tinta-prazo ${cor(s, c)}" data-janela${arrasta ? ` data-arrasta="${s.id}" draggable="true"` : ''} href="/portal/servicos?id=${s.id}" data-grupo="${aberto(s) ? faixaServico(s, c) : 'fim'}" data-texto="${h([s.numero, s.titulo, nome, lider, nomeSub(s)].join(' ').toLowerCase())}"><small>${h(rotuloNumero(s))}</small><b>${h(nome)}</b><span>${h(s.titulo)}</span><p><strong>${h(nomeSub(s))}</strong></p>${p && emExecucao(s) ? `${barra(p)}<p>Feito ${p.pct}%, planejado ${p.plano}%</p>` : ''}<p>${lider ? `Líder: ${h(lider)}` : 'Sem líder'}</p>${seloPrazo(s, c)}</a>`;
+  return `<a class="ficha ${cor(s, c)}" data-janela${arrasta ? ` data-arrasta="${s.id}" draggable="true"` : ''} href="/portal/servicos?id=${s.id}" data-grupo="${aberto(s) ? faixaServico(s, c) : 'fim'}" data-texto="${h([s.numero, s.titulo, nome, lider, nomeSub(s)].join(' ').toLowerCase())}"><small>${h(rotuloNumero(s))}</small><b>${h(nome)}</b><span>${h(s.titulo)}</span><p><strong>${h(nomeSub(s))}</strong></p>${p && emExecucao(s) ? `${barra(p)}<p>Feito ${p.pct}%, planejado ${p.plano}%</p>` : ''}<p>${lider ? `Líder: ${h(lider)}` : 'Sem líder'}</p>${seloPrazo(s, c)}</a>`;
 };
 const telaQuadro = async (busca: URLSearchParams, env: Ambiente, quem: Quem) => {
   const c = await contexto(env), porPrazo = busca.get('ver') === 'prazo', vivos = c.servicos.filter(aberto), arrasta = !porPrazo && quem.nivel > 1, onde = (s: Servico) => prazoDe(s, c.regras, c.projetos[s.id] ?? null), h0 = hoje();
