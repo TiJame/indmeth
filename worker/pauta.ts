@@ -5,7 +5,7 @@ import { acharFoto } from './fotos.ts';
 import { capaPadrao, desenhos, estilosArte, modelos, moldes, motores, pintar, tipos, visuais, type Arte } from './ia.ts';
 import { lerLigacao } from './linkedin.ts';
 import { lerImagem, linkLinkedin } from './publicacoes.ts';
-import { abas, calendario, campo, cifra, dia, ehId, erro, escolha, h, hoje, icone, ir, limpo, linhaTempo, mesCerto, pagina, semNivel, topo, vazio, type Quem, maisAcoes } from './tela.ts';
+import { marcaViva, abas, calendario, campo, cifra, dia, ehId, erro, escolha, h, hoje, icone, ir, limpo, linhaTempo, mesCerto, pagina, semNivel, topo, vazio, type Quem, maisAcoes } from './tela.ts';
 
 export const estados = { gerando: 'Escrevendo', falhou: 'Não gerada', rascunho: 'Rascunho', aprovada: 'Aprovada', fila: 'Publicando', publicando: 'Publicando', publicada: 'Publicada' } as const;
 const cor: Record<string, string> = { gerando: 'calmo', falhou: 'ruim', aprovada: 'aviso', fila: 'calmo', publicando: 'calmo', publicada: 'bom' };
@@ -40,7 +40,7 @@ const telaNova = async (env: Ambiente, quem: Quem, data: string) => {
   ])}` });
 };
 
-const telaEspera = (p: Post, quem: Quem) => pagina({ titulo: 'Publicação', quem, aqui: '/publicacoes', corpo: `${topo(p.estado === 'gerando' ? (p.texto_pt ? 'Refazendo o texto' : 'Escrevendo a publicação') : 'Publicando no LinkedIn', '', h(dia(p.data)))}<div class="espera" data-espera="/portal/publicacoes?id=${p.id}"><i></i><p>${p.estado === 'gerando' ? 'Costuma levar menos de dois minutos. Pode fechar: o rascunho aparece no calendário.' : 'Enviando as imagens e o texto. Pode fechar: o resultado fica no histórico.'}</p></div>` });
+const telaEspera = (p: Post, quem: Quem) => pagina({ titulo: 'Publicação', quem, aqui: '/publicacoes', corpo: `${topo(p.estado === 'gerando' ? (p.texto_pt ? 'Refazendo o texto' : 'Escrevendo a publicação') : 'Publicando no LinkedIn', '', h(dia(p.data)))}<div class="espera" data-espera="/portal/publicacoes?id=${p.id}">${marcaViva}<p>${p.estado === 'gerando' ? 'Costuma levar menos de dois minutos. Pode fechar: o rascunho aparece no calendário.' : 'Enviando as imagens e o texto. Pode fechar: o resultado fica no histórico.'}</p></div>` });
 
 const telaEditar = async (env: Ambiente, quem: Quem, p: Post) => {
   const d = dados(env);

@@ -1,11 +1,13 @@
 import { DurableObject } from 'cloudflare:workers';
 import { visita } from './acessos.ts';
-import { Banco, copiaveis, dados, type Dados as Tudo } from './banco.ts';
+import { agora, Banco, copiaveis, dados, type Dados as Tudo } from './banco.ts';
 import { recolher } from './clientes.ts';
 import { chamarServidor, ForaDoAr } from './fio.ts';
 import { enviarFila, receber, type Ambiente } from './contato.ts';
 import { assinar, decidir, enviarNovidades } from './newsletter.ts';
 import { orcamentoDoCliente } from './aceite.ts';
+import { avaliacao } from './avaliacao.ts';
+import { empurrar } from './avisos.ts';
 import { portal } from './portal.ts';
 import { casaPublicacoes, comPublicacoes, imagem } from './publicacoes.ts';
 import { erro } from './tela.ts';
@@ -81,10 +83,11 @@ const atender = async (pedido: Request, env: Ambiente, ctx: ExecutionContext): P
   if (c === '/portal' || c.startsWith('/portal/') || c === '/painel') {
     // O portal tem endereço próprio, para virar um aplicativo separado do site.
     if (hostname === principal || hostname === `www.${principal}`) return Response.redirect(`https://${casaPortal}${c === '/painel' ? '/portal' : c}${search}`, 302);
-    return c === '/painel' ? Response.redirect(new URL('/portal', pedido.url).href, 302) : portal(pedido, env, depois);
+    return c === '/painel' ? Response.redirect(new URL('/portal', pedido.url).href, 302) : portal(pedido, env, depois).then((r) => { if (pedido.method === 'POST' && r.status < 400) depois(empurrar(env)); return r; });
   }
   if (hostname === casaPortal && c === '/') return Response.redirect(new URL('/portal', pedido.url).href, 302);
   if (c === '/orcamento') return orcamentoDoCliente(pedido, env, depois);
+  if (c === '/avaliacao') return avaliacao(pedido, env, depois);
   if (c === '/api/contato') return receber(pedido, env, depois);
   if (c === '/api/visita') return visita(pedido, env);
   if (c === '/api/newsletter') return assinar(pedido, env, depois);
@@ -95,6 +98,9 @@ const atender = async (pedido: Request, env: Ambiente, ctx: ExecutionContext): P
   if (c === '/en/' || c === casaPublicacoes.en) return comPublicacoes(pedido, env, 'en', c === '/en/');
   return env.ASSETS.fetch(pedido);
 };
+
+/** Avisos de prazo só em horário de trabalho: ninguém é acordado por um cartão amarelo. */
+const vigiar = async (env: Ambiente) => { const hora = Number(agora().slice(11, 13)); if (hora >= 8 && hora < 19) await dados(env).vigiar(); };
 
 export default {
   async fetch(pedido, env, ctx) {
@@ -107,6 +113,6 @@ export default {
   },
   async scheduled(_evento, env) {
     // Uma tarefa que falha não impede as outras.
-    for (const f of [() => enviarFila(env), () => recolher(env, true), () => enviarNovidades(env), () => dados(env).agendar(), () => dados(env).limpar()]) await f().catch((e) => console.error('rotina', String(e)));
+    for (const f of [() => enviarFila(env), () => recolher(env, true), () => enviarNovidades(env), () => dados(env).agendar(), () => dados(env).limpar(), () => vigiar(env), () => empurrar(env)]) await f().catch((e) => console.error('rotina', String(e)));
   },
 } satisfies ExportedHandler<Ambiente>;

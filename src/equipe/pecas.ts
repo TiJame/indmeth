@@ -2,6 +2,22 @@
 export const esc = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const calmo = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+let copias = 0;
+/** Cópia da logo que se acende. Cada uma leva as próprias cores: a original fica escondida na página. */
+export const marca = () => {
+  const s = document.querySelector('.carga .marca-viva')?.cloneNode(true) as SVGElement | undefined, i = document.createElement('i');
+  if (!s) return i;
+  s.innerHTML = s.innerHTML.replaceAll('mv-', `mv${++copias}-`);
+  return s;
+};
+let ativos = 0;
+/** Enquanto o trabalho não termina, mostra a marca por cima de tudo. O que é rápido nem aparece. */
+export const trabalhando = async <T>(p: Promise<T>): Promise<T> => {
+  const c = document.querySelector<HTMLElement>('.carga');
+  ativos++;
+  const t = setTimeout(() => { try { c?.showPopover(); } catch {} }, 320);
+  try { return await p; } finally { clearTimeout(t); if (!--ativos) try { c?.hidePopover(); } catch {} }
+};
 export const enviar = async (u: string, d: Record<string, string> | URLSearchParams) => {
   const r = await fetch(u, { method: 'POST', body: new URLSearchParams(d) }).catch(() => { throw new Error('Sem internet. Tente de novo.'); });
   if (!r.ok) throw new Error((await r.text()).slice(0, 240) || 'Não deu certo. Tente de novo.');

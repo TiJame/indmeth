@@ -20,7 +20,28 @@ const lerCep = async (n: string) => {
     return { rua: j.street, bairro: j.neighborhood, cidade: j.city, uf: j.state };
   }
 };
+/** CNPJ completo busca a empresa na base pública e preenche só o que está vazio. */
+const ligarCnpj = (i: HTMLInputElement) => {
+  const vestir = () => { const n = i.value.replace(/\D/g, '').slice(0, 14); i.value = n.length <= 11 ? mascaras.cpf(n) : n.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{0,2}).*/, '$1.$2.$3/$4-$5').replace(/-$/, ''); return n; };
+  let ultimo = vestir();
+  i.addEventListener('input', async () => {
+    if (i.selectionStart !== i.value.length) return;
+    const n = vestir(), f = i.form!;
+    if (n.length !== 14 || n === ultimo) return;
+    ultimo = n; i.classList.add('buscando');
+    try {
+      const r = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${n}`, { signal: AbortSignal.timeout(8000) });
+      if (!r.ok) { aviso(r.status === 404 || r.status === 400 ? 'CNPJ não encontrado. Confira os números.' : 'A busca de CNPJ não respondeu. Preencha à mão.', true); return; }
+      const j = await r.json(), por = (k: string, v?: string) => { const c = f.elements.namedItem(k) as HTMLInputElement | null; if (c && !c.value && v) { c.value = v; c.dispatchEvent(new Event('change')); } };
+      por('empresa', j.razao_social); por('fantasia', j.nome_fantasia); por('telefone', j.ddd_telefone_1); por('email', j.email?.toLowerCase());
+      // O CEP entra direto, sem disparar a busca de endereço.
+      por('rua', [j.descricao_tipo_de_logradouro, j.logradouro].filter(Boolean).join(' ')); por('numero', j.numero); por('complemento', j.complemento); por('bairro', j.bairro); por('cidade', j.municipio); por('uf', j.uf); por('cep', String(j.cep ?? '').replace(/^(\d{5})(\d{3})$/, '$1-$2'));
+      aviso('Dados da empresa preenchidos');
+    } catch { aviso('A busca de CNPJ não respondeu. Preencha à mão.', true); } finally { i.classList.remove('buscando'); }
+  });
+};
 export const ligarPessoa = (raiz: ParentNode) => {
+  raiz.querySelectorAll<HTMLInputElement>('[data-cnpj]').forEach(ligarCnpj);
   raiz.querySelectorAll<HTMLInputElement>('[data-mascara]').forEach((i) => {
     const vestir = () => { const m = mascaras[i.dataset.mascara!], estrangeiro = i.value.trim().startsWith('+'); if (!estrangeiro) i.value = m(i.value.replace(/\D/g, '')); };
     vestir();

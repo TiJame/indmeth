@@ -72,12 +72,13 @@ export const perfil = async (_b: URLSearchParams, f: URLSearchParams | null, env
       await d.anotar(u.email, 'usuario', u.id, u.tem_senha ? 'Trocou a senha' : 'Criou a senha');
       return ir('/portal/perfil', await abrir(env, u));
     }
-    if (acao === 'sair') { await d.fecharTudo(u.email); return ir('/portal/perfil', await abrir(env, u)); }
+    if (acao === 'sair') { await d.fecharTudo(u.email); await d.anotar(u.email, 'acesso', u.id, 'Desconectou os outros aparelhos'); return ir('/portal/perfil', await abrir(env, u)); }
     if (acao !== 'salvar') return erro(400, 'Ação inválida.');
     const { c, ruim } = lerPessoa(f), nome = limpo(f, 'nome', 120);
     if (!nome || ruim) return erro(400, ruim || 'Falta o nome.');
     await d.gravarUsuario(u.id, { nome, cadastro: JSON.stringify(c) });
     await guardarFoto(d, u.id, f);
+    await d.anotar(u.email, 'usuario', u.id, 'Atualizou o próprio perfil');
     return ir('/portal/perfil');
   }
   return pagina({ titulo: 'Meu perfil', quem, aqui: '/perfil', corpo: `${topo(u.nome || 'Meu perfil', '', h(`Matrícula ${u.matricula} · ${u.email} · ${u.funcao} · nível ${u.nivel}, ${niveis[u.nivel][0].toLowerCase()}`))}${abas([
@@ -109,12 +110,13 @@ const gravar = async (f: URLSearchParams, env: Ambiente, quem: Quem) => {
     if (l.some((x) => x.toLowerCase() === funcao.toLowerCase() && x !== de)) return erro(400, 'Essa função já existe.');
     if (acao === 'adicionar') await d.gravarFuncoes([...l, funcao].slice(0, 40));
     else if (l.includes(de)) await d.gravarFuncoes(l.map((x) => (x === de ? funcao : x)), de, funcao);
+    await d.anotar(quem.email, 'usuario', '', acao === 'adicionar' ? `Função criada: ${funcao}` : `Função renomeada: ${de} para ${funcao}`);
     return ir('/portal/usuarios?funcoes');
   }
   if (acao === 'tirar') {
     const de = limpo(f, 'de', 60);
     if ((await d.usuarios()).some((u) => u.funcao === de)) return erro(400, 'Há pessoas com essa função.');
-    if (l.length > 1) await d.gravarFuncoes(l.filter((x) => x !== de));
+    if (l.length > 1) { await d.gravarFuncoes(l.filter((x) => x !== de)); await d.anotar(quem.email, 'usuario', '', `Função apagada: ${de}`); }
     return ir('/portal/usuarios?funcoes');
   }
   const nivel = lerNivel(limpo(f, 'nivel'));
@@ -133,6 +135,7 @@ const gravar = async (f: URLSearchParams, env: Ambiente, quem: Quem) => {
   const fixo = !!u.dono || u.id === quem.id, nome = u.nome || u.email;
   if (acao === 'reenviar') {
     const novo = u.estado === 'convidado' ? await d.renovarConvite(u.id) : null;
+    if (novo) await d.anotar(quem.email, 'usuario', u.id, `Reenviou o convite de ${u.email}`);
     return novo ? ir(`/portal/usuarios?id=${u.id}${(await convidarPorEmail(env, novo, quem)) ? '' : '&sem-email'}`) : erro(400, 'Essa pessoa já criou o acesso.');
   }
   if (['bloquear', 'liberar', 'apagar'].includes(acao)) {

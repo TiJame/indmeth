@@ -3,7 +3,7 @@
   "name": "indmeth",
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": ["/", "/en/", "/publicacoes", "/en/posts", "/api/*", "/painel", "/orcamento", "/portal", "/portal/*"] },
+  "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": ["/", "/en/", "/publicacoes", "/en/posts", "/api/*", "/painel", "/orcamento", "/avaliacao", "/portal", "/portal/*"] },
   // Sem id: a Cloudflare cria o espaço no primeiro envio e o reaproveita nos seguintes.
   "kv_namespaces": [{ "binding": "CONTATOS" }],
   "ratelimits": [{ "name": "LIMITE", "namespace_id": "7301", "simple": { "limit": 5, "period": 60 } }, { "name": "LIMITE_SITE", "namespace_id": "7302", "simple": { "limit": 60, "period": 60 } }],

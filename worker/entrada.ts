@@ -18,9 +18,18 @@ const conta = async (env: Ambiente, email: string): Promise<Usuario | null> => {
   if (dono) return u?.dono ? u : d.garantirDono(email);
   return u?.estado === 'ativo' && !u.dono ? u : null;
 };
+/** Aparelho e cidade de quem acessa, para os logs. O IP não é guardado. */
+export const deOnde = (pedido: Request) => {
+  const ua = pedido.headers.get('User-Agent') ?? '', cf = (pedido as Request<unknown, IncomingRequestCfProperties>).cf;
+  const sistema = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac OS/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : 'Aparelho não identificado';
+  const programa = /Edg/.test(ua) ? 'Edge' : /SamsungBrowser/.test(ua) ? 'Samsung Internet' : /Firefox|FxiOS/.test(ua) ? 'Firefox' : /Chrome|CriOS/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : '';
+  return [sistema, programa, [cf?.city, cf?.regionCode, cf?.country].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
+};
+export const chaveSessao = async (pedido: Request) => { const c = cookie(pedido); return c ? resumir(c) : ''; };
 export const quemEntrou = async (pedido: Request, env: Ambiente) => {
-  const c = cookie(pedido), email = c ? await dados(env).lerSessao(await resumir(c)) : null;
-  return email ? conta(env, email) : null;
+  const chave = await chaveSessao(pedido), s = chave ? await dados(env).lerSessao(chave) : null, u = s && (await conta(env, s.email));
+  if (u && s?.voltou) await dados(env).anotar(u.email, 'acesso', u.id, 'Abriu o portal', deOnde(pedido));
+  return u;
 };
 /** Abre a sessão e devolve o cookie. */
 export const abrir = async (env: Ambiente, u: Usuario) => {
@@ -58,6 +67,7 @@ export const entrada = async (pedido: Request, env: Ambiente, caminho: string) =
   }
   if (caminho === '/portal/senha') {
     const u = await dados(env).entrarComSenha(email, (d.get('senha') ?? '').slice(0, 200)), certa = u && (await conta(env, email));
+    await dados(env).anotar(certa ? certa.email : 'Visitante', 'acesso', certa ? certa.id : '', certa ? 'Entrou com senha' : u ? 'Conta sem acesso tentou entrar' : 'Tentativa de entrada recusada', [email, deOnde(pedido)].filter(Boolean).join(' · '));
     return certa ? ir('/portal', await abrir(env, certa)) : telaSenha('E-mail ou senha não conferem. Depois de várias tentativas, espere 15 minutos ou entre com o código.', 403, email);
   }
   if (caminho === '/portal/codigo') {
@@ -66,6 +76,7 @@ export const entrada = async (pedido: Request, env: Ambiente, caminho: string) =
     // Antes de gastar o código, que só vale uma vez.
     if (ruim) return telaCodigo(n, email, ruim, 400);
     const quem = await dados(env).usarCodigo(n, await resumir(`${email}:${codigo}`)), u = quem ? await conta(env, quem) : null;
+    await dados(env).anotar(u ? u.email : 'Visitante', 'acesso', u ? u.id : '', u ? 'Entrou com código' : 'Código recusado', [email, deOnde(pedido)].filter(Boolean).join(' · '));
     if (!u) return telaCodigo(n, email, 'Código errado ou vencido.', 403);
     if (nova) await dados(env).mudarSenha(u.id, nova);
     return ir('/portal', await abrir(env, u));
@@ -73,7 +84,8 @@ export const entrada = async (pedido: Request, env: Ambiente, caminho: string) =
   return erro(403, 'Entre de novo no portal.');
 };
 export const sair = async (pedido: Request, env: Ambiente) => {
-  const c = cookie(pedido);
-  if (c) await dados(env).fecharSessao(await resumir(c));
+  const chave = await chaveSessao(pedido), s = chave ? await dados(env).lerSessao(chave) : null;
+  if (s) await dados(env).anotar(s.email, 'acesso', '', 'Saiu do portal', deOnde(pedido));
+  if (chave) await dados(env).fecharSessao(chave);
   return ir('/portal', biscoito('', 0));
 };

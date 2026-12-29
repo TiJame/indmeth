@@ -1,11 +1,11 @@
 // Programação da IA, histórico e ajustes.
-import { dados, type Programa } from './banco.ts';
+import { dados, hoje, maisDias, type Programa } from './banco.ts';
 import type { Ambiente } from './contato.ts';
 import { temBanco } from './fotos.ts';
 import { capaPadrao, estilosArte, lerFontes, modelos, sitesPadrao, tipos } from './ia.ts';
 import { escolherPagina, lerLigacao, linkedinPronto } from './linkedin.ts';
-import { formaPrazos, lerPrazos, regras } from './servicos.ts';
-import { campo, dia, erro, escolha, h, icone, ir, limpo, linhaTempo, pagina, topo, type Quem } from './tela.ts';
+import { formaPrazos, lerPrazos } from './servicos.ts';
+import { campo, dia, erro, escolha, h, icone, ir, limpo, pagina, topo, vazio, type Quem } from './tela.ts';
 
 const semana = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 export const programa = async (_b: URLSearchParams, forma: URLSearchParams | null, env: Ambiente, quem: Quem) => {
@@ -38,15 +38,25 @@ ${env.ANTHROPIC_API_KEY ? '' : `<p class="faixa">${icone('alerta')}<span>Falta a
 <div class="rodape"><button>Salvar</button></div></form>` });
 };
 
-const assuntos = { '': 'Tudo', usuario: 'Usuários', cliente: 'Clientes', orcamento: 'Orçamentos', publicacao: 'Publicações', assinante: 'Assinantes', ajuste: 'Ajustes' } as const;
-export const historico = async (busca: URLSearchParams, _f: URLSearchParams | null, env: Ambiente, quem: Quem) => {
-  const t = (busca.get('tipo') ?? '') in assuntos ? busca.get('tipo') ?? '' : '';
-  const l = await dados(env).historico('', t, 200);
-  const para = (x: (typeof l)[number]) => (!x.ref ? '' : x.tipo === 'cliente' ? `/portal/clientes?ficha=${encodeURIComponent(x.ref)}` : x.tipo === 'orcamento' ? `/portal/orcamentos?id=${x.ref}` : x.tipo === 'usuario' ? `/portal/usuarios?id=${x.ref}` : x.tipo === 'publicacao' ? `/portal/publicacoes?id=${x.ref}` : '');
-  const dias = new Map<string, typeof l>();
-  for (const x of l) { const k = new Date(x.quando - 3 * 3_600_000).toISOString().slice(0, 10); dias.set(k, [...(dias.get(k) ?? []), x]); }
-  return pagina({ titulo: 'Histórico', quem, aqui: '/historico', corpo: `${topo('Histórico', '', 'O que foi feito no portal, por quem e quando.')}<nav class="chips">${Object.entries(assuntos).map(([k, n]) => `<a href="/portal/historico${k ? `?tipo=${k}` : ''}"${k === t ? ' aria-current="true"' : ''}>${n}</a>`).join('')}</nav>
-${[...dias].map(([d, xs]) => `<section class="cartao"><h2>${h(dia(d))}</h2><ul class="lista">${xs.map((x) => { const u = para(x), c = `<time>${new Date(x.quando).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' })}</time><span class="txt"><b>${h(x.texto)}</b><small>${h(assuntos[x.tipo as keyof typeof assuntos] ?? '')} · ${h(x.quem)}</small></span>`; return `<li>${u ? `<a data-janela href="${h(u)}">${c}</a>` : `<div class="linha">${c}</div>`}</li>`; }).join('')}</ul></section>`).join('') || `<section class="cartao">${linhaTempo([])}</section>`}` });
+const assuntos = { servico: 'Serviços', cliente: 'Clientes', orcamento: 'Orçamentos', agenda: 'Agenda', publicacao: 'Publicações', assinante: 'Assinantes', usuario: 'Usuários', ajuste: 'Ajustes' } as const;
+const periodos = { 1: 'Hoje', 7: '7 dias', 30: '30 dias', 0: 'Desde o começo' } as const;
+const PAGINA = 100;
+export const logs = async (busca: URLSearchParams, _f: URLSearchParams | null, env: Ambiente, quem: Quem) => {
+  const v = (k: string) => (busca.get(k) ?? '').trim().slice(0, 120), d = dados(env), pessoas = await d.usuarios();
+  const grupo = ['acesso', 'atividade'].includes(v('grupo')) ? v('grupo') : '', tipo = grupo !== 'acesso' && v('tipo') in assuntos ? v('tipo') : '', dono = pessoas.some((u) => u.email === v('quem')) ? v('quem') : '', dias = v('dias') in periodos ? v('dias') : '30', q = v('q'), pag = Math.max(1, Math.min(9999, Math.floor(Number(v('p'))) || 1));
+  const de = dias === '0' ? 0 : Date.parse(`${maisDias(hoje(), 1 - Number(dias))}T03:00:00Z`);
+  const { total, linhas: l } = await d.logs({ grupo, tipo, quem: dono, de, ate: Date.now() + 60_000, q }, PAGINA, (pag - 1) * PAGINA), folhas = Math.max(1, Math.ceil(total / PAGINA));
+  const u = (m: Record<string, string>) => { const x = new URLSearchParams(Object.entries({ grupo, tipo, quem: dono, dias, q, ...m }).filter(([k, y]) => y && !(k === 'dias' && y === '30'))); return h(`/portal/logs${x.size ? `?${x}` : ''}`); };
+  const para = (x: (typeof l)[number]) => (!x.ref ? '' : x.tipo === 'cliente' ? `/portal/clientes?ficha=${encodeURIComponent(x.ref)}` : { orcamento: `/portal/orcamentos?id=${x.ref}`, servico: `/portal/servicos?id=${x.ref}`, agenda: `/portal/agenda?id=${x.ref}`, usuario: `/portal/usuarios?id=${x.ref}`, acesso: `/portal/usuarios?id=${x.ref}`, publicacao: `/portal/publicacoes?id=${x.ref}` }[x.tipo] ?? '');
+  const porDia = new Map<string, typeof l>();
+  for (const x of l) { const k = new Date(x.quando - 3 * 3_600_000).toISOString().slice(0, 10); porDia.set(k, [...(porDia.get(k) ?? []), x]); }
+  const aba = (k: string, n: string) => `<a href="${u({ grupo: k, tipo: '' })}"${k === grupo ? ' aria-current="page"' : ''}>${n}</a>`;
+  return pagina({ titulo: 'Logs', quem, aqui: '/logs', corpo: `${topo('Logs', `<nav class="troca">${aba('', 'Tudo')}${aba('acesso', 'Acessos')}${aba('atividade', 'Atividades')}</nav>`, 'Quem entrou no portal e o que foi feito, por quem e quando.')}
+${grupo === 'acesso' ? '' : `<nav class="chips"><a href="${u({ tipo: '' })}"${tipo ? '' : ' aria-current="true"'}>Todas as áreas</a>${Object.entries(assuntos).map(([k, n]) => `<a href="${u({ tipo: k })}"${k === tipo ? ' aria-current="true"' : ''}>${n}</a>`).join('')}</nav>`}
+<form class="cartao filtros" method="get" action="/portal/logs">${grupo ? `<input type="hidden" name="grupo" value="${grupo}">` : ''}${tipo ? `<input type="hidden" name="tipo" value="${tipo}">` : ''}<div class="grade">${campo('q', 'Buscar', q, 'search')}${escolha('quem', 'Pessoa', { '': 'Todas', ...Object.fromEntries(pessoas.map((x) => [x.email, x.nome || x.email])) }, dono)}${escolha('dias', 'Período', periodos as unknown as Record<string, string>, dias)}</div><button class="claro">Filtrar</button></form>
+<p>${total.toLocaleString('pt-BR')} ${total === 1 ? 'registro' : 'registros'}</p>
+${[...porDia].map(([k, xs]) => `<section class="cartao"><h2>${h(dia(k))}</h2><ul class="lista">${xs.map((x) => { const y = para(x), c = `<time>${new Date(x.quando).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' })}</time><span class="txt"><b>${h(x.texto)}</b>${x.detalhe ? `<small class="detalhe">${h(x.detalhe)}</small>` : ''}<small>${h([x.tipo === 'acesso' ? 'Acesso' : assuntos[x.tipo as keyof typeof assuntos], x.quem].filter(Boolean).join(' · '))}</small></span>`; return `<li>${y ? `<a data-janela href="${h(y)}">${c}</a>` : `<div class="linha">${c}</div>`}</li>`; }).join('')}</ul></section>`).join('') || `<section class="cartao">${vazio('Nada com estes filtros.')}</section>`}
+${folhas > 1 ? `<nav class="acoes">${pag > 1 ? `<a class="botao claro" href="${u({ p: String(pag - 1) })}">Mais recentes</a>` : ''}<span class="nota">Página ${pag} de ${folhas}</span>${pag < folhas ? `<a class="botao claro" href="${u({ p: String(pag + 1) })}">Mais antigos</a>` : ''}</nav>` : ''}` });
 };
 
 const avisos: Record<string, [string, string]> = { ligado: ['bom', 'LinkedIn conectado.'], recusado: ['ruim', 'O acesso não foi liberado no LinkedIn.'], vencido: ['ruim', 'O pedido venceu. Conecte de novo.'], sempagina: ['ruim', 'Esta conta do LinkedIn não administra nenhuma página.'], falhou: ['ruim', 'O LinkedIn não completou a ligação. Confira se o acesso Community Management foi aprovado.'] };
@@ -62,11 +72,11 @@ export const ajustes = async (busca: URLSearchParams, forma: URLSearchParams | n
   if (forma) {
     const acao = limpo(forma, 'acao');
     if (acao === 'desligar') { await d.gravarAjuste('linkedin', ''); await d.anotar(quem.email, 'ajuste', '', 'LinkedIn desconectado'); return ir('/portal/ajustes'); }
-    if (acao === 'pagina') return (await escolherPagina(env, limpo(forma, 'pagina', 30))) ? ir('/portal/ajustes') : erro(400, 'Página não encontrada.');
+    if (acao === 'pagina') { if (!(await escolherPagina(env, limpo(forma, 'pagina', 30)))) return erro(400, 'Página não encontrada.'); await d.anotar(quem.email, 'ajuste', '', 'Página do LinkedIn trocada'); return ir('/portal/ajustes'); }
     if (acao === 'prazos') {
       const r = lerPrazos(forma);
-      if (!r) return erro(400, 'O número de dias de Atenção precisa ser maior que o de Urgente.');
-      await d.gravarAjuste('prazos', JSON.stringify(r)); await d.anotar(quem.email, 'ajuste', '', `Prazos: atenção com ${r.atencao} dias, urgente com ${r.urgente}`);
+      if (typeof r === 'string') return erro(400, r);
+      await d.gravarAjuste('regras', JSON.stringify(r)); await d.anotar(quem.email, 'ajuste', '', 'Cores e prazos dos serviços alterados', Object.entries(r.fases).map(([k, x]) => `${k}: ${x.prazo} dias, amarelo com ${x.amarelo}, vermelho com ${x.vermelho}`).join('\n'));
       return ir('/portal/ajustes');
     }
     if (acao === 'mudar' || acao === 'esquecer-copia') {
@@ -84,7 +94,7 @@ export const ajustes = async (busca: URLSearchParams, forma: URLSearchParams | n
   return pagina({ titulo: 'Ajustes', quem, aqui: '/ajustes', corpo: `${topo('Ajustes')}${aviso ? `<p class="alerta ${aviso[0]}">${aviso[1]}</p>` : ''}
 <section class="cartao"><h2>LinkedIn</h2>${l ? `<p>Conectado${l.pagina.nome ? ` à página <b>${h(l.pagina.nome)}</b>` : ''}. O acesso vale até ${h(dia(new Date(l.renovaAte ?? l.vence).toISOString().slice(0, 10)))}${l.renova ? ' e se renova sozinho até lá' : ''}.</p>${l.paginas.length > 1 || !l.pagina.id ? `<form method="post" action="/portal/ajustes">${escolha('pagina', 'Página que recebe as publicações', { ...(l.pagina.id ? {} : { '': 'Escolha' }), ...Object.fromEntries(l.paginas.map((p) => [p.id, p.nome])) }, l.pagina.id)}<button name="acao" value="pagina">Usar esta página</button></form>` : ''}<form method="post" action="/portal/ajustes" class="acoes"><a class="botao claro" href="/portal/linkedin/conectar">Renovar o acesso</a><button class="risco leve" name="acao" value="desligar" data-confirma="Desconectar o LinkedIn? As publicações aprovadas deixam de sair sozinhas.">Desconectar</button></form>` : linkedinPronto(env) ? `<p>Entre com a conta que administra a página da IndMeth e autorize.</p><a class="botao" href="/portal/linkedin/conectar">Conectar o LinkedIn</a>` : '<p>Você publica pela tela da publicação: ela guarda a arte, copia o texto e abre a página da IndMeth já no formulário de publicação.</p>'}</section>
 <section class="cartao"><h2>Integrações</h2><ul class="estado">${item('Textos com IA', !!env.ANTHROPIC_API_KEY, env.ANTHROPIC_API_KEY ? 'Claude, da Anthropic' : segredo('ANTHROPIC_API_KEY'))}${item('Banco de imagens', true, `${temBanco(env)}${temBanco(env) === 'Openverse' ? ', sem chave. Para fotos melhores, guarde na Cloudflare UNSPLASH_ACCESS_KEY, com a Access Key do Unsplash, ou PIXABAY_API_KEY' : ''}`)}${item('Imagens com IA', !!env.AI, env.AI ? 'FLUX.2, na Cloudflare. A cota gratuita dá cerca de 6 imagens de alta qualidade por dia' : 'Desligadas')}${item('E-mails', !!env.RESEND_API_KEY, env.RESEND_API_KEY ? 'Resend, até 100 por dia' : segredo('RESEND_API_KEY'))}${item('Antirrobô do formulário', !!env.TURNSTILE_SECRET, env.TURNSTILE_SECRET ? 'Turnstile, da Cloudflare' : segredo('TURNSTILE_SECRET'))}</ul></section>
-<section class="cartao"><h2>Cores e prazos dos serviços</h2><p>Valem no quadro de Serviços, no Início e na ficha do cliente.</p>${formaPrazos(await regras(env))}</section>
+<section class="cartao"><h2>Cores e prazos dos serviços</h2><p>Cada fase tem o seu prazo. Perto do limite, o cartão muda de cor e o líder recebe um aviso.</p>${formaPrazos(await d.regras())}</section>
 ${telaBanco(onde)}
 <section class="cartao"><h2>Quem entra no portal</h2><p>Convites, níveis e bloqueio ficam em <a href="/portal/usuarios">Usuários</a>.</p></section>
 <section class="cartao so-cel"><form method="post" action="/portal/sair" data-solto><button class="claro">${icone('sair')}Sair do portal</button></form></section>` });

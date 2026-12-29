@@ -2,7 +2,7 @@
 // Um pedido por vez, cada um numa transação: o mesmo comportamento do Durable Object.
 import { createServer } from 'node:http';
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { Banco } from '../worker/banco.ts';
+import { Banco, ESQUEMA } from '../worker/banco.ts';
 import { abrir, fechar } from '../worker/fio.ts';
 import { ligar } from './postgres.ts';
 
@@ -21,7 +21,7 @@ const emFila = <T>(f: () => Promise<T>) => { const p = fila.then(f, f); fila = p
 const atende = createServer(async (q, r) => {
   const responde = (s: number, j: unknown) => { r.writeHead(s, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); r.end(JSON.stringify(j)); };
   try {
-    if (q.url === '/saude') { await emFila(() => sql.exec('SELECT 1')); return responde(200, { ok: true }); }
+    if (q.url === '/saude') { await emFila(() => sql.exec('SELECT 1')); return responde(200, { ok: true, esquema: ESQUEMA }); }
     if (q.method !== 'POST' || q.url !== '/chamar') return responde(404, { ok: false });
     if (!certa(q.headers.authorization)) return responde(401, { ok: false });
     const partes: Buffer[] = []; let tamanho = 0;

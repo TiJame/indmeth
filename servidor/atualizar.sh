@@ -10,7 +10,7 @@ git fetch -q origin main
 antes=$(git rev-parse HEAD); novo=$(git rev-parse origin/main)
 [ "$antes" = "$novo" ] && exit 0
 [ "$(cat "$SEGREDOS/.ruim" 2>/dev/null || true)" = "$novo" ] && exit 0
-mudou=$(git diff --name-only "$antes" "$novo" -- servidor worker/banco.ts worker/fio.ts)
+mudou=$(git diff --name-only "$antes" "$novo" -- servidor worker/banco.ts worker/fio.ts worker/fases.ts worker/projeto.ts)
 git reset -q --hard "$novo"
 [ -n "$mudou" ] || exit 0
 subir() { instalar_pacotes && servidor/agendar.sh >/dev/null && pm2 restart indmeth-banco >/dev/null && saude; }

@@ -1,3 +1,4 @@
+import { empurrar } from './avisos.ts';
 import { levar } from './clientes.ts';
 import { confirmacao, avisoEquipe, type Mensagem } from './emails.ts';
 
@@ -18,6 +19,8 @@ export interface Ambiente {
   AI?: Ai;
   /** Espera entre e-mails, em ms. Só os testes mudam. */
   PAUSA?: number;
+  /** Segue depois da resposta. Existe dentro de um pedido do portal. */
+  depois?: (p: Promise<unknown>) => void;
   LIMITE_SITE: RateLimit;
   /** Banco no servidor próprio: endereço e senha. Só valem depois da mudança feita em Ajustes. */
   BANCO_URL?: string;
@@ -98,7 +101,7 @@ export const receber = async (pedido: Request, env: Ambiente, depois: (p: Promis
     return responder(503, 'guardar');
   }
   // Passa para o banco. Se ele estiver fora, o contato espera aqui e a rotina leva depois.
-  depois(Promise.all([enviar(env, contato), levar(env, [[`contato:${contato.quando}:${contato.id}`, JSON.stringify(contato)]]).catch((e) => console.error('contato na espera', String(e)))]));
+  depois(Promise.all([enviar(env, contato), levar(env, [[`contato:${contato.quando}:${contato.id}`, JSON.stringify(contato)]]).then(() => empurrar(env)).catch((e) => console.error('contato na espera', String(e)))]));
   return responder(200);
 };
 

@@ -1,11 +1,17 @@
 // Portal: janelas de vidro sobrepostas, gestos, formulários sem recarregar, busca e quadros.
+import { calcular, type Linha } from '../../worker/projeto';
 import { montarEstudio } from './estudio';
+import { montarGantt } from './gantt';
 import { ligarPessoa } from './pessoa';
-import { aviso, calmo, enviar, esc, perguntar } from './pecas';
+import { aviso, calmo, enviar, esc, marca, perguntar, trabalhando } from './pecas';
+import { ligarPush, novidades } from './avisos';
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<T>(s);
 const $$ = <T extends HTMLElement = HTMLElement>(s: string, r: ParentNode = document) => [...r.querySelectorAll<T>(s)];
 const principal = $('main')!;
+// No aplicativo instalado a tela fica presa ao aparelho: sem zoom de pinça e sem arrastar a página.
+for (const g of ['gesturestart', 'gesturechange']) document.addEventListener(g, (e) => e.preventDefault(), { passive: false });
+document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/portal/sw.js', { scope: '/portal' }).catch(() => {});
 
 // ---------- janelas ----------
@@ -23,7 +29,7 @@ const caminho = (u: string) => new URL(u, location.href);
 const encher = (j: Janela, m: Element, url: string) => {
   const aba = $('[role=tab][aria-selected=true]', j.corpo)?.dataset.aba, y = j.corpo.scrollTop, tipo = (u: string) => caminho(u).pathname + [...caminho(u).searchParams.keys()].join(), mesma = tipo(url) === tipo(j.url);
   j.corpo.innerHTML = m.innerHTML; j.url = url; j.sujo = false;
-  j.d.classList.toggle('larga', !!$('.mesa, .cal, .tabela', j.corpo));
+  j.d.classList.toggle('larga', !!$('.mesa, .cal, .tabela, [data-larga]', j.corpo));
   // Título, situação e fechar ficam fora do que rola: nada passa por baixo deles.
   const cab = $('.cabeca', j.d)!, t = $('.topo', j.corpo), h1 = $('h1', j.corpo);
   j.d.setAttribute('aria-label', h1?.textContent ?? '');
@@ -37,7 +43,8 @@ const encher = (j: Janela, m: Element, url: string) => {
 const abrir = async (url: string) => {
   const d = document.createElement('dialog');
   d.className = 'janela';
-  d.innerHTML = '<div class="vidro"><div class="pega" aria-hidden="true"></div><header class="cabeca"><button type="button" class="redondo fecha" aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div class="corpo"><div class="espera"><i></i></div></div></div>';
+  d.innerHTML = '<div class="vidro"><div class="pega" aria-hidden="true"></div><header class="cabeca"><button type="button" class="redondo fecha" aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div class="corpo"><div class="espera"></div></div></div>';
+  $('.espera', d)!.append(marca());
   const j: Janela = { d, corpo: $('.corpo', d)!, url, sujo: false };
   document.body.append(d); d.showModal();
   pilha.push(j); empilhar();
@@ -127,7 +134,7 @@ document.addEventListener('click', (e) => {
   const a = alvo.closest<HTMLAnchorElement>('a[data-janela]') ?? (linha && !alvo.closest('a,button,input') ? $<HTMLAnchorElement>('a[data-janela]', linha) : null);
   if (alvo.closest('[data-imprime]')) print();
   const dentro = alvo.closest('.janela') && alvo.closest<HTMLAnchorElement>('.troca a, .cal nav a, a[data-aqui]');
-  if (dentro && !e.ctrlKey && !e.metaKey) { e.preventDefault(); const j = pilha.at(-1)!; buscar((dentro as HTMLAnchorElement).href).then((m) => encher(j, m, (dentro as HTMLAnchorElement).href)).catch((x) => aviso(x.message, true)); return; }
+  if (dentro && !e.ctrlKey && !e.metaKey) { e.preventDefault(); const j = pilha.at(-1)!; trabalhando(buscar((dentro as HTMLAnchorElement).href).then((m) => encher(j, m, (dentro as HTMLAnchorElement).href))).catch((x) => aviso(x.message, true)); return; }
   if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
   e.preventDefault();
   if (novo) novo.open = false;
@@ -135,7 +142,7 @@ document.addEventListener('click', (e) => {
   if (procura?.open) procura.close();
   abrir(u);
 });
-const feito: Record<string, string> = { apagar: 'Apagado', criar: 'Cliente adicionado', aprovar: 'Aprovada', copiar: 'Duplicado', rascunho: 'Voltou a rascunho', enviar: 'Envio começou', gerar: '', refazer: '', publicar: '', convidar: 'Convite criado', reenviar: 'Convite renovado', bloquear: 'Acesso bloqueado', liberar: 'Acesso liberado', senha: 'Senha salva', sair: 'Outros aparelhos desconectados', publicada: 'Marcada como publicada', mandar: 'Orçamento enviado', link: 'Link liberado', aceito: 'Aceito. Ordem de serviço aberta', recusado: 'Marcado como recusado', servico: 'Ordem de serviço aberta', avisar: 'Aviso enviado', mudar: 'Banco trocado' };
+const feito: Record<string, string> = { apagar: 'Apagado', criar: 'Cliente adicionado', aprovar: 'Aprovada', copiar: 'Duplicado', rascunho: 'Voltou a rascunho', enviar: 'Envio começou', gerar: '', refazer: '', publicar: '', convidar: 'Convite criado', reenviar: 'Convite renovado', bloquear: 'Acesso bloqueado', liberar: 'Acesso liberado', senha: 'Senha salva', sair: 'Outros aparelhos desconectados', publicada: 'Marcada como publicada', mandar: 'Orçamento enviado', link: 'Link liberado', aceito: 'Aceito. O serviço foi para pagamento', recusado: 'Marcado como recusado', contato: 'Primeiro contato registrado', fase: 'Fase alterada', pagar: 'Pagamento registrado', entregar: 'Cliente avisado', entregue: 'Entrega registrada', feedback: 'Avaliação registrada', nova: 'Tarefa incluída', ler: 'Tudo lido', base: 'Linha de base guardada', avisar: 'Aviso enviado', mudar: 'Banco trocado' };
 document.addEventListener('submit', async (e) => {
   const f = e.target as HTMLFormElement;
   if (f.method !== 'post' || 'solto' in f.dataset || !document.body.classList.contains('com')) return;
@@ -153,9 +160,9 @@ document.addEventListener('submit', async (e) => {
     if (b?.value !== 'apagar') await (f as any).antes?.();
     const d = new URLSearchParams(new FormData(f) as any);
     if (b?.name) d.set(b.name, b.value);
-    const r = await enviar(f.action, d), m = await ler(r), volta = caminho(r.url), texto = feito[b?.value ?? ''] ?? 'Salvo';
+    const r = await trabalhando(enviar(f.action, d)), m = await ler(r), volta = caminho(r.url), texto = feito[b?.value ?? ''] ?? 'Salvo';
     if ('cheia' in m.dataset) { location.href = r.url; return; }
-    if (j) {
+    if (j && 'fecha' in f.dataset) { await fechar(true); setTimeout(atualizar, 60); } else if (j) {
       const lista = volta.pathname === location.pathname && ![...volta.searchParams.keys()].some((k) => ['id', 'ficha', 'funcoes'].includes(k));
       const outra = volta.pathname !== caminho(j.url).pathname;
       if (lista || (outra && !volta.search && volta.pathname !== '/portal/perfil') || (volta.pathname === caminho(j.url).pathname && volta.pathname !== '/portal/perfil' && !/[?&](id=|ficha=|funcoes)/.test(volta.search))) await fechar(true); else encher(j, m, r.url);
@@ -184,7 +191,13 @@ function montar(r: ParentNode) {
     $('[data-mais-linha]', caixa.parentElement!)!.addEventListener('click', () => { if (caixa.children.length >= 60) return; const l = caixa.lastElementChild!.cloneNode(true) as HTMLElement, [m, o, t] = $$<HTMLInputElement>('input', l); m.checked = false; o.value = '0'; t.value = ''; caixa.append(l); t.focus(); });
   });
   $$('[data-espera]', r).forEach(vigiar);
-  montarEstudio(r); ligarPessoa(r);
+  $$('[data-e]', r).forEach((e) => e.style.setProperty('--e', `${e.dataset.e}%`));
+  $$('[data-gantt]', r).forEach((g) => montarGantt(g, abrir));
+  $$('[data-macro]', r).forEach(macro);
+  $$<HTMLFormElement>('.cal-form', r).forEach((f) => f.addEventListener('change', () => f.requestSubmit()));
+  $$('[data-so-novo]', r).forEach((g) => { const c = $<HTMLSelectElement>('[name=cliente]', g.closest('form')!)!, ver = () => { g.toggleAttribute('data-oculto', !!c.value); $<HTMLInputElement>('[name=nome]', g)!.required = !c.value; }; c.addEventListener('change', ver); ver(); });
+  $$('[data-mais-elo]', r).forEach((b) => b.addEventListener('click', () => { const casa = b.previousElementSibling!, l = casa.lastElementChild!.cloneNode(true) as HTMLElement; $$<HTMLSelectElement>('select', l).forEach((s) => (s.selectedIndex = 0)); casa.append(l); }));
+  montarEstudio(r); ligarPessoa(r); ligarPush(r);
   $$('[data-copia-texto]', r).forEach((b) => b.addEventListener('click', async () => { try { await navigator.clipboard.writeText(b.dataset.copiaTexto!); aviso('Link copiado'); } catch { aviso('Não consegui copiar.', true); } }));
 }
 const filtros = (r: ParentNode) => {
@@ -210,6 +223,8 @@ const quadros = (r: ParentNode) => $$('[data-quadro]', r).forEach((q) => {
     const c = casa(e), x = vai, de = x?.parentElement, antes = x?.nextSibling ?? null;
     if (!x || !c || !de || c.contains(x)) return;
     e.preventDefault();
+    // Mudar de fase à mão pede o motivo.
+    if (q.dataset.campo === 'fase') { c.classList.remove('recebe'); abrir(`/portal/servicos?mudar=${x.dataset.arrasta}&fase=${c.dataset.solta}`); return; }
     ($('.pilha', c) ?? c).append(x); c.classList.remove('livre'); somar(q);
     const campo = q.dataset.campo!;
     try { await enviar(q.dataset.quadro!, { acao: 'mover', [campo === 'etapa' ? 'chave' : 'id']: x.dataset.arrasta!, [campo]: c.dataset.solta ?? c.dataset.dia! }); aviso('Movido'); contar(); } catch (y) { de.insertBefore(x, antes); somar(q); aviso((y as Error).message, true); }
@@ -239,8 +254,23 @@ const conta = (f: HTMLFormElement) => {
   };
   f.addEventListener('input', fazer); fazer();
   $('[data-mais]', f)!.addEventListener('click', () => { if (caixa.children.length >= 40) return; const l = caixa.firstElementChild!.cloneNode(true) as HTMLElement; $$<HTMLInputElement>('input', l).forEach((i) => (i.value = '')); $('output', l)!.textContent = ''; caixa.append(l); $('input', l)!.focus(); });
-  const cl = f.elements.namedItem('cliente') as HTMLSelectElement, fichas = JSON.parse(cl.dataset.fichas!) as Record<string, Record<string, string>>;
-  cl.addEventListener('change', () => { for (const k of ['nome', 'empresa', 'email', 'telefone', 'documento', 'cidade']) c(`c_${k}`).value = fichas[cl.value]?.[k] ?? ''; });
+};
+/** Prévia do cronograma macro, com as mesmas contas do servidor. */
+const macro = (s: HTMLElement) => {
+  const f = s.closest('form')!, caixa = $('[data-etapas]', s)!, saida = $('[data-previa]', s)!, c = (n: string) => f.elements.namedItem(n) as HTMLInputElement;
+  const fazer = () => {
+    let antes = '';
+    const casas = [...caixa.children] as HTMLElement[], cal = Number(c('m_cal').value) as 5 | 6 | 7, inicio = c('m_inicio').value;
+    casas.forEach((l, i) => { $('select', l)!.toggleAttribute('data-primeira', !i); $('output', l)!.textContent = ''; });
+    const l = casas.map((e, i) => ({ e, nome: $<HTMLInputElement>('[name=m_n]', e)!.value.trim(), dias: Number($<HTMLInputElement>('[name=m_d]', e)!.value) || 0, junto: i > 0 && $<HTMLSelectElement>('select', e)!.value === '1' })).filter((x) => x.nome);
+    if (!l.length || !/^20\d\d-\d\d-\d\d$/.test(inicio)) { saida.textContent = ''; return; }
+    const linhas = l.map((x, i) => { const id = String(i), depende = antes ? JSON.stringify([{ id: antes, tipo: x.junto ? 'II' : 'TI', folga: 0 }]) : '[]'; antes = id; return { id, servico: '', pai: '', ordem: i, nome: x.nome, dias: x.dias, minimo: '', pct: 0, prioridade: 3, depende, responsavel: '', nota: '', real_inicio: '', real_fim: '', inicio: '', fim: '' } as Linha; });
+    const r = calcular(linhas, cal, inicio, inicio), n = (d: string) => Date.parse(`${d}T12:00:00Z`) / 86_400_000, de = Math.min(...r.map((x) => n(x.inicio))), todo = Math.max(...r.map((x) => n(x.fim))) + 1 - de, dia = (d: string) => `${d.slice(8)}/${d.slice(5, 7)}`;
+    r.forEach((x, i) => ($('output', l[i].e)!.textContent = x.dias ? `${dia(x.inicio)} a ${dia(x.fim)}` : dia(x.inicio)));
+    saida.innerHTML = `${r.map((x) => `<div><span>${esc(x.nome)}</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="fundo" width="100" height="10"/><rect x="${((n(x.inicio) - de) / todo) * 100}" width="${Math.max(1.5, ((n(x.fim) + 1 - n(x.inicio)) / todo) * 100)}" height="10"/></svg></div>`).join('')}<p>De ${dia(r.map((x) => x.inicio).sort()[0])} a ${dia(r.map((x) => x.fim).sort().at(-1)!)}</p>`;
+  };
+  s.addEventListener('input', fazer); fazer();
+  $('[data-mais-etapa]', s)!.addEventListener('click', () => { if (caixa.children.length >= 60) return; const l = caixa.lastElementChild!.cloneNode(true) as HTMLElement; $$<HTMLInputElement>('input', l).forEach((i) => (i.value = '')); caixa.append(l); fazer(); $('input', l)!.focus(); });
 };
 const vigiar = (e: HTMLElement) => {
   const u = e.dataset.espera!;
@@ -299,11 +329,17 @@ const contar = async () => {
   if (!document.body.classList.contains('com')) return;
   contado = Date.now();
   try {
-    const n = (await (await fetch('/portal/avisos')).json()) as Record<string, number>;
+    const { contas: n, novas, agora } = (await (await fetch(`/portal/avisos?desde=${sessionStorage.getItem('desde') ?? ''}`)).json()) as { contas: Record<string, number>; novas: { id: string; titulo: string; texto: string; link: string }[]; agora: number };
+    sessionStorage.setItem('desde', String(agora)); novidades(novas, abrir);
     $$('.conta').forEach((b) => { const v = n[b.dataset.conta!] ?? 0; b.hidden = !v; b.textContent = v > 99 ? '99+' : String(v); });
-    const t = Object.values(n).reduce((a, b) => a + b, 0);
+    const t = n.sino ?? 0;
     if ('setAppBadge' in navigator) (t ? (navigator as any).setAppBadge(t) : (navigator as any).clearAppBadge()).catch(() => {});
   } catch {}
 };
-document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - contado > 300_000) { contar(); if (!pilha.length && !$('form[method=post]', principal)) atualizar(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - contado > 30_000) { contar(); if (!pilha.length && !$('form[method=post]', principal)) atualizar(); } });
+navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data === 'aviso') contar(); });
+setInterval(() => { if (!document.hidden) contar(); }, 60_000);
+// Troca de tela: a marca aparece se a página demorar.
+addEventListener('click', (e) => { const a = (e.target as HTMLElement).closest?.<HTMLAnchorElement>('a[href]'); if (!a || e.defaultPrevented || a.target || e.ctrlKey || e.metaKey || e.shiftKey || a.origin !== location.origin || a.hash || a.download) return; trabalhando(new Promise((ok) => { addEventListener('pageshow', ok, { once: true }); setTimeout(ok, 15_000); })); });
+addEventListener('submit', (e) => { if (!e.defaultPrevented) trabalhando(new Promise((ok) => { addEventListener('pageshow', ok, { once: true }); setTimeout(ok, 15_000); })); });
 montar(principal); contar();

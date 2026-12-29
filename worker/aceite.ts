@@ -1,4 +1,5 @@
 // Página do cliente: lê o orçamento pelo link, aceita, pede ajuste ou recusa. Sem senha: o link é o segredo.
+import { empurrar } from './avisos.ts';
 import { dados, type Orcamento } from './banco.ts';
 import { entregar, type Ambiente } from './contato.ts';
 import { carta, caixa, seguro } from './emails.ts';
@@ -24,10 +25,10 @@ const t = {
 
 const estilo = `@font-face{font-family:Nunito;src:url(/marca/nunito.woff2) format("woff2");font-weight:200 1000}:root{color-scheme:only light;--noite:#0a1633;--azul:#1f5ae4;--linha:#d5deec}*{box-sizing:border-box}body{margin:0;background:#e8f1fc;color:var(--noite);font:17px/1.5 Nunito,"Trebuchet MS",sans-serif;-webkit-text-size-adjust:100%}main{max-width:820px;margin:0 auto;padding:16px}main>div.folha{margin:16px 0;border-radius:20px;overflow-wrap:anywhere}p{margin:0 0 12px}h1{font-size:28px;line-height:1.15;margin:24px 0 12px}h2{font-size:22px;margin:0 0 12px}.caixa{background:#fff;border-radius:20px;padding:24px;margin:16px 0}.aviso{background:#0a1633;color:#fff;font-weight:700}.aviso p{margin:0}.ruim{background:#ffe3e3;color:#7a0000}label{display:block;font-weight:700;margin:0 0 16px}input,textarea{display:block;width:100%;margin-top:4px;min-height:52px;padding:10px 14px;font:inherit;font-weight:500;color:inherit;background:#fff;border:1px solid #93a3bf;border-radius:12px}textarea{min-height:120px}label.marca{display:flex;gap:12px;align-items:flex-start}.marca input{width:26px;height:26px;min-height:0;margin:0;flex:none;accent-color:var(--azul)}button{font:inherit;font-weight:800;border:0;border-radius:26px;min-height:52px;padding:0 26px;background:var(--azul);color:#fff;cursor:pointer}.claro{background:#e8f1fc;color:var(--noite)}.pdf{background:#fff}.botoes{display:flex;flex-wrap:wrap;gap:12px}summary{cursor:pointer;font-weight:800;min-height:44px;padding:10px 0}a{color:var(--azul)}:focus-visible{outline:3px solid #22cbea;outline-offset:2px}.linha{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:0 16px}@media print{body{background:#fff}main{max-width:none;padding:0}main>div.folha{border-radius:0;margin:0}}`;
 
-const mostrar = (i: 'pt' | 'en', titulo: string, corpo: string, status = 200) => {
+export const mostrar = (i: 'pt' | 'en', titulo: string, corpo: string, status = 200, extra = '') => {
   const n = crypto.randomUUID();
   // O aviso de leitura sai por script: leitores automáticos de e-mail abrem o link, mas não contam como leitura.
-  return new Response(`<!doctype html><html lang="${i === 'en' ? 'en' : 'pt-BR'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><meta name="color-scheme" content="only light"><title>${h(titulo)} | IndMeth</title><link rel="icon" href="/favicon.svg"><style nonce="${n}">${estiloFolha}${estilo}</style></head><body><main>${corpo}</main><script nonce="${n}">document.querySelector('[data-pdf]')?.addEventListener('click',()=>print());if(document.querySelector('[data-novo]'))setTimeout(()=>fetch(location.href,{method:'POST',body:new URLSearchParams({acao:'visto'})}).catch(()=>{}),1500);document.querySelectorAll('form').forEach(f=>f.addEventListener('submit',e=>{if(f.dataset.foi)e.preventDefault();f.dataset.foi='1'}))</script></body></html>`, { status, headers: cabecas(n) });
+  return new Response(`<!doctype html><html lang="${i === 'en' ? 'en' : 'pt-BR'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><meta name="color-scheme" content="only light"><title>${h(titulo)} | IndMeth</title><link rel="icon" href="/favicon.svg"><style nonce="${n}">${estiloFolha}${estilo}${extra}</style></head><body><main>${corpo}</main><script nonce="${n}">document.querySelector('[data-pdf]')?.addEventListener('click',()=>print());if(document.querySelector('[data-novo]'))setTimeout(()=>fetch(location.href,{method:'POST',body:new URLSearchParams({acao:'visto'})}).catch(()=>{}),1500);document.querySelectorAll('form').forEach(f=>f.addEventListener('submit',e=>{if(f.dataset.foi)e.preventDefault();f.dataset.foi='1'}))</script></body></html>`, { status, headers: cabecas(n) });
 };
 const quando = (q: string, i: 'pt' | 'en') => dia(new Date(Date.parse(q) - 10_800_000).toISOString().slice(0, 10), i);
 
@@ -49,7 +50,7 @@ export const orcamentoDoCliente = async (pedido: Request, env: Ambiente, depois:
   if (!envia) return tela(o);
   if (pedido.headers.get('Origin') !== u.origin) return erro(403, 'Pedido recusado.');
   const c = new URLSearchParams((await pedido.text()).slice(0, 20_000)), acao = limpo(c, 'acao'), f = ler(o), x = t[f.idioma], z = fluxoDe(o);
-  if (acao === 'visto') { if (o.estado === 'enviado' && !z.visto) { await d.mudarFluxo(o.id, 'enviado', { visto: new Date().toISOString() }); await d.anotar('Cliente', 'orcamento', o.id, 'Abriu o orçamento'); } return new Response(null, { status: 204 }); }
+  if (acao === 'visto') { if (o.estado === 'enviado' && !z.visto) { await d.mudarFluxo(o.id, 'enviado', { visto: new Date().toISOString() }); depois(empurrar(env)); await d.anotar('Cliente', 'orcamento', o.id, 'Abriu o orçamento'); } return new Response(null, { status: 204 }); }
   const sim = acao === 'aceitar', nao = acao === 'recusar', nome = limpo(c, 'nome', 120), cargo = limpo(c, 'cargo', 120), texto = limpo(c, 'texto', 2000);
   if (!sim && !nao && acao !== 'ajuste') return erro(400, 'Ação inválida.');
   if (sim && vencido(o)) return tela(o, x.vencido, 409);
@@ -58,10 +59,9 @@ export const orcamentoDoCliente = async (pedido: Request, env: Ambiente, depois:
   const quem = nome || f.para, foi = await d.responderOrcamento(o.id, Number(c.get('revisao')) || 1, { quando: new Date().toISOString(), nome: quem, cargo, texto, sim }, nao);
   if (!foi) return tela((await d.orcamentoPorLink(token)) ?? o, x.tarde, 409);
   const dito = sim ? 'aceitou' : nao ? 'recusou' : 'pediu ajuste em', nota = `${quem} ${dito} o orçamento ${numeroDe(o)}`;
-  await d.anotar('Cliente', 'orcamento', o.id, `${nota}${texto ? `: ${texto}` : ''}`);
-  if (o.cliente) await d.anotar('Cliente', 'cliente', o.cliente, nota);
-  const casa = `${env.SITE.replace('://', '://portal.')}/portal/${sim ? `servicos?id=${foi.servico}` : `orcamentos?id=${o.id}`}`, linhas = [`${nota}.`, `${f.para}: ${f.titulo}, ${dinheiro(conta(f).total, f)}.`, texto].filter(Boolean);
-  depois(entregar(env, `resposta-${o.id}-${z.revisao ?? 1}-${acao}`, { from: 'Portal IndMeth <site@indmeth.com.br>', to: [caixa('pt')], reply_to: z.para || caixa('pt'), subject: `Orçamento ${o.numero}: ${sim ? 'aceito' : nao ? 'recusado' : 'ajuste pedido'}`, text: [...linhas, casa].join('\n\n'), html: carta('pt', [...linhas.map(seguro), `<a href="${casa}" style="color:#1F5AE4">${sim ? 'Abrir a ordem de serviço' : 'Abrir no portal'}</a>`], env.SITE) }));
+  await d.anotar('Cliente', 'orcamento', o.id, nota, texto); depois(empurrar(env));
+  const casa = `${env.SITE.replace('://', '://portal.')}/portal/${sim && foi.servico ? `servicos?id=${foi.servico}` : `orcamentos?id=${o.id}`}`, linhas = [`${nota}.`, `${f.para}: ${f.titulo}, ${dinheiro(conta(f).total, f)}.`, texto].filter(Boolean);
+  depois(entregar(env, `resposta-${o.id}-${z.revisao ?? 1}-${acao}`, { from: 'Portal IndMeth <site@indmeth.com.br>', to: [caixa('pt')], reply_to: z.para || caixa('pt'), subject: `Orçamento ${o.numero}: ${sim ? 'aceito' : nao ? 'recusado' : 'ajuste pedido'}`, text: [...linhas, casa].join('\n\n'), html: carta('pt', [...linhas.map(seguro), `<a href="${casa}" style="color:#1F5AE4">${sim ? 'Abrir o serviço' : 'Abrir no portal'}</a>`], env.SITE) }));
   if (sim && z.para) { const [assunto, a, b, ver] = x.mail(numeroDe(o)), url = linkCliente(env, o); depois(entregar(env, `aceite-${o.id}-${z.revisao ?? 1}`, { from: `IndMeth <${caixa(f.idioma)}>`, to: [z.para], reply_to: caixa(f.idioma), subject: assunto, text: [a, b, url].join('\n\n'), html: carta(f.idioma, [seguro(a), b, `<a href="${url}" style="color:#1F5AE4">${ver}</a>`], env.SITE) })); }
   return new Response(null, { status: 303, headers: { Location: `/orcamento?t=${token}`, 'Cache-Control': 'no-store' } });
 };
