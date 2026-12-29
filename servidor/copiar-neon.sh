@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Espelho no Neon: a cada hora, o conteúdo de lá é trocado pelo do servidor. O Neon é só cópia; ninguém escreve nele.
+# Espelho no Neon: uma vez por dia, o conteúdo de lá é trocado pelo do servidor. O Neon é só cópia; ninguém escreve nele.
 set -euo pipefail
 source "$(dirname "$(readlink -f "$0")")/comum.sh"
 de=$(ler DATABASE_URL); para=$(ler NEON_URL)

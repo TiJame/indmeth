@@ -1,6 +1,6 @@
 # Banco no servidor próprio, com espelho no Neon
 
-O site e as telas do portal continuam na Cloudflare. Os dados passam para o Postgres do servidor, em `banco.indmeth.com.br`, protegidos por uma senha que só a Cloudflare e o servidor conhecem. O Neon recebe uma cópia por hora.
+O site e as telas do portal continuam na Cloudflare. Os dados passam para o Postgres do servidor, em `banco.indmeth.com.br`, protegidos por uma senha que só a Cloudflare e o servidor conhecem. O Neon recebe uma cópia por dia, às 5h12 de Brasília (`servidor/agendar.sh`).
 
 Se o servidor cair: o site segue no ar, o formulário de contato guarda na Cloudflare e entrega depois; o portal e os links de orçamento avisam que estão fora e voltam sozinhos.
 

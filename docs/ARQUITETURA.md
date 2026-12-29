@@ -17,7 +17,7 @@
 | Contatos | Entram pelo Cloudflare KV e passam para o banco | O pedido não se perde se o banco ou o e-mail falharem |
 | Envio | Resend | 100/dia e 3.000/mês grátis, contando enviados e recebidos |
 | Recebimento | Cloudflare Email Routing | Encaminha `contato@` para uma caixa existente |
-| Dados do portal | Postgres no servidor próprio, com cópia por hora no Neon; até a mudança, Durable Object com SQLite | Mesmo padrão dos outros projetos |
+| Dados do portal | Postgres no servidor próprio, com cópia diária no Neon; o Durable Object é a porta | Mesmo padrão dos outros projetos |
 | Medição | Contagem própria e Cloudflare Web Analytics | Sem cookies |
 
 ## Fluxo do formulário

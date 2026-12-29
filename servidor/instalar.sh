@@ -26,8 +26,5 @@ pm2 start "$(no)" --name indmeth-banco --cwd "$CODIGO" --interpreter none -- --e
 saude || { echo "O serviço não respondeu. Veja: pm2 logs indmeth-banco"; exit 1; }
 pm2 save >/dev/null
 
-# Cópia no Neon de hora em hora (minuto 47) e atualização do código a cada 2 minutos.
-{ crontab -l 2>/dev/null | grep -v indmeth-src || true
-  echo "47 * * * * PATH=$PATH $CODIGO/servidor/copiar-neon.sh >> $SEGREDOS/copia.log 2>&1"
-  echo "*/2 * * * * PATH=$PATH $CODIGO/servidor/atualizar.sh >> $SEGREDOS/atualiza.log 2>&1"; } | crontab -
+"$CODIGO/servidor/agendar.sh"
 echo "Pronto: indmeth-banco responde na porta $(ler PORT)."
