@@ -22,9 +22,7 @@ Cria o banco `indmeth`, sobe `indmeth-banco` no PM2 (porta 3124, só dentro da m
 3. Reinicie o cloudflared e abra `https://banco.indmeth.com.br/saude`. Precisa mostrar `{"ok":true}`.
 
 ## 3. Ligar a Cloudflare ao servidor
-Mostre a senha no servidor com `grep BANCO_SENHA ~/apps/indmeth-env/banco.env`. Na Cloudflare, em Workers → indmeth → Settings → Variables and Secrets, crie dois itens do tipo Secret:
-- `BANCO_URL`: `https://banco.indmeth.com.br`
-- `BANCO_SENHA`: o valor depois do sinal de igual
+Mostre a senha no servidor com `grep BANCO_SENHA ~/apps/indmeth-env/banco.env`. Na Cloudflare, em Workers → indmeth → Settings → Variables and Secrets, crie `BANCO_SENHA`, do tipo Secret, com o valor depois do sinal de igual. O endereço (`BANCO_URL`) já está em `wrangler.jsonc`: variável comum criada só no painel some na publicação seguinte.
 
 ## 4. Espelho no Neon
 No Neon, projeto `indmeth-db` → Connect: desligue "Connection pooling" e copie o endereço. No servidor, cole depois de `NEON_URL=` em `~/apps/indmeth-env/banco.env`, sem aspas.

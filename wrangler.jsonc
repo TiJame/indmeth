@@ -13,9 +13,9 @@
   // Reenvia os e-mails que falharam, manda a newsletter em partes e apaga o que passou do prazo.
   "triggers": { "crons": ["*/30 * * * *"] },
   // Quem entra no portal além de contato@indmeth.com.br: PORTAL_EMAILS, só no painel da Cloudflare.
-  "vars": { "SITE": "https://indmeth.com.br" },
+  "vars": { "SITE": "https://indmeth.com.br", "BANCO_URL": "https://banco.indmeth.com.br" },
   // Imagens geradas para as publicações, dentro da cota gratuita.
   "ai": { "binding": "AI" },
   "observability": { "enabled": true }
-  // Segredos, só no painel: TURNSTILE_SECRET, RESEND_API_KEY, PORTAL_EMAILS, ANTHROPIC_API_KEY, UNSPLASH_ACCESS_KEY, PIXABAY_API_KEY, PEXELS_API_KEY, BANCO_URL e BANCO_SENHA.
+  // Segredos, só no painel: TURNSTILE_SECRET, RESEND_API_KEY, PORTAL_EMAILS, ANTHROPIC_API_KEY, UNSPLASH_ACCESS_KEY, PIXABAY_API_KEY, PEXELS_API_KEY e BANCO_SENHA.
 }
