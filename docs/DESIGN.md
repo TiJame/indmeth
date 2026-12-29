@@ -71,7 +71,7 @@ Nada que se toca tem menos de 44, salvo item de calendário, opção dentro de u
 - **Etiquetas e abas:** no celular correm para o lado, em uma linha.
 - **Tabela:** no celular, cada linha vira um cartão em duas colunas, com o nome da coluna em cima do valor.
 - **Menu solto:** fundo branco opaco. Vidro dentro de vidro não funciona no iPhone.
-- **Vidro:** só na janela, na barra do topo e na de baixo.
+- **Vidro:** só na janela e nas barras fixas (topo do site, topo e base do portal). A barra do site é `fixed` e o vidro continua acima da tela, para nada aparecer sobre ela no iPhone.
 - **Aviso:** pílula escura acima do rodapé; some em 2,6 s, ou em 6 s quando é erro.
 - **Vazio e espera:** uma frase e, se houver, a ação que resolve.
 - **Pergunta antes de agir:** apagar, bloquear, enviar a muitos ou publicar.

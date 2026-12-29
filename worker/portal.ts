@@ -10,12 +10,14 @@ import { aceitarConvite, perfil, usuarios } from './usuarios.ts';
 import { conectar, lerLigacao, voltar } from './linkedin.ts';
 import { assinantes, enviarNovidades } from './newsletter.ts';
 import { linhaOrcamento, orcamentos, somar } from './orcamentos.ts';
+import { aberto, linhaServico, regras, servicos } from './servicos.ts';
 import { linhaPost, publicacoes } from './pauta.ts';
 import { cifra, criar, dia, erro, h, icone, linhaTempo, manifesto, pagina, servico, topo, minimo, semNivel, vazio, type Quem } from './tela.ts';
 
 const inicio = async (env: Ambiente, quem: Quem) => {
   const d = dados(env);
-  const [r, todos, orcs, posts, passado, visitas, ligado] = await Promise.all([d.resumo(), lerTodos(env), d.orcamentos(), d.publicacoes(false, 200), d.historico('', '', 8), d.acessos(14), lerLigacao(env, d)]);
+  const [r, todos, orcs, posts, passado, visitas, ligado, ordens, regra] = await Promise.all([d.resumo(), lerTodos(env), d.orcamentos(), d.publicacoes(false, 200), d.historico('', '', 8), d.acessos(14), lerLigacao(env, d), d.servicos(), regras(env)]);
+  const vivos = ordens.filter(aberto), ajustes = orcs.filter((o) => o.estado === 'ajuste');
   const novos = todos.filter(([, f]) => etapaDe(f) === 'novo');
   const perto = (await eventos(env, quem, hoje(60), maisDias(hoje(), 7), todos)).filter((e) => !e.feito && (e.data >= hoje() || e.tipo !== 'publicacao')).slice(0, 9);
   const rever = posts.filter((p) => ['rascunho', 'falhou'].includes(p.estado) || (p.estado === 'aprovada' && (p.erro || (!ligado && p.data <= hoje())))).slice(0, 4);
@@ -27,8 +29,10 @@ const inicio = async (env: Ambiente, quem: Quem) => {
   const secao = (titulo: string, corpo: string, para = '') => `<section class="cartao"><h2>${titulo}${para ? `<a href="${para}">Ver tudo</a>` : ''}</h2>${corpo}</section>`;
   return pagina({ titulo: 'Início', quem, aqui: '', corpo: `${topo((hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite') + (quem.nome ? `, ${quem.nome.split(' ')[0]}` : ''), '', h(dia(hoje()).replace(/^./, (c) => c.toUpperCase())))}
 ${vence && quem.nivel > 2 ? `<p class="faixa">${icone('alerta')}<span>O acesso ao LinkedIn vence em ${h(dia(new Date(ligado.vence).toISOString().slice(0, 10)))}. <a href="/portal/ajustes">Renovar</a></span></p>` : ''}
-<div class="cifras">${cifra(novos.length, novos.length === 1 ? 'contato novo' : 'contatos novos', '/portal/clientes', 'clientes')}${quem.nivel < 2 ? '' : cifra(somar(enviados), `em ${enviados.length} ${enviados.length === 1 ? 'orçamento aberto' : 'orçamentos abertos'}`, '/portal/orcamentos', 'orcamentos')}${cifra(r.revisar, r.revisar === 1 ? 'publicação para revisar' : 'publicações para revisar', '/portal/publicacoes?ver=lista', 'publicacoes')}${quem.nivel < 2 ? '' : cifra(r.pessoas, 'visitantes em 7 dias', '/portal/acessos?dias=7', 'acessos') + cifra(r.ativos, 'assinantes', '/portal/assinantes', 'assinantes')}</div>
+<div class="cifras">${cifra(novos.length, novos.length === 1 ? 'contato novo' : 'contatos novos', '/portal/clientes', 'clientes')}${quem.nivel < 2 ? '' : cifra(somar(enviados), `em ${enviados.length} ${enviados.length === 1 ? 'orçamento aberto' : 'orçamentos abertos'}`, '/portal/orcamentos', 'orcamentos')}${cifra(vivos.length, r.atrasados ? `${vivos.length === 1 ? 'serviço aberto' : 'serviços abertos'}, ${r.atrasados} em atraso` : vivos.length === 1 ? 'serviço aberto' : 'serviços abertos', '/portal/servicos?ver=prazo', 'servicos')}${cifra(r.revisar, r.revisar === 1 ? 'publicação para revisar' : 'publicações para revisar', '/portal/publicacoes?ver=lista', 'publicacoes')}${quem.nivel < 2 ? '' : cifra(r.pessoas, 'visitantes em 7 dias', '/portal/acessos?dias=7', 'acessos') + cifra(r.ativos, 'assinantes', '/portal/assinantes', 'assinantes')}</div>
 <div class="painel-grade"><div>${secao('Próximos passos', perto.length ? `<ul class="lista">${perto.map(linhaEvento).join('')}</ul>` : vazio('Nada marcado para os próximos dias.', '<a class="botao claro" data-janela href="/portal/agenda?novo">Marcar compromisso</a>'), '/portal/agenda')}
+${vivos.length ? secao('Entregas', `<ul class="lista">${vivos.slice(0, 5).map((s) => linhaServico(s, regra)).join('')}</ul>`, '/portal/servicos?ver=prazo') : ''}
+${ajustes.length && quem.nivel > 1 ? secao('Clientes pediram ajuste', `<ul class="lista">${ajustes.slice(0, 5).map(linhaOrcamento).join('')}</ul>`, '/portal/orcamentos') : ''}
 ${rever.length ? secao('Publicações para revisar', `<ul class="lista">${rever.map(linhaPost).join('')}</ul>`, '/portal/publicacoes') : ''}
 ${novos.length ? secao('Contatos novos', `<ul class="lista">${novos.slice(0, 5).map(linhaCliente).join('')}</ul>`, '/portal/clientes') : ''}
 ${enviados.length && quem.nivel > 1 ? secao('Orçamentos esperando resposta', `<ul class="lista">${enviados.slice(0, 5).map(linhaOrcamento).join('')}</ul>`, '/portal/orcamentos') : ''}</div>
@@ -39,23 +43,24 @@ ${enviados.length && quem.nivel > 1 ? secao('Orçamentos esperando resposta', `<
 const buscar = async (busca: URLSearchParams, _f: URLSearchParams | null, env: Ambiente, quem: Quem) => {
   const plano = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), q = plano((busca.get('q') ?? '').trim().slice(0, 80));
   if (q.length < 2) return pagina({ titulo: 'Busca', quem, corpo: `<ul class="lista">${criar.filter(([, , , n]) => (n ?? 1) <= quem.nivel).map(([u, t, ic]) => `<li><a data-janela href="${u}"><span class="mini">${icone(ic)}</span><span class="txt"><b>Criar ${t.toLowerCase()}</b></span></a></li>`).join('')}</ul>` });
-  const d = dados(env), [cs, os, ps] = await Promise.all([lerTodos(env), d.orcamentos(), d.publicacoes(false, 500)]);
+  const d = dados(env), [cs, os, ps, ss, regra] = await Promise.all([lerTodos(env), d.orcamentos(), d.publicacoes(false, 500), d.servicos(), regras(env)]);
   const tem = (...t: (string | undefined)[]) => plano(t.join(' ')).includes(q);
   const grupos = [
-    ['Clientes', cs.filter(([, f]) => tem(f.nome, f.empresa, f.email, f.telefone, f.mensagem, f.proximo, f.notas)).slice(0, 6).map(linhaCliente)],
+    ['Clientes', cs.filter(([, f]) => tem(f.nome, f.empresa, f.email, f.telefone, f.documento, f.cidade, f.mensagem, f.proximo, f.notas)).slice(0, 6).map(linhaCliente)],
     ['Orçamentos', os.filter(() => quem.nivel > 1).filter((o) => { const f = JSON.parse(o.dados); return tem(o.numero, f.para, f.titulo); }).slice(0, 6).map(linhaOrcamento)],
+    ['Serviços', ss.filter((s) => tem(s.numero, s.titulo, s.nota)).slice(0, 6).map((s) => linhaServico(s, regra))],
     ['Publicações', ps.filter((p) => tem(p.titulo_pt, p.titulo_en, p.texto_pt)).slice(0, 6).map(linhaPost)],
   ] as const;
   return pagina({ titulo: 'Busca', quem, corpo: grupos.filter(([, l]) => l.length).map(([n, l]) => `<h2>${n}</h2><ul class="lista">${l.join('')}</ul>`).join('') || vazio('Nada encontrado.') });
 };
-const avisos = async (_b: URLSearchParams, _f: URLSearchParams | null, env: Ambiente) => {
+const avisos = async (_b: URLSearchParams, _f: URLSearchParams | null, env: Ambiente, quem: Quem) => {
   const [r, todos] = await Promise.all([dados(env).resumo(), lerTodos(env)]);
-  return Response.json({ clientes: todos.filter(([, f]) => etapaDe(f) === 'novo').length, publicacoes: r.revisar, agenda: r.hoje + todos.filter(([, f]) => f.dataProximo && f.dataProximo <= hoje() && !['fechado', 'encerrado'].includes(etapaDe(f))).length }, { headers: { 'Cache-Control': 'no-store' } });
+  return Response.json({ clientes: todos.filter(([, f]) => etapaDe(f) === 'novo').length, publicacoes: r.revisar, servicos: r.atrasados, ...(quem.nivel > 1 ? { orcamentos: r.responder } : {}), agenda: r.hoje + todos.filter(([, f]) => f.dataProximo && f.dataProximo <= hoje() && !['fechado', 'encerrado'].includes(etapaDe(f))).length }, { headers: { 'Cache-Control': 'no-store' } });
 };
 
 type TelaDe = (b: URLSearchParams, f: URLSearchParams | null, env: Ambiente, quem: Quem) => Promise<Response>;
 const telas: Record<string, TelaDe> = {
-  '/portal/clientes': clientes, '/portal/orcamentos': orcamentos, '/portal/agenda': agenda, '/portal/publicacoes': publicacoes, '/portal/programa': programa, '/portal/assinantes': assinantes, '/portal/acessos': acessos, '/portal/historico': historico, '/portal/ajustes': ajustes, '/portal/busca': buscar, '/portal/avisos': avisos, '/portal/perfil': perfil, '/portal/usuarios': usuarios,
+  '/portal/clientes': clientes, '/portal/orcamentos': orcamentos, '/portal/servicos': servicos, '/portal/agenda': agenda, '/portal/publicacoes': publicacoes, '/portal/programa': programa, '/portal/assinantes': assinantes, '/portal/acessos': acessos, '/portal/historico': historico, '/portal/ajustes': ajustes, '/portal/busca': buscar, '/portal/avisos': avisos, '/portal/perfil': perfil, '/portal/usuarios': usuarios,
   '/portal/linkedin/conectar': (_b, _f, env) => conectar(env), '/portal/linkedin/volta': (b, _f, env, quem) => voltar(b, env, quem),
 };
 

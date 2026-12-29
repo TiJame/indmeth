@@ -1,4 +1,4 @@
-# Estado do projeto (28/12/2026)
+# Estado do projeto (29/12/2026)
 
 - **Sprint 1, base nova: aprovada.**
 - **Sprint 2, a história: aprovada.** Oito cenas em `src/components/cenas/`: abertura com diagrama, um dia comum, seis processos, conta, quatro etapas, produtos, limites e contato. Textos em `src/i18n/`; desenho do diagrama em `src/lib/diagrama.ts`.
@@ -23,6 +23,8 @@
 - **Usuários e agente, no ar desde 29/12/2026:** convite por e-mail, três níveis de acesso, funções, perfil com CEP e foto, bloqueio, entrada por senha ou código; agente de conteúdo no modelo do Boofoll (escolhe e lê a notícia, pesquisa o tema livre), bancos de imagens; publicação no LinkedIn à mão, com arte guardada e texto copiado.
 - **Chaves (segredos na Cloudflare):** `ANTHROPIC_API_KEY` para os textos; opcionais `UNSPLASH_ACCESS_KEY` ou `PIXABAY_API_KEY` para fotos (sem elas, Openverse, que limita as buscas). O aplicativo do LinkedIn não foi aprovado; o código da ligação ficou e só aparece se as chaves dele existirem. A IA foi testada só com respostas simuladas.
 - **Padrão visual, no ar desde 29/12/2026:** `docs/DESIGN.md` e `src/styles/padrao.css`, conferidos por `scripts/padrao.mjs`. Portal refeito no celular (cabeçalho e rodapé fixos nas janelas, uma linha de ações, campos de data próprios); site com a mesma escala de letra, cantos e tempos. Publicação: modelo escolhido em cada texto, imagem por IA com direção de arte (FLUX.2 9B), três montagens de capa e fotos também nas páginas. Falta conferir no iPhone e com a IA real.
+- **Atendimento de ponta a ponta (29/12/2026), aguardando aprovação para publicar:** orçamento com cliente cadastrado na mesma tela, número por ano, envio por e-mail ou link, página do cliente com aceite, ajuste ou recusa, revisões, ordem de serviço automática, quadro de serviços com cores por prazo (Ajustes), matrícula de usuário. Corrigido: ao atualizar os contadores, o portal apagava o formulário do orçamento aberto. Barra do site fixa, em vidro.
+- **Banco no servidor próprio:** código, scripts e tela de mudança prontos; projeto `indmeth-db` criado no Neon (São Paulo). Falta o dono instalar no servidor e mudar em Ajustes (`docs/SERVIDOR.md`). Testado aqui com Postgres de verdade: ida dos dados, uso, cópia e servidor desligado. Na mudança, atualizar a página de privacidade (quem guarda o registro).
 - **Publicações no site:** `/publicacoes` e `/en/posts`, mais as três últimas na página inicial; assinatura por e-mail com confirmação. Testado localmente no ambiente da Cloudflare; e-mails reais (código, confirmação e newsletter) só dão para testar depois de publicar.
 
 ## Próximos passos

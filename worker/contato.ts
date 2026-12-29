@@ -1,3 +1,4 @@
+import { levar } from './clientes.ts';
 import { confirmacao, avisoEquipe, type Mensagem } from './emails.ts';
 
 export interface Ambiente {
@@ -18,7 +19,10 @@ export interface Ambiente {
   /** Espera entre e-mails, em ms. Só os testes mudam. */
   PAUSA?: number;
   LIMITE_SITE: RateLimit;
-  DADOS: { idFromName(nome: string): DurableObjectId; get(id: DurableObjectId, o?: { locationHint?: 'sam' }): { chamar(metodo: string, args: unknown[]): Promise<any> } };
+  /** Banco no servidor próprio: endereço e senha. Só valem depois da mudança feita em Ajustes. */
+  BANCO_URL?: string;
+  BANCO_SENHA?: string;
+  DADOS: { idFromName(nome: string): DurableObjectId; get(id: DurableObjectId, o?: { locationHint?: 'sam' }): { chamar(metodo: string, args: unknown[]): Promise<any>; situacao(): Promise<{ lugar: 'nuvem' | 'servidor'; ligado: boolean; nuvem: number; servidor: number | string | null }>; mudar(para: 'nuvem' | 'servidor'): Promise<void>; apagarCopia(): Promise<void> } };
 }
 export interface Contato { id: string; quando: string; nome: string; email: string; mensagem: string; idioma: 'pt' | 'en' }
 interface Pendente extends Contato { equipe?: true; visitante?: true }
@@ -93,21 +97,25 @@ export const receber = async (pedido: Request, env: Ambiente, depois: (p: Promis
     console.error('não guardou o contato', String(e));
     return responder(503, 'guardar');
   }
-  depois(enviar(env, contato));
+  // Passa para o banco. Se ele estiver fora, o contato espera aqui e a rotina leva depois.
+  depois(Promise.all([enviar(env, contato), levar(env, [[`contato:${contato.quando}:${contato.id}`, JSON.stringify(contato)]]).catch((e) => console.error('contato na espera', String(e)))]));
   return responder(200);
 };
 
+const postar = (env: Ambiente, chave: string, m: Mensagem) => fetch('https://api.resend.com/emails', {
+  method: 'POST',
+  headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json', 'User-Agent': 'indmeth-site/1.0', 'Idempotency-Key': chave },
+  body: JSON.stringify(m),
+});
 /** true quando não há mais o que tentar: enviado, ou recusado de forma definitiva. */
 export const mandar = async (env: Ambiente, chave: string, m: Mensagem) => {
-  const r = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json', 'User-Agent': 'indmeth-site/1.0', 'Idempotency-Key': chave },
-    body: JSON.stringify(m),
-  });
+  const r = await postar(env, chave, m);
   if (r.ok) return true;
   console.error('Resend recusou', chave, r.status, (await r.text()).slice(0, 300));
   return r.status === 400 || r.status === 422;
 };
+/** true só quando o e-mail saiu de verdade: para o que alguém está esperando na tela. */
+export const entregar = async (env: Ambiente, chave: string, m: Mensagem) => !!env.RESEND_API_KEY && postar(env, chave, m).then((r) => r.ok, () => false);
 
 export const enviar = async (env: Ambiente, c: Pendente) => {
   if (!env.RESEND_API_KEY) return;

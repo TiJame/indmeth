@@ -5,17 +5,18 @@ import type { Ambiente } from './contato.ts';
 import { valorDe } from './orcamentos.ts';
 import { calendario, campo, dia, ehId, erro, escolha, h, hoje, icone, ir, limpo, mesCerto, pagina, topo, vazio, type Quem, maisAcoes } from './tela.ts';
 
-export interface Evento { data: string; hora: string; titulo: string; tipo: 'compromisso' | 'cliente' | 'publicacao' | 'orcamento'; para: string; feito?: boolean }
-const tiposDe = { compromisso: 'Compromissos', cliente: 'Passos de clientes', publicacao: 'Publicações', orcamento: 'Validade de orçamentos' } as const;
+export interface Evento { data: string; hora: string; titulo: string; tipo: 'compromisso' | 'cliente' | 'publicacao' | 'orcamento' | 'servico'; para: string; feito?: boolean }
+const tiposDe = { compromisso: 'Compromissos', cliente: 'Passos de clientes', publicacao: 'Publicações', orcamento: 'Validade de orçamentos', servico: 'Entregas' } as const;
 export const eventos = async (env: Ambiente, quem: Quem, de: string, ate: string, clientes?: Awaited<ReturnType<typeof lerTodos>>): Promise<Evento[]> => {
   const d = dados(env);
-  const [cs, todos, posts, orcs] = await Promise.all([d.compromissos(de, ate), clientes ?? lerTodos(env), d.publicacoes(false, 500), d.orcamentos()]);
+  const [cs, todos, posts, orcs, ordens] = await Promise.all([d.compromissos(de, ate), clientes ?? lerTodos(env), d.publicacoes(false, 500), d.orcamentos(), d.servicos()]);
   const dentro = (x: string) => x >= de && x <= ate;
   return [
     ...cs.map((c): Evento => ({ data: c.data, hora: c.hora, titulo: c.titulo, tipo: 'compromisso', para: `/portal/agenda?id=${c.id}`, feito: !!c.feito })),
     ...todos.filter(([, f]) => f.dataProximo && dentro(f.dataProximo) && !['fechado', 'encerrado'].includes(etapaDe(f))).map(([k, f]): Evento => ({ data: f.dataProximo!, hora: '', titulo: `${f.nome}: ${f.proximo || 'próximo passo'}`, tipo: 'cliente', para: link('ficha', k) })),
     ...posts.filter((p) => dentro(p.data)).map((p): Evento => ({ data: p.data, hora: p.hora, titulo: p.titulo_pt, tipo: 'publicacao', para: `/portal/publicacoes?id=${p.id}`, feito: p.estado === 'publicada' })),
     ...orcs.filter((o) => quem.nivel > 1 && o.estado === 'enviado' && dentro(valorDe(o).validade)).map((o): Evento => ({ data: valorDe(o).validade, hora: '', titulo: `${o.numero} vence: ${valorDe(o).para}`, tipo: 'orcamento', para: `/portal/orcamentos?id=${o.id}` })),
+    ...ordens.filter((s) => s.etapa !== 'cancelado' && s.prazo && dentro(s.prazo)).map((s): Evento => ({ data: s.prazo, hora: '', titulo: `Entregar: ${s.titulo}`, tipo: 'servico', para: `/portal/servicos?id=${s.id}`, feito: s.etapa === 'entregue' })),
   ].sort((a, b) => a.data.localeCompare(b.data) || (a.hora || '00').localeCompare(b.hora || '00'));
 };
 export const linhaEvento = (e: Evento) => `<li><a data-janela href="${h(e.para)}"${e.feito ? ' class="feito"' : ''}><i class="ponto t-${e.tipo}"></i><span class="txt"><b>${h(e.titulo)}</b><small>${e.data === hoje() ? 'Hoje' : e.data === maisDias(hoje(), 1) ? 'Amanhã' : h(dia(e.data, 'pt', 'medium'))}${e.hora ? `, ${e.hora}` : ''}</small></span></a></li>`;

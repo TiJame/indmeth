@@ -24,6 +24,7 @@ export const topo = (titulo: string, lado = '', apoio = '') => `<header class="t
 
 const desenho = {
   inicio: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', clientes: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-2a7 7 0 0 1 14 0v2M16 3.5a4 4 0 0 1 0 7M18 14a7 7 0 0 1 4 5v2',
+  servicos: 'M9 4h6v3H9zM9 5H5v16h14V5h-4M8 13l2 2 5-5',
   orcamentos: 'M6 2h9l4 4v16H6zM10 11h6M10 15h6M10 7h2', agenda: 'M4 5h16v16H4zM4 10h16M8 2v5M16 2v5', publicacoes: 'M4 10v4h4l8 5V5L8 10zM19 9a5 5 0 0 1 0 6',
   programa: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l4 2', assinantes: 'M3 5h18v14H3zM3 6l9 7 9-7', acessos: 'M4 20V11M10 20V4M16 20v-7M22 20H2', historico: 'M4 4v5h5M4.5 9a8 8 0 1 1-.5 4M12 8v5l3 2',
   equipe: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5 21a7 7 0 0 1 14 0M19 5l1.5 1.5L23 4', cadeado: 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4',
@@ -37,14 +38,14 @@ export const icone = (n: Icone) => `<svg viewBox="0 0 24 24" aria-hidden="true">
 /** O último valor é o nível mínimo para ver a tela. */
 const menu: [string, [string, string, Icone, Nivel?][]][] = [
   ['', [['', 'Início', 'inicio']]],
-  ['Comercial', [['/clientes', 'Clientes', 'clientes'], ['/orcamentos', 'Orçamentos', 'orcamentos', 2], ['/agenda', 'Agenda', 'agenda']]],
+  ['Comercial', [['/clientes', 'Clientes', 'clientes'], ['/orcamentos', 'Orçamentos', 'orcamentos', 2], ['/servicos', 'Serviços', 'servicos'], ['/agenda', 'Agenda', 'agenda']]],
   ['Conteúdo', [['/publicacoes', 'Publicações', 'publicacoes'], ['/programa', 'Agente de conteúdo', 'programa', 2], ['/assinantes', 'Assinantes', 'assinantes', 2]]],
   ['Gestão', [['/acessos', 'Acessos do site', 'acessos', 2], ['/usuarios', 'Usuários', 'equipe', 3], ['/historico', 'Histórico', 'historico', 3], ['/ajustes', 'Ajustes', 'ajustes', 3]]],
 ];
-const noDedo = ['', '/clientes', '/orcamentos', '/publicacoes'];
+const noDedo = ['', '/clientes', '/orcamentos', '/servicos'];
 /** Do menu saem também as permissões: não há tela visível sem acesso, nem acesso sem tela. */
 export const minimo = new Map(menu.flatMap(([, l]) => l).map(([c, , , n]) => [`/portal${c}`, n ?? 1]));
-export const criar: [string, string, Icone, Nivel?][] = [['/portal/clientes?novo', 'Cliente', 'clientes'], ['/portal/orcamentos?novo=', 'Orçamento', 'orcamentos', 2], ['/portal/publicacoes?nova', 'Publicação', 'publicacoes'], ['/portal/agenda?novo', 'Compromisso', 'agenda']];
+export const criar: [string, string, Icone, Nivel?][] = [['/portal/clientes?novo', 'Cliente', 'clientes'], ['/portal/orcamentos?novo=', 'Orçamento', 'orcamentos', 2], ['/portal/servicos?novo', 'Serviço', 'servicos'], ['/portal/publicacoes?nova', 'Publicação', 'publicacoes'], ['/portal/agenda?novo', 'Compromisso', 'agenda']];
 
 /** Número grande com rótulo; com endereço, abre o detalhe. */
 export const cifra = (n: string | number, rotulo: string, para = '', ic?: Icone, extra = '') => { const t = para ? 'a' : 'div'; return `<${t} class="cifra"${para ? ` href="${h(para)}"` : ''}>${ic ? `<i>${icone(ic)}</i>` : ''}<b>${h(n)}</b><span>${h(rotulo)}</span>${extra}</${t}>`; };
@@ -87,7 +88,7 @@ export const pagina = ({ titulo, corpo, quem, aqui, extra = '', status = 200, ch
   const elo = ([c, nome, ic]: [string, string, Icone, Nivel?]) => `<a href="/portal${c}" title="${h(nome)}"${c === aqui ? ' aria-current="page"' : ''}>${icone(ic)}<span>${h(nome)}</span><b class="conta" data-conta="${c.slice(1)}" hidden></b></a>`;
   const moldura = quem ? `<aside class="lado" id="lado"><div class="marca"><a href="/portal" aria-label="Início"><img class="inteira" src="/marca/logo-claro.svg" alt="IndMeth"><img class="so-marca" src="/marca/simbolo-claro.png" alt=""></a></div><nav>${menu.map(([g, l]) => { const v = pode(l); return v.length ? `${g ? `<h2>${g}</h2>` : ''}${v.map(elo).join('')}` : ''; }).join('')}</nav><div class="pe"><a data-janela href="/portal/perfil" title="Meu perfil">${icone('clientes')}<span>Meu perfil</span></a><a href="https://indmeth.com.br" target="_blank" rel="noopener" title="Abrir o site">${icone('site')}<span>Abrir o site</span></a><form method="post" action="/portal/sair" data-solto><button title="Sair">${icone('sair')}<span>Sair</span></button></form></div></aside>
 <header class="barra"><button type="button" class="redondo" id="recolher" aria-label="Recolher o menu">${icone('recolher')}</button><a class="barra-marca" href="/portal"><img src="/marca/logo.svg" alt="IndMeth"></a><button type="button" class="procura" id="procura">${icone('buscar')}<span>Buscar no portal</span><kbd>Ctrl K</kbd></button><details class="novo"><summary class="botao">${icone('mais')}<span>Criar</span></summary><div class="flutua">${pode(criar).map(([u, t, ic]) => `<a data-janela href="${u}">${icone(ic)}${t}</a>`).join('')}</div></details><a class="eu" data-janela href="/portal/perfil" title="${h(quem.nome || quem.email)}" aria-label="Meu perfil">${avatar(quem)}</a></header>
-<nav class="dedo" aria-label="Principal">${pode(menu.flatMap(([, l]) => l)).filter(([c]) => (quem.nivel === 1 ? ['', '/clientes', '/agenda', '/publicacoes'] : noDedo).includes(c)).map(elo).join('')}<button type="button" id="abrir-menu">${icone('menu')}<span>Menu</span></button></nav>` : '';
+<nav class="dedo" aria-label="Principal">${pode(menu.flatMap(([, l]) => l)).filter(([c]) => (quem.nivel === 1 ? ['', '/clientes', '/servicos', '/agenda'] : noDedo).includes(c)).map(elo).join('')}<button type="button" id="abrir-menu">${icone('menu')}<span>Menu</span></button></nav>` : '';
   return new Response(
     `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="color-scheme" content="only light"><meta name="theme-color" content="#0a1633"><title>${h(titulo)} | Portal IndMeth</title><link rel="icon" href="/marca/portal-192.png"><link rel="apple-touch-icon" href="/marca/portal-180.png"><meta name="apple-mobile-web-app-title" content="Portal IndMeth"><link rel="manifest" href="/portal/manifest.webmanifest"><link rel="stylesheet" href="/equipe/portal.css">${extra ? `<style nonce="${n}">${extra}</style>` : ''}<script src="/equipe/portal.js" defer></script></head><body${quem ? ' class="com"' : ' class="entrada"'}>${moldura}<main${cheia ? ' data-cheia' : ''}>${corpo}</main></body></html>`,
     { status, headers: cabecas(n) },

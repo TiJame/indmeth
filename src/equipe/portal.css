@@ -68,6 +68,15 @@ summary{cursor:pointer;font-weight:800;padding:8px 0}details[open]>summary{margi
 .abas{position:relative;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin-bottom:12px;border-bottom:1px solid var(--linha)}.abas button{background:none;color:var(--fraca);border-radius:0;padding:0 12px;min-height:var(--a-controle);flex:none;border-bottom:3px solid transparent}.abas button[aria-selected=true]{color:var(--noite);border-color:var(--azul)}.abas button:hover{color:var(--noite);background:none}
 .tempo{list-style:none;margin:0;padding:0 0 0 20px;border-left:2px solid var(--linha)}.tempo li{position:relative;padding:0 0 16px}.tempo li:last-child{padding:0}.tempo li::before{content:"";position:absolute;left:-26px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--azul);box-shadow:0 0 0 4px #fff}.tempo time{font-size:var(--t-apoio);color:var(--fraca)}.tempo p{margin:0;font-weight:700;overflow-wrap:anywhere}
 
+/* Prazos dos serviços */
+.p-verde{--c:#12915a}.p-azul{--c:#1f5ae4}.p-ciano{--c:#12a5c4}.p-roxo{--c:#7a4fd0}.p-amarelo{--c:#e0a100}.p-laranja{--c:#e06a00}.p-vermelho{--c:#c81e2c}.p-cinza{--c:#93a3bf}
+.tinta-prazo{background:color-mix(in srgb,var(--c) 12%,#fff);box-shadow:inset 5px 0 0 var(--c),0 1px 3px rgba(10,22,51,.09);padding-left:20px}.tinta-prazo:hover{box-shadow:inset 5px 0 0 var(--c),0 10px 26px rgba(10,22,51,.14)}.selo.prazo{background:color-mix(in srgb,var(--c) 24%,#fff)}.cores button{gap:8px}
+.o-fila{--c:#93a3bf}.o-andamento{--c:var(--azul)}.o-cliente{--c:#e0a100}.o-revisao{--c:#7a4fd0}.o-entregue{--c:#12915a}.t-servico{--c:#7a4fd0}
+.tarefa{display:flex;align-items:center;gap:8px;margin-bottom:8px}.tarefa input{margin:0}.tarefa input[type=checkbox]{margin:0 4px;flex:none}.tarefa:has(:checked) [name=t]{color:var(--fraca);text-decoration:line-through}
+.dados{display:grid;gap:8px;margin:0}.dados div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px}.dados dt{color:var(--fraca)}.dados dd{margin:0;font-weight:700;overflow-wrap:anywhere;text-align:right}
+.resumo-itens{list-style:none;margin:0 0 16px;padding:0}.resumo-itens li{display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-bottom:1px solid #edf2f9}.resumo-itens span{overflow-wrap:anywhere}.resumo-itens small{display:block}.resumo-itens b{white-space:nowrap}.resumo-itens .total{border:0;font-size:var(--t-cartao);font-weight:800}
+.pilha-larga{display:grid;gap:16px}.contido{display:contents}.duas{margin-bottom:16px}
+
 /* Itens do orçamento */
 .item{display:grid;grid-template-columns:minmax(0,1fr) 84px 96px 130px 130px;gap:8px;align-items:center;margin-bottom:8px}.item input{margin:0}.item.cab{font-size:var(--t-apoio);font-weight:700}.item output{text-align:right;font-weight:700}.soma{align-items:end;margin-top:20px}.soma p{margin:0 0 16px;text-align:right}.soma b{display:block;font-size:var(--t-numero);line-height:1.1}
 

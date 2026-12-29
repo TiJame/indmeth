@@ -21,7 +21,7 @@ const buscar = async (u: string) => ler(await fetch(u).catch(() => { throw new E
 const caminho = (u: string) => new URL(u, location.href);
 
 const encher = (j: Janela, m: Element, url: string) => {
-  const aba = $('[role=tab][aria-selected=true]', j.corpo)?.dataset.aba, y = j.corpo.scrollTop, mesma = caminho(url).pathname === caminho(j.url).pathname;
+  const aba = $('[role=tab][aria-selected=true]', j.corpo)?.dataset.aba, y = j.corpo.scrollTop, tipo = (u: string) => caminho(u).pathname + [...caminho(u).searchParams.keys()].join(), mesma = tipo(url) === tipo(j.url);
   j.corpo.innerHTML = m.innerHTML; j.url = url; j.sujo = false;
   j.d.classList.toggle('larga', !!$('.mesa, .cal, .tabela', j.corpo));
   // Título, situação e fechar ficam fora do que rola: nada passa por baixo deles.
@@ -31,7 +31,8 @@ const encher = (j: Janela, m: Element, url: string) => {
   cab.prepend(...[h1, $('.topo-acoes > .selo', j.corpo)].filter((x) => x !== null));
   if (t && !t.textContent!.trim()) t.remove();
   montar(j.corpo);
-  if (mesma && aba) { $(`[data-aba="${aba}"]`, j.corpo)?.click(); j.corpo.scrollTop = y; }
+  if (mesma && aba) $(`[data-aba="${aba}"]`, j.corpo)?.click();
+  j.corpo.scrollTop = mesma ? y : 0;
 };
 const abrir = async (url: string) => {
   const d = document.createElement('dialog');
@@ -125,7 +126,7 @@ document.addEventListener('click', (e) => {
   const linha = alvo.closest('tr');
   const a = alvo.closest<HTMLAnchorElement>('a[data-janela]') ?? (linha && !alvo.closest('a,button,input') ? $<HTMLAnchorElement>('a[data-janela]', linha) : null);
   if (alvo.closest('[data-imprime]')) print();
-  const dentro = alvo.closest('.janela') && alvo.closest<HTMLAnchorElement>('.troca a, .cal nav a');
+  const dentro = alvo.closest('.janela') && alvo.closest<HTMLAnchorElement>('.troca a, .cal nav a, a[data-aqui]');
   if (dentro && !e.ctrlKey && !e.metaKey) { e.preventDefault(); const j = pilha.at(-1)!; buscar((dentro as HTMLAnchorElement).href).then((m) => encher(j, m, (dentro as HTMLAnchorElement).href)).catch((x) => aviso(x.message, true)); return; }
   if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
   e.preventDefault();
@@ -134,7 +135,7 @@ document.addEventListener('click', (e) => {
   if (procura?.open) procura.close();
   abrir(u);
 });
-const feito: Record<string, string> = { apagar: 'Apagado', criar: 'Cliente adicionado', aprovar: 'Aprovada', copiar: 'Duplicado', rascunho: 'Voltou a rascunho', enviar: 'Envio começou', gerar: '', refazer: '', publicar: '', convidar: 'Convite criado', reenviar: 'Convite renovado', bloquear: 'Acesso bloqueado', liberar: 'Acesso liberado', senha: 'Senha salva', sair: 'Outros aparelhos desconectados', publicada: 'Marcada como publicada' };
+const feito: Record<string, string> = { apagar: 'Apagado', criar: 'Cliente adicionado', aprovar: 'Aprovada', copiar: 'Duplicado', rascunho: 'Voltou a rascunho', enviar: 'Envio começou', gerar: '', refazer: '', publicar: '', convidar: 'Convite criado', reenviar: 'Convite renovado', bloquear: 'Acesso bloqueado', liberar: 'Acesso liberado', senha: 'Senha salva', sair: 'Outros aparelhos desconectados', publicada: 'Marcada como publicada', mandar: 'Orçamento enviado', link: 'Link liberado', aceito: 'Aceito. Ordem de serviço aberta', recusado: 'Marcado como recusado', servico: 'Ordem de serviço aberta', avisar: 'Aviso enviado', mudar: 'Banco trocado' };
 document.addEventListener('submit', async (e) => {
   const f = e.target as HTMLFormElement;
   if (f.method !== 'post' || 'solto' in f.dataset || !document.body.classList.contains('com')) return;
@@ -178,6 +179,10 @@ function montar(r: ParentNode) {
   filtros(r); quadros(r); graficos(r);
   $$('[data-liga]', r).forEach((b) => b.addEventListener('click', () => { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on)); $$(`.cal-item[data-tipo="${b.dataset.liga}"]`, r).forEach((x) => (x.hidden = !on)); }));
   $$<HTMLFormElement>('form[data-conta]', r).forEach(conta);
+  $$('[data-linhas]', r).forEach((caixa) => {
+    caixa.addEventListener('change', (e) => { const x = e.target as HTMLInputElement; if (x.type === 'checkbox') (x.nextElementSibling as HTMLInputElement).value = x.checked ? '1' : '0'; });
+    $('[data-mais-linha]', caixa.parentElement!)!.addEventListener('click', () => { if (caixa.children.length >= 60) return; const l = caixa.lastElementChild!.cloneNode(true) as HTMLElement, [m, o, t] = $$<HTMLInputElement>('input', l); m.checked = false; o.value = '0'; t.value = ''; caixa.append(l); t.focus(); });
+  });
   $$('[data-espera]', r).forEach(vigiar);
   montarEstudio(r); ligarPessoa(r);
   $$('[data-copia-texto]', r).forEach((b) => b.addEventListener('click', async () => { try { await navigator.clipboard.writeText(b.dataset.copiaTexto!); aviso('Link copiado'); } catch { aviso('Não consegui copiar.', true); } }));
@@ -234,8 +239,8 @@ const conta = (f: HTMLFormElement) => {
   };
   f.addEventListener('input', fazer); fazer();
   $('[data-mais]', f)!.addEventListener('click', () => { if (caixa.children.length >= 40) return; const l = caixa.firstElementChild!.cloneNode(true) as HTMLElement; $$<HTMLInputElement>('input', l).forEach((i) => (i.value = '')); $('output', l)!.textContent = ''; caixa.append(l); $('input', l)!.focus(); });
-  const cl = f.elements.namedItem('cliente') as HTMLSelectElement;
-  cl.addEventListener('change', () => { if (cl.value) c('para').value = cl.selectedOptions[0].text; });
+  const cl = f.elements.namedItem('cliente') as HTMLSelectElement, fichas = JSON.parse(cl.dataset.fichas!) as Record<string, Record<string, string>>;
+  cl.addEventListener('change', () => { for (const k of ['nome', 'empresa', 'email', 'telefone', 'documento', 'cidade']) c(`c_${k}`).value = fichas[cl.value]?.[k] ?? ''; });
 };
 const vigiar = (e: HTMLElement) => {
   const u = e.dataset.espera!;
@@ -274,7 +279,7 @@ let procura: HTMLDialogElement | null = null;
 const procurar = () => {
   if (!procura) {
     procura = document.createElement('dialog'); procura.className = 'procurar';
-    procura.innerHTML = '<div class="vidro"><input type="search" placeholder="Cliente, orçamento ou publicação" aria-label="Buscar no portal" autocomplete="off"><div class="achados"></div></div>';
+    procura.innerHTML = '<div class="vidro"><input type="search" placeholder="Cliente, orçamento, serviço ou publicação" aria-label="Buscar no portal" autocomplete="off"><div class="achados"></div></div>';
     document.body.append(procura);
     const c = $<HTMLInputElement>('input', procura)!, saida = $('.achados', procura)!;
     let t = 0, vez = 0;
@@ -295,7 +300,7 @@ const contar = async () => {
   contado = Date.now();
   try {
     const n = (await (await fetch('/portal/avisos')).json()) as Record<string, number>;
-    $$('[data-conta]').forEach((b) => { const v = n[b.dataset.conta!] ?? 0; b.hidden = !v; b.textContent = v > 99 ? '99+' : String(v); });
+    $$('.conta').forEach((b) => { const v = n[b.dataset.conta!] ?? 0; b.hidden = !v; b.textContent = v > 99 ? '99+' : String(v); });
     const t = Object.values(n).reduce((a, b) => a + b, 0);
     if ('setAppBadge' in navigator) (t ? (navigator as any).setAppBadge(t) : (navigator as any).clearAppBadge()).catch(() => {});
   } catch {}

@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
-import { DatabaseSync } from 'node:sqlite';
 import { beforeEach, test } from 'node:test';
 import { visita } from './acessos.ts';
-import { Banco, hoje } from './banco.ts';
+import { copiaveis, hoje, maisDias, type Banco } from './banco.ts';
+import { abrir, fechar } from './fio.ts';
+import { novoBanco, segundoBanco } from './teste-banco.ts';
+import { orcamentoDoCliente } from './aceite.ts';
+import { recolher } from './clientes.ts';
 import { assinar, decidir, enviarNovidades } from './newsletter.ts';
 import { numero } from './orcamentos.ts';
 import { escapar, lerLigacao } from './linkedin.ts';
@@ -12,23 +15,17 @@ import { trabalhar } from './trabalho.ts';
 import { comPublicacoes, imagem, linkLinkedin } from './publicacoes.ts';
 
 const P = 'https://portal.indmeth.com.br', S = 'https://indmeth.com.br';
-let env: any, kv: Map<string, { v: string; o: any }>, banco: Banco, enviados: any[], aceita: () => boolean, db: DatabaseSync;
+let env: any, kv: Map<string, { v: string; o: any }>, banco: Banco, enviados: any[], aceita: () => boolean, cru: (c: string) => Promise<any[]>;
 const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) Mobile Safari';
 
-beforeEach(() => {
+beforeEach(async () => {
   kv = new Map(); enviados = []; aceita = () => true;
-  db = new DatabaseSync(':memory:');
-  banco = new Banco({ exec: (c, ...v) => {
-    const linhas = db.prepare(c).all(...v.map((x) => (x instanceof ArrayBuffer ? new Uint8Array(x) : x))) as Record<string, any>[];
-    // O armazenamento de verdade devolve ArrayBuffer.
-    for (const l of linhas) for (const k in l) if (l[k] instanceof Uint8Array) l[k] = l[k].slice().buffer;
-    return { toArray: () => linhas };
-  } });
+  ({ banco, cru } = await novoBanco());
   const ler = (k: string) => (kv.has(k) ? JSON.parse(kv.get(k)!.v) : null);
   const livre = { limit: async () => ({ success: true }) };
   env = {
     SITE: S, RESEND_API_KEY: 'r', PAUSA: 0, LIMITE: livre, LIMITE_SITE: livre,
-    DADOS: { idFromName: () => 1, get: () => ({ chamar: async (m: string, a: unknown[]) => structuredClone(await (banco as any)[m](...a)) }) },
+    DADOS: { idFromName: () => 1, get: () => ({ chamar: async (m: string, a: unknown[]) => structuredClone(await (banco as any)[m](...a)), situacao: async () => ({ lugar: 'nuvem', ligado: false, nuvem: 1, servidor: null }) }) },
     CONTATOS: {
       put: async (k: string, v: string, o: any) => void kv.set(k, { v, o }), delete: async (k: string) => void kv.delete(k),
       get: async (k: string | string[]) => (Array.isArray(k) ? new Map(k.map((x) => [x, ler(x)])) : ler(k)),
@@ -79,7 +76,7 @@ test('código: cinco tentativas, dez minutos e doze pedidos por hora', async () 
   for (let i = 0; i < 5; i++) assert.equal((await pedir('/portal/codigo', { pedido: n, email, codigo: errado })).status, 403);
   assert.equal((await pedir('/portal/codigo', { pedido: n, email, codigo: certo })).status, 403);
   const t2 = await (await pedir('/portal/entrar', { email })).text(), n2 = t2.match(/name="pedido" value="([^"]+)"/)![1];
-  db.exec('UPDATE codigos SET criado = criado - 601000');
+  await cru('UPDATE codigos SET criado = criado - 601000');
   assert.equal((await pedir('/portal/codigo', { pedido: n2, email, codigo: enviados[1].subject.slice(0, 6) })).status, 403);
   for (let i = 0; i < 10; i++) await pedir('/portal/entrar', { email });
   assert.equal((await pedir('/portal/entrar', { email })).status, 429);
@@ -98,11 +95,12 @@ test('cliente: do formulário do site à proposta, com o prazo de 24 meses', asy
   const { c } = await entrar();
   const quando = new Date(Date.now() - 86_400_000 * 100).toISOString(), id = crypto.randomUUID(), chave = `contato:${quando}:${id}`;
   kv.set(chave, { v: JSON.stringify({ id, quando, nome: 'Rui', email: 'rui@x.co', mensagem: '<script>alert(1)</script>', idioma: 'pt' }), o: {} });
+  await recolher(env, true); await recolher(env, true);
+  assert.deepEqual([kv.has(chave), (await banco.clientes()).length], [false, 1]);
   assert.match(await (await pedir('/portal/clientes', undefined, c)).text(), /Rui/);
   const r = await pedir('/portal/clientes', { chave, acao: 'proposta', nome: 'Rui', empresa: 'Fábrica <b>', email: 'rui@x.co', idioma: 'pt', etapa: 'proposta', c_pessoas: '2', c_horas: '5', c_custo: '40', p_processo: 'Apontamento', p_medir: 'Tempo\nRetrabalho', p_valor: 'R$ 1', p_validade: '2027-01-31' }, c);
   const prop = await (await pedir(onde(r), undefined, c)).text();
   for (const x of ['Apontamento', '<li>Retrabalho</li>', 'Fábrica &#60;b&#62;', '31 de janeiro de 2027', 'Falta preencher: O que ouvimos']) assert.ok(prop.includes(x), x);
-  assert.equal(kv.get(chave)!.o.expiration, Math.floor(Date.parse(quando) / 1000) + 730 * 86400);
   const ficha = await (await pedir(`/portal/clientes?ficha=${encodeURIComponent(chave)}`, undefined, c)).text();
   assert.ok(!ficha.includes('<script>alert') && /480 horas por ano, ou R\$ 19\.200/.test(ficha));
   const en = await criar(c, { idioma: 'en' });
@@ -110,25 +108,126 @@ test('cliente: do formulário do site à proposta, com o prazo de 24 meses', asy
   kv.set(`fila:${id}`, { v: '{}', o: {} });
   for (const ruim of [`fila:${id}`, 'x', '']) assert.equal((await pedir('/portal/clientes', { chave: ruim, acao: 'apagar' }, c)).status, 400);
   await pedir('/portal/clientes', { chave, acao: 'apagar' }, c);
-  assert.ok(!kv.has(chave) && !kv.has(`fila:${id}`));
+  assert.ok(!(await banco.cliente(chave)) && !kv.has(`fila:${id}`));
 });
-test('orçamento: conta, numeração, folha, duplicar e apagar', async () => {
+const base = (d: Record<string, string> = {}): [string, string][] => { const m: Record<string, string> = { cliente: '', c_nome: 'Rui <b>', c_empresa: 'Metal', c_email: 'rui@x.co', c_telefone: '19 99999-0000', titulo: 'Cronoanálise', idioma: 'pt', moeda: 'BRL', data: '2026-12-28', validade: maisDias(hoje(), 10), entregas: 'Folha\nResumo', dias: '20', desconto: '100', acao: 'salvar', ...d }; return [...Object.entries(m), ['o', 'Medição'], ['q', '40'], ['u', 'h'], ['v', '1.000,50'], ['o', ''], ['q', '9'], ['u', ''], ['v', '9'], ['o', 'Viagem'], ['q', '1'], ['u', ''], ['v', '200']]; };
+const orcar = async (c: string, d = {}) => new URL(onde(await pedir('/portal/orcamentos', base(d), c)), P).searchParams.get('id')!;
+const cliente = async (token: string, d?: Record<string, string>, origem = S) => {
+  const fila: Promise<unknown>[] = [], r = await orcamentoDoCliente(new Request(`${S}/orcamento?t=${token}`, { method: d ? 'POST' : 'GET', headers: { Origin: origem }, body: d && new URLSearchParams(d) }), env, (p) => fila.push(p));
+  await Promise.all(fila); return r;
+};
+test('orçamento: conta, número do ano, cliente vinculado, folha, duplicar e apagar', async () => {
   for (const [t, n] of [['1.234,56', 1234.56], ['1234.56', 1234.56], ['1.234', 1234], ['12,5', 12.5], ['', 0], ['x', 0]] as const) assert.equal(numero(t), n, t);
-  const { c } = await entrar(), cliente = await criar(c, { nome: 'Rui' });
-  const base: [string, string][] = [['cliente', cliente], ['para', 'Rui <b>'], ['titulo', 'Cronoanálise'], ['idioma', 'pt'], ['moeda', 'BRL'], ['estado', 'rascunho'], ['data', '2026-12-28'], ['validade', '2027-01-31'], ['entregas', 'Folha\nResumo'], ['desconto', '100'], ['o', 'Medição'], ['q', '40'], ['u', 'h'], ['v', '1.000,50'], ['o', ''], ['q', '9'], ['u', ''], ['v', '9'], ['o', 'Viagem'], ['q', '1'], ['u', ''], ['v', '200']];
-  const r = await pedir('/portal/orcamentos', [...base, ['acao', 'folha']], c);
-  const folha = await (await pedir(onde(r), undefined, c)).text();
-  for (const x of [`ORC-${hoje().slice(0, 4)}-001`, 'Rui &#60;b&#62;', '<li>Resumo</li>', 'R$\u00a040.120,00', '40 h', '31 de janeiro de 2027']) assert.ok(folha.includes(x), x);
-  const id = new URL(onde(r), P).searchParams.get('folha')!;
-  await pedir('/portal/orcamentos', { id, acao: 'enviado' }, c);
-  assert.equal(banco.orcamento(id)!.estado, 'enviado');
-  assert.match(await (await pedir(`/portal/clientes?ficha=${encodeURIComponent(cliente)}`, undefined, c)).text(), /ORC-\d{4}-001/);
-  await pedir('/portal/orcamentos', [...base, ['id', id], ['acao', 'copiar']], c);
-  assert.deepEqual(banco.orcamentos().map((o) => [o.numero.slice(-3), o.estado]), [['002', 'rascunho'], ['001', 'enviado']]);
+  const { c } = await entrar(), id = await orcar(c), [ano, mes] = hoje().split('-');
+  const o = (await banco.orcamento(id))!, ficha = JSON.parse((await banco.cliente(o.cliente))!.ficha);
+  assert.equal(o.numero, `${ano}${mes}-0001-0001`);
+  assert.deepEqual([ficha.nome, ficha.empresa, ficha.email], ['Rui <b>', 'Metal', 'rui@x.co']);
+  const folha = await (await pedir(`/portal/orcamentos?folha=${id}`, undefined, c)).text();
+  for (const x of [o.numero, 'Rui &#60;b&#62;, Metal', '<li>Resumo</li>', 'R$\u00a040.120,00', '40 h']) assert.ok(folha.includes(x), x);
+  await orcar(c, { id, cliente: o.cliente, c_nome: 'Rui <b>', c_telefone: '1' });
+  assert.equal(JSON.parse((await banco.cliente(o.cliente))!.ficha).telefone, '1');
+  assert.equal((await banco.clientes()).length, 1);
+  assert.ok((await (await pedir(`/portal/clientes?ficha=${encodeURIComponent(o.cliente)}`, undefined, c)).text()).includes(o.numero));
+  await pedir('/portal/orcamentos', { id, acao: 'copiar' }, c);
+  assert.deepEqual((await banco.orcamentos()).map((x) => [x.numero.slice(-4), x.estado]), [['0002', 'rascunho'], ['0001', 'rascunho']]);
   await pedir('/portal/orcamentos', { id, acao: 'apagar' }, c);
-  assert.equal(banco.orcamentos().length, 1);
+  await orcar(c, { cliente: o.cliente });
+  assert.deepEqual((await banco.orcamentos()).map((x) => x.numero.slice(-4)), ['0003', '0002'], 'número apagado não volta');
   assert.equal((await pedir('/portal/orcamentos', { titulo: 'x', acao: 'salvar' }, c)).status, 400);
   assert.equal((await pedir(`/portal/orcamentos?id=${id}`, undefined, c)).status, 404);
+});
+test('orçamento: envia, o cliente lê e aceita uma vez, e a ordem de serviço nasce com prazo e tarefas', async () => {
+  const { c } = await entrar(), id = await orcar(c), token = (await banco.orcamento(id))!.token;
+  assert.match(await (await cliente(token)).text(), /Orçamento em revisão/);
+  assert.equal((await cliente('x')).status, 404);
+  aceita = () => false;
+  assert.equal((await pedir('/portal/orcamentos', { id, acao: 'mandar', para: 'rui@x.co', recado: 'Oi' }, c)).status, 503);
+  assert.equal((await banco.orcamento(id))!.estado, 'rascunho', 'sem e-mail entregue, não vira enviado');
+  aceita = () => true;
+  assert.equal((await pedir('/portal/orcamentos', { id, acao: 'mandar', para: 'rui', recado: 'Oi' }, c)).status, 400);
+  await pedir('/portal/orcamentos', { id, acao: 'mandar', para: 'rui@x.co', recado: 'Oi <i>' }, c);
+  const m = enviados.at(-1); assert.deepEqual([m.to[0], m.text.includes(`${S}/orcamento?t=${token}`), m.html.includes('<i>')], ['rui@x.co', true, false]);
+  await cliente(token, { acao: 'visto' });
+  const li = { acao: 'aceitar', nome: 'Rui <s>', cargo: 'Dono', li: '1', revisao: '1' };
+  assert.equal((await cliente(token, li, 'https://mau.teste')).status, 403);
+  assert.equal((await cliente(token, { ...li, nome: '' })).status, 400);
+  assert.equal((await cliente(token, { ...li, revisao: '2' })).status, 409);
+  const n = enviados.length;
+  assert.equal((await cliente(token, li)).status, 303);
+  assert.equal((await cliente(token, li)).status, 409);
+  assert.deepEqual([enviados.length - n, enviados[n].subject.includes('aceito'), enviados[n + 1].to[0]], [2, true, 'rui@x.co']);
+  const o = (await banco.orcamento(id))!, s = (await banco.servicos())[0], pagina = await (await cliente(token)).text();
+  assert.ok(pagina.includes('Aceito por Rui &#60;s&#62;') && !pagina.includes('name="li"'));
+  assert.deepEqual([o.estado, s.numero, s.orcamento, s.prazo, JSON.parse(s.tarefas).map((x: any) => x.t), (await banco.servicos()).length], ['aceito', o.numero, id, maisDias(hoje(), 20), ['Folha', 'Resumo'], 1]);
+  assert.equal(JSON.parse((await banco.cliente(o.cliente))!.ficha).etapa, 'fechado');
+  assert.equal((await pedir('/portal/orcamentos', base({ id, cliente: o.cliente }), c)).status, 409);
+});
+test('orçamento: pedido de ajuste vira revisão, e o link antigo não aceita a versão nova sem envio', async () => {
+  const { c } = await entrar(), id = await orcar(c), o = (await banco.orcamento(id))!, mandar = () => pedir('/portal/orcamentos', { id, acao: 'mandar', para: 'rui@x.co', recado: 'Oi' }, c);
+  await mandar();
+  assert.equal((await cliente(o.token, { acao: 'ajuste', nome: 'Rui', texto: '', revisao: '1' })).status, 400);
+  await cliente(o.token, { acao: 'ajuste', nome: 'Rui', texto: 'Menos horas', revisao: '1' });
+  assert.match(await (await pedir(`/portal/orcamentos?id=${id}`, undefined, c)).text(), /Menos horas/);
+  assert.equal((await (await pedir('/portal/avisos', undefined, c)).json() as any).orcamentos, 1);
+  await orcar(c, { id, cliente: o.cliente, desconto: '200' });
+  assert.equal((await cliente(o.token, { acao: 'aceitar', nome: 'Rui', li: '1', revisao: '2' })).status, 409);
+  await pedir('/portal/orcamentos', { id, acao: 'link' }, c);
+  assert.match(await (await cliente(o.token)).text(), /rev\. 2/);
+  await cliente(o.token, { acao: 'recusar', revisao: '2' });
+  assert.equal((await banco.orcamento(id))!.estado, 'recusado');
+  const outro = await orcar(c, { cliente: o.cliente, validade: maisDias(hoje(), -1) });
+  assert.equal((await pedir('/portal/orcamentos', { id: outro, acao: 'mandar', para: 'rui@x.co' }, c)).status, 400);
+});
+test('serviços: quadro por cor de prazo, regras em Ajustes, mover, tarefas e aviso de entrega', async () => {
+  const { c } = await entrar(), k = await criar(c, { email: 'ana@x.co' }), novo = async (d: Record<string, string>) => new URL(onde(await pedir('/portal/servicos', { acao: 'salvar', titulo: 'Mapa', cliente: k, etapa: 'fila', ...d }, c)), P).searchParams.get('id')!;
+  assert.equal((await pedir('/portal/servicos', { acao: 'salvar', titulo: 'x', etapa: 'fila' }, c)).status, 400);
+  const id = await novo({ prazo: maisDias(hoje(), 5) }); await novo({ prazo: maisDias(hoje(), -1), titulo: 'Velho' }); await novo({});
+  const quadro = async (v = '') => (await pedir(`/portal/servicos${v}`, undefined, c)).text();
+  assert.match(await quadro(), new RegExp(`p-amarelo" data-janela data-arrasta="${id}"`));
+  assert.match(await quadro('?ver=prazo'), /1 dia de atraso/);
+  const cor = { cor_folga: 'azul', cor_atencao: 'amarelo', cor_urgente: 'roxo', cor_atrasado: 'vermelho', cor_sem: 'cinza' };
+  assert.equal((await pedir('/portal/ajustes', { acao: 'prazos', atencao: '3', urgente: '3', ...cor }, c)).status, 400);
+  assert.equal((await pedir('/portal/ajustes', { acao: 'prazos', atencao: '9', urgente: '5', ...cor, cor_sem: 'x' }, c)).status, 400);
+  await pedir('/portal/ajustes', { acao: 'prazos', atencao: '9', urgente: '5', ...cor }, c);
+  assert.match(await quadro(), new RegExp(`p-roxo" data-janela data-arrasta="${id}"`));
+  await pedir('/portal/servicos', { chave: id, acao: 'mover', etapa: 'entregue' }, c);
+  assert.deepEqual([(await banco.servico(id))!.etapa, (await banco.servico(id))!.entregue], ['entregue', hoje()]);
+  await pedir('/portal/servicos', { id, acao: 'avisar', recado: 'Pronto' }, c);
+  assert.deepEqual([enviados.at(-1).to[0], enviados.at(-1).text], ['ana@x.co', 'Pronto']);
+  await pedir('/portal/servicos', [['id', id], ['acao', 'salvar'], ['titulo', 'Mapa'], ['etapa', 'andamento'], ['ok', '1'], ['t', 'Medir'], ['ok', '0'], ['t', ' ']], c);
+  assert.deepEqual([JSON.parse((await banco.servico(id))!.tarefas), (await banco.servico(id))!.entregue], [[{ t: 'Medir', ok: true }], '']);
+  const um = await acesso(c, 'um@x.co', '1');
+  assert.equal((await pedir('/portal/servicos', { id, acao: 'apagar' }, um.c)).status, 403);
+  assert.equal((await pedir(`/portal/servicos?id=${id}`, undefined, um.c)).status, 200);
+});
+test('matrícula: ano e contagem, quem já existia recebe, e a troca não repete número', async () => {
+  const ano = hoje().slice(0, 4), { c } = await entrar(), um = await acesso(c, 'um@x.co', '1'), dono = (await banco.usuario('contato@indmeth.com.br'))!;
+  assert.deepEqual([dono.matricula, um.u.matricula], [`${ano}0001`, `${ano}0002`]);
+  await cru("UPDATE usuarios SET matricula = ''"); await cru('DELETE FROM sequencias');
+  await (banco as any).criar();
+  assert.deepEqual([(await banco.usuario(dono.id))!.matricula, (await banco.usuario(um.u.id))!.matricula], [`${ano}0001`, `${ano}0002`]);
+  const troca = async (m: string) => (await pedir('/portal/usuarios', { id: um.u.id, acao: 'salvar', nivel: '1', funcao: 'Comercial', matricula: m }, c)).status;
+  assert.equal(await troca('123'), 400);
+  await troca(`${ano}0001`);
+  assert.deepEqual([(await banco.usuario(dono.id))!.matricula, (await banco.usuario(um.u.id))!.matricula], [`${ano}0002`, `${ano}0001`]);
+  await troca(`${ano}0009`);
+  assert.equal((await acesso(c, 'dois@x.co', '1')).u.matricula, `${ano}0010`);
+});
+test('ficha vence em 24 meses; com serviço, some só a mensagem do formulário', async () => {
+  const velho = new Date(Date.now() - 731 * 86_400_000).toISOString(), f = (n: string) => [`contato:${velho}:${crypto.randomUUID()}`, JSON.stringify({ quando: velho, nome: n, mensagem: 'segredo' })] as [string, string], a = f('A'), b = f('B');
+  await banco.receberClientes([a, b]);
+  await banco.gravarServico({ cliente: b[0], orcamento: '', titulo: 'x', etapa: 'fila', inicio: '', prazo: '', entregue: '', responsavel: '', tarefas: '[]', nota: '' });
+  await banco.limpar();
+  assert.deepEqual((await banco.clientes()).map((x) => [JSON.parse(x.ficha).nome, JSON.parse(x.ficha).mensagem]), [['B', '']]);
+});
+test('cópia entre bancos leva tudo, com imagem, e confere a contagem', async () => {
+  const { c } = await entrar(); await orcar(c); await publicar(c, { imagem: jpeg });
+  const { banco: outro, soltar } = await segundoBanco();
+  for (const t of Object.keys(copiaveis)) { const { colunas, linhas } = abrir(JSON.parse(JSON.stringify(fechar(await banco.tirar(t, 0))))); await outro.por(t, colunas, linhas); }
+  assert.deepEqual(await outro.contar(), await banco.contar());
+  const p = (await outro.publicacoes())[0];
+  assert.deepEqual([...new Uint8Array((await outro.imagem(p.imagem))!)], [0xff, 0xd8, 1, 2, 3]);
+  await soltar();
 });
 const jpeg = 'data:image/jpeg;base64,' + Buffer.from([0xff, 0xd8, 1, 2, 3]).toString('base64');
 const publicar = async (c: string, d = {}) => new URL(onde(await pedir('/portal/publicacoes', { acao: 'salvar', data: '2026-12-28', titulo_pt: 'Medir <antes>', texto_pt: 'Um\n\nDois', link: 'https://www.linkedin.com/posts/x', ...d }, c)), P).searchParams.get('id')!;
@@ -144,7 +243,7 @@ test('publicação: rascunho não aparece, no ar aparece, nas duas línguas', as
   assert.ok(t.includes('Medir &#60;antes&#62;') && t.includes('https://www.linkedin.com/posts/x') && t.includes('/api/imagem/'));
   assert.equal(r.headers.get('ETag'), null); assert.equal(r.headers.get('Content-Security-Policy'), 'y');
   assert.match(await (await site('en', true)).text(), /December 28, 2026.*lang="pt-BR"/);
-  const f = banco.publicacao(id)!.imagem;
+  const f = (await banco.publicacao(id))!.imagem;
   assert.deepEqual([...new Uint8Array(await (await imagem(f, env)).arrayBuffer())], [0xff, 0xd8, 1, 2, 3]);
   await publicar(c, { id, no_ar: '1', sem_imagem: '1' });
   assert.equal((await imagem(f, env)).status, 404);
@@ -169,21 +268,21 @@ test('assinatura: só vale confirmada, sem repetir e-mail; sair é definitivo at
   assert.equal(await assina({ email: 'a@b.co' }), 200);
   assert.equal(enviados.length, 1);
   assert.equal(enviados[0].subject, 'Confirm your subscription');
-  const t = banco.assinantes()[0].token;
+  const t = (await banco.assinantes())[0].token;
   assert.equal((await decide('confirmar', t, 'GET')).status, 200);
-  assert.equal(banco.assinantes()[0].estado, 'pendente');
+  assert.equal((await banco.assinantes())[0].estado, 'pendente');
   await decide('confirmar', t);
-  assert.equal(banco.assinantes()[0].estado, 'ativo');
+  assert.equal((await banco.assinantes())[0].estado, 'ativo');
   await assina({ email: 'a@b.co' });
   assert.equal(enviados.length, 1);
   await decide('sair', t);
-  assert.equal(banco.assinantes()[0].estado, 'saiu');
+  assert.equal((await banco.assinantes())[0].estado, 'saiu');
   assert.equal((await decide('confirmar', t)).status, 404);
   assert.equal((await decide('confirmar', 'x')).status, 404);
 });
 test('newsletter: vai uma vez a cada confirmado, em partes, e recomeça de onde parou', async () => {
   const { c } = await entrar(), id = await publicar(c, { no_ar: '1' });
-  for (let i = 0; i < 30; i++) { const a = banco.assinar(`p${i}@b.co`, 'pt')!; if (i) banco.mudarAssinante(a.token, 'ativo'); }
+  for (let i = 0; i < 30; i++) { const a = (await banco.assinar(`p${i}@b.co`, 'pt'))!; if (i) (await banco.mudarAssinante(a.token, 'ativo')); }
   enviados = [];
   let n = 0; aceita = () => ++n <= 3;
   await pedir('/portal/publicacoes', { id, acao: 'enviar' }, c);
@@ -193,7 +292,7 @@ test('newsletter: vai uma vez a cada confirmado, em partes, e recomeça de onde 
   assert.equal(enviados.length, 29);
   assert.equal(new Set(enviados.map((e) => e.to[0])).size, 29);
   assert.ok(enviados.every((e) => /\/api\/newsletter\/sair\?t=/.test(e.headers['List-Unsubscribe']) && e.html.includes('Medir &#60;antes&#62;')));
-  assert.equal(banco.publicacao(id)!.enviada, hoje());
+  assert.equal((await banco.publicacao(id))!.enviada, hoje());
   await pedir('/portal/publicacoes', { id, acao: 'enviar' }, c);
   assert.equal(enviados.length, 29);
 });
@@ -203,20 +302,20 @@ test('visita: conta pessoa por dia, sem guardar IP; robô e quem pede para não 
   await ver({ caminho: '/metodo', origem: `${S}/` });
   await ver({ caminho: '/' }, {}, '2.2.2.2');
   for (const [d, h] of [[{ caminho: '/' }, { DNT: '1' }], [{ caminho: '/' }, { 'Sec-GPC': '1' }], [{ caminho: '/' }, { 'User-Agent': 'Googlebot/2.1' }], [{ caminho: '/' }, { Origin: 'https://mau.teste' }], [{ caminho: '<b>' }, {}], [null, {}]] as const) await ver(d, h as any);
-  const a = banco.acessos(7);
+  const a = (await banco.acessos(7));
   assert.deepEqual({ ...a.agora }, { paginas: 3, pessoas: 2 });
   assert.deepEqual(a.cortes.origem.map((x) => ({ ...x })), [{ nome: 'linkedin.com', n: 1 }]);
   assert.equal(a.cortes.aparelho[0].nome, 'Celular');
-  assert.ok(!JSON.stringify(db.prepare('SELECT * FROM visitas').all()).includes('1.1.1'));
+  assert.ok(!JSON.stringify(await cru('SELECT * FROM visitas')).includes('1.1.1'));
   const { c } = await entrar();
   assert.match(await (await pedir('/portal/acessos?dias=7', undefined, c)).text(), /linkedin\.com/);
 });
-test('limpeza respeita os prazos da página de privacidade', () => {
-  db.exec(`INSERT INTO visitas(dia, visitante) VALUES('${hoje(396)}','x'),('${hoje(10)}','y')`);
-  banco.assinar('velho@b.co', 'pt'); db.exec(`UPDATE assinantes SET criado = '${hoje(8)}'`); banco.assinar('novo@b.co', 'pt');
-  banco.limpar();
-  assert.equal(db.prepare('SELECT count(*) n FROM visitas').get()!.n, 1);
-  assert.deepEqual(banco.assinantes().map((x) => x.email), ['novo@b.co']);
+test('limpeza respeita os prazos da página de privacidade', async () => {
+  await cru(`INSERT INTO visitas(dia, visitante) VALUES('${hoje(396)}','x'),('${hoje(10)}','y')`);
+  await banco.assinar('velho@b.co', 'pt'); await cru(`UPDATE assinantes SET criado = '${hoje(8)}'`); (await banco.assinar('novo@b.co', 'pt'));
+  await banco.limpar();
+  assert.equal((await cru('SELECT count(*) n FROM visitas'))[0].n, 1);
+  assert.deepEqual((await banco.assinantes()).map((x) => x.email), ['novo@b.co']);
 });
 test('aplicativo: manifesto e aviso de sem internet abrem sem entrar', async () => {
   const m = await (await pedir('/portal/manifest.webmanifest')).json() as any;
@@ -235,14 +334,14 @@ test('IA: escreve o rascunho, refaz a pedido e, se falhar, guarda o motivo', asy
   assert.match(await (await pedir(`/portal/publicacoes?id=${id}`, undefined, c)).text(), /data-espera/);
   assert.equal((await pedir('/portal/publicacoes', { id, acao: 'salvar', titulo_pt: 'x', texto_pt: 'y' }, c)).status, 409);
   await trabalhar(env, D());
-  let p = banco.publicacao(id)!;
+  let p = (await banco.publicacao(id))!;
   assert.deepEqual([p.estado, p.titulo_pt, p.hashtags, p.no_ar], ['rascunho', 'Medir antes', '#indústria', 0]);
   assert.match(corpo.messages[0].content, /cotação/);
   assert.match(await (await pedir(`/portal/publicacoes?id=${id}`, undefined, c)).text(), /data-estudio/);
   fim = 'refusal';
   await pedir('/portal/publicacoes', { id, acao: 'refazer', titulo_pt: 'Meu título', texto_pt: 'Meu texto', pedido: 'curto' }, c);
   await trabalhar(env, D());
-  p = banco.publicacao(id)!;
+  p = (await banco.publicacao(id))!;
   assert.deepEqual([p.estado, p.titulo_pt, !!p.erro], ['rascunho', 'Meu título', true]);
 });
 test('programação: prepara só os dias ligados, uma vez, e nada sai sem aprovação', async () => {
@@ -250,11 +349,11 @@ test('programação: prepara só os dias ligados, uma vez, e nada sai sem aprova
   for (let i = 0; i < 7; i++) { d[`tipo${i}`] = 'livre'; d[`tema${i}`] = 'manutenção'; d[`hora${i}`] = '08:00'; }
   assert.equal((await pedir('/portal/programa', { ...d, fontes: 'http://x.co/feed' }, c)).status, 400);
   await pedir('/portal/programa', d, c);
-  const n = banco.publicacoes(false, 50).length;
+  const n = (await banco.publicacoes(false, 50)).length;
   assert.ok(n >= 3 && n <= 4, String(n));
-  banco.agendar();
-  assert.equal(banco.publicacoes(false, 50).length, n);
-  assert.ok(banco.publicacoes(false, 50).every((p) => p.estado === 'gerando' && !p.no_ar));
+  await banco.agendar();
+  assert.equal((await banco.publicacoes(false, 50)).length, n);
+  assert.ok((await banco.publicacoes(false, 50)).every((p) => p.estado === 'gerando' && !p.no_ar));
 });
 test('LinkedIn: conecta, cifra a chave, publica uma vez com as imagens e põe no site', async () => {
   const { c } = await entrar(); env.LINKEDIN_CLIENT_ID = 'i'; env.LINKEDIN_CLIENT_SECRET = 's';
@@ -275,17 +374,17 @@ test('LinkedIn: conecta, cifra a chave, publica uma vez com as imagens e põe no
   const ida2 = new URL(onde(await pedir('/portal/linkedin/conectar', undefined, c)));
   assert.match(onde(await pedir(`/portal/linkedin/volta?code=x&state=${ida2.searchParams.get('state')}`, undefined, c)), /ligado/);
   assert.equal((await lerLigacao(env, D()))!.pagina.id, '8');
-  assert.ok(!banco.ajuste('linkedin').includes('SEGREDO'));
+  assert.ok(!(await banco.ajuste('linkedin')).includes('SEGREDO'));
   const id = await publicar(c, { imagem: jpeg, link: '', data: '2030-01-01' });
   assert.equal((await pedir('/portal/publicacoes', { id, acao: 'arte', ordem: '1', imagem: jpeg }, c)).status, 200);
   assert.equal((await pedir('/portal/publicacoes', { id, acao: 'arte', ordem: '50', imagem: jpeg }, c)).status, 400);
   const base = { id, titulo_pt: 'T', texto_pt: 'Meta (dia) #1', hashtags: '#indústria', hora: '08:00' };
   posts = 422;
   await pedir('/portal/publicacoes', { ...base, acao: 'publicar' }, c); await trabalhar(env, D());
-  assert.deepEqual([banco.publicacao(id)!.estado, !!banco.publicacao(id)!.erro, banco.publicacao(id)!.no_ar], ['aprovada', true, 0]);
+  assert.deepEqual([(await banco.publicacao(id))!.estado, !!(await banco.publicacao(id))!.erro, (await banco.publicacao(id))!.no_ar], ['aprovada', true, 0]);
   posts = 201; chamadas.length = 0;
   await pedir('/portal/publicacoes', { ...base, acao: 'publicar' }, c); await trabalhar(env, D()); await trabalhar(env, D());
-  const p = banco.publicacao(id)!, idas = chamadas.filter((x) => x.u.endsWith('/posts'));
+  const p = (await banco.publicacao(id))!, idas = chamadas.filter((x) => x.u.endsWith('/posts'));
   assert.equal(idas.length, 1);
   const corpo = JSON.parse(idas[0].o.body);
   assert.equal(corpo.author, 'urn:li:organization:8');
@@ -297,10 +396,10 @@ test('LinkedIn: conecta, cifra a chave, publica uma vez com as imagens e põe no
 test('LinkedIn religado não solta publicação de data que já passou', async () => {
   const { c } = await entrar(), id = await publicar(c, { link: '', data: '2026-01-10' });
   await pedir('/portal/publicacoes', { id, titulo_pt: 'T', texto_pt: 'x', hora: '08:00', acao: 'aprovar' }, c);
-  banco.gravarAjuste('linkedin', 'x'); banco.agendar();
-  assert.deepEqual([banco.publicacao(id)!.estado, !!banco.publicacao(id)!.erro], ['aprovada', true]);
+  await banco.gravarAjuste('linkedin', 'x'); (await banco.agendar());
+  assert.deepEqual([(await banco.publicacao(id))!.estado, !!(await banco.publicacao(id))!.erro], ['aprovada', true]);
   await pedir('/portal/publicacoes', { id, acao: 'mover', data: '2099-01-05' }, c);
-  assert.equal(banco.publicacao(id)!.erro, '');
+  assert.equal((await banco.publicacao(id))!.erro, '');
 });
 test('agenda e quadro: compromisso, mover etapa e data, busca e contadores', async () => {
   const { c } = await entrar(), cliente = await criar(c, { nome: 'Rui <b>' }), id = await publicar(c, { link: '', data: '2030-02-10' });
@@ -310,25 +409,25 @@ test('agenda e quadro: compromisso, mover etapa e data, busca e contadores', asy
   assert.equal((await pedir('/portal/clientes', { acao: 'mover', chave: cliente, etapa: 'marcada' }, c)).status, 200);
   assert.equal((await pedir('/portal/clientes', { acao: 'mover', chave: cliente, etapa: 'x' }, c)).status, 400);
   assert.equal((await pedir('/portal/publicacoes', { acao: 'mover', id, data: '2030-02-11' }, c)).status, 200);
-  assert.equal(banco.publicacao(id)!.data, '2030-02-11');
+  assert.equal((await banco.publicacao(id))!.data, '2030-02-11');
   assert.match(await (await pedir('/portal/busca?q=rui', undefined, c)).text(), /Rui &#60;b&#62;/);
-  assert.deepEqual(await (await pedir('/portal/avisos', undefined, c)).json(), { clientes: 0, publicacoes: 1, agenda: 1 });
+  assert.deepEqual(await (await pedir('/portal/avisos', undefined, c)).json(), { clientes: 0, orcamentos: 0, publicacoes: 1, servicos: 0, agenda: 1 });
   assert.match(await (await pedir('/portal/historico', undefined, c)).text(), /Visita/);
 });
 
 const convidar = async (dono: string, email: string, nivel: string, funcao = 'Comercial') => pedir('/portal/usuarios', { acao: 'convidar', email, nivel, funcao }, dono);
 const acesso = async (dono: string, email: string, nivel: string) => {
   await convidar(dono, email, nivel);
-  const t = banco.usuario(email)!.convite;
+  const t = (await banco.usuario(email))!.convite;
   const r = await pedir('/portal/convite', { t, nome: `Pessoa ${nivel}`, senha: 'Torno-CNC-2027', senha2: 'Torno-CNC-2027' });
-  return { t, r, c: (r.headers.get('Set-Cookie') ?? '').split(';')[0], u: banco.usuario(email)! };
+  return { t, r, c: (r.headers.get('Set-Cookie') ?? '').split(';')[0], u: (await banco.usuario(email))! };
 };
 test('convite: e-mail, nível e função bastam; a pessoa completa o resto e entra com senha', async () => {
   const { c } = await entrar();
   for (const d of [{ email: 'x' }, { nivel: '4' }, { nivel: '' }, { funcao: 'Inventada' }]) assert.equal((await pedir('/portal/usuarios', { acao: 'convidar', email: 'ana@x.co', nivel: '1', funcao: 'Comercial', ...d }, c)).status, 400);
   await convidar(c, 'Ana@x.co', '2');
   assert.equal((await convidar(c, 'ana@x.co', '3')).status, 409);
-  const t = banco.usuario('ana@x.co')!.convite, m = enviados.at(-1);
+  const t = (await banco.usuario('ana@x.co'))!.convite, m = enviados.at(-1);
   assert.deepEqual([m.to[0], m.text.includes(`${P}/portal/convite?t=${t}`)], ['ana@x.co', true]);
   assert.match(await (await pedir(`/portal/convite?t=${t}`)).text(), /Crie seu acesso/);
   const base = { t, nome: 'Ana <b>', senha: 'Torno-CNC-2027', senha2: 'Torno-CNC-2027', cpf: '529.982.247-25', cep: '13480-000', cidade: 'Limeira', uf: 'SP', foto: jpeg };
@@ -337,9 +436,9 @@ test('convite: e-mail, nível e função bastam; a pessoa completa o resto e ent
   const r = await pedir('/portal/convite', base), ana = (r.headers.get('Set-Cookie') ?? '').split(';')[0];
   assert.equal(r.status, 303);
   assert.equal((await pedir('/portal/convite', base)).status, 404);
-  const u = banco.usuario('ana@x.co')!;
+  const u = (await banco.usuario('ana@x.co'))!;
   assert.deepEqual([u.estado, u.nivel, JSON.parse(u.cadastro).cidade, !!u.foto, u.convite], ['ativo', 2, 'Limeira', true, '']);
-  assert.ok(!JSON.stringify(db.prepare('SELECT senha FROM usuarios').all()).includes('Torno'));
+  assert.ok(!JSON.stringify(await cru('SELECT senha FROM usuarios')).includes('Torno'));
   const tela = await (await pedir('/portal/usuarios', undefined, c)).text();
   assert.ok(tela.includes('Ana &#60;b&#62;') && !/Torno|senha/.test(tela));
   assert.equal((await pedir('/portal/orcamentos', undefined, ana)).status, 200);
@@ -355,24 +454,24 @@ test('níveis: cada um só faz o que pode, mesmo chamando direto', async () => {
   for (const x of ['clientes', 'agenda', 'publicacoes', 'perfil', 'busca', 'avisos']) assert.equal(await st(`/portal/${x}`, um.c), 200, x);
   for (const acao of ['aprovar', 'publicada', 'enviar', 'apagar', 'publicar']) assert.equal(await st('/portal/publicacoes', um.c, { id, acao, titulo_pt: 'x', texto_pt: 'y' }), 403, acao);
   assert.equal(await st('/portal/publicacoes', um.c, { id, acao: 'salvar', titulo_pt: 'Novo', texto_pt: 'y', no_ar: '1', link: 'https://www.linkedin.com/posts/x' }), 303);
-  const p = banco.publicacao(id)!;
+  const p = (await banco.publicacao(id))!;
   assert.deepEqual([p.titulo_pt, p.no_ar, p.link, p.estado], ['Novo', 0, '', 'rascunho']);
   for (const acao of ['apagar', 'proposta']) assert.equal(await st('/portal/clientes', um.c, { chave: cli, acao, nome: 'x' }), 403);
   const inicio = await (await pedir('/portal', undefined, um.c)).text();
   assert.ok(!/portal\/(orcamentos|usuarios|ajustes|acessos)/.test(inicio));
   for (const k of [um.c, dois.c]) assert.equal(await st('/portal/usuarios', k, { acao: 'convidar', email: 'z@x.co', nivel: '3', funcao: 'Comercial' }), 403);
   await pedir('/portal/perfil', { acao: 'salvar', nome: 'Um', nivel: '3', funcao: 'Gestão' }, um.c);
-  assert.deepEqual([banco.usuario('um@x.co')!.nivel, banco.usuario('um@x.co')!.nome], [1, 'Um']);
+  assert.deepEqual([(await banco.usuario('um@x.co'))!.nivel, (await banco.usuario('um@x.co'))!.nome], [1, 'Um']);
 });
 test('nível 3 edita e bloqueia; bloqueio vale na hora; dono e a própria conta ficam protegidos', async () => {
-  const { c } = await entrar(), um = await acesso(c, 'um@x.co', '1'), tres = await acesso(c, 'tres@x.co', '3'), dono = banco.usuario('contato@indmeth.com.br')!;
+  const { c } = await entrar(), um = await acesso(c, 'um@x.co', '1'), tres = await acesso(c, 'tres@x.co', '3'), dono = (await banco.usuario('contato@indmeth.com.br'))!;
   const faz = async (k: string, id: string, acao: string, d = {}) => (await pedir('/portal/usuarios', { id, acao, ...d }, k)).status;
   await faz(tres.c, um.u.id, 'salvar', { nivel: '2', funcao: 'Gestão', nome: 'Outro' });
-  assert.deepEqual([banco.usuario('um@x.co')!.nivel, banco.usuario('um@x.co')!.funcao], [2, 'Gestão']);
+  assert.deepEqual([(await banco.usuario('um@x.co'))!.nivel, (await banco.usuario('um@x.co'))!.funcao], [2, 'Gestão']);
   assert.equal((await pedir('/portal/orcamentos', undefined, um.c)).status, 200);
   for (const a of ['bloquear', 'apagar']) { assert.equal(await faz(tres.c, dono.id, a), 403); assert.equal(await faz(tres.c, tres.u.id, a), 403); }
   await faz(tres.c, dono.id, 'salvar', { nivel: '1' }); await faz(tres.c, tres.u.id, 'salvar', { nivel: '1' });
-  assert.deepEqual([banco.usuario(dono.id)!.nivel, banco.usuario(tres.u.id)!.nivel], [3, 3]);
+  assert.deepEqual([(await banco.usuario(dono.id))!.nivel, (await banco.usuario(tres.u.id))!.nivel], [3, 3]);
   assert.equal(await faz(tres.c, um.u.id, 'apagar'), 400);
   await faz(tres.c, um.u.id, 'bloquear');
   assert.equal((await pedir('/portal/clientes', undefined, um.c)).status, 303);
@@ -382,10 +481,10 @@ test('nível 3 edita e bloqueia; bloqueio vale na hora; dono e a própria conta 
   await faz(tres.c, um.u.id, 'liberar');
   assert.equal((await pedir('/portal/senha', { email: 'um@x.co', senha: 'Torno-CNC-2027' })).status, 303);
   await faz(tres.c, um.u.id, 'bloquear'); await faz(tres.c, um.u.id, 'apagar');
-  assert.equal(banco.usuario('um@x.co'), null);
+  assert.equal((await banco.usuario('um@x.co')), null);
   await pedir('/portal/usuarios', { acao: 'adicionar', funcao: 'Compras' }, c);
   await pedir('/portal/usuarios', { acao: 'renomear', de: 'Comercial', funcao: 'Vendas' }, c);
-  assert.ok(banco.funcoes().includes('Compras') && banco.usuario('tres@x.co')!.funcao === 'Vendas');
+  assert.ok((await banco.funcoes()).includes('Compras') && (await banco.usuario('tres@x.co'))!.funcao === 'Vendas');
   assert.equal((await pedir('/portal/usuarios', { acao: 'tirar', de: 'Vendas' }, c)).status, 400);
 });
 test('senha: oito erros travam, código por e-mail cria outra e encerra as sessões; convite vence', async () => {
@@ -399,12 +498,12 @@ test('senha: oito erros travam, código por e-mail cria outra e encerra as sess�
   assert.equal((await pedir('/portal/clientes', undefined, um.c)).status, 303);
   assert.equal((await pedir('/portal/senha', { email: 'um@x.co', senha: 'Fresa-CNC-2027' })).status, 303);
   await convidar(c, 'b@x.co', '1');
-  const b = banco.usuario('b@x.co')!;
-  db.exec('UPDATE usuarios SET vence = 1 WHERE email = ?'.replace('?', "'b@x.co'"));
+  const b = (await banco.usuario('b@x.co'))!;
+  await cru('UPDATE usuarios SET vence = 1 WHERE email = ?'.replace('?', "'b@x.co'"));
   assert.equal((await pedir(`/portal/convite?t=${b.convite}`)).status, 404);
   await pedir('/portal/usuarios', { id: b.id, acao: 'reenviar' }, c);
   assert.equal((await pedir(`/portal/convite?t=${b.convite}`)).status, 404);
-  assert.equal((await pedir(`/portal/convite?t=${banco.usuario('b@x.co')!.convite}`)).status, 200);
+  assert.equal((await pedir(`/portal/convite?t=${(await banco.usuario('b@x.co'))!.convite}`)).status, 200);
 });
 test('agente: notícia lê o artigo, tema livre pesquisa e guarda as páginas; foto traz o crédito', async () => {
   const { c } = await entrar(); env.ANTHROPIC_API_KEY = 'k';
@@ -422,15 +521,15 @@ test('agente: notícia lê o artigo, tema livre pesquisa e guarda as páginas; f
     if (u.endsWith('/artigo')) return new Response(`<article><p>${'O texto completo do artigo sobre produção. '.repeat(14)}</p></article>`);
     return new Response(`<rss><title>Fonte</title><item><title>Fábrica &amp; IA</title><link>https://n.teste/artigo</link><pubDate>${new Date().toUTCString()}</pubDate><description>r</description></item></rss>`);
   }) as any;
-  banco.gravarAjuste('estilo', 'banco'); banco.gravarAjuste('modelo', 'claude-haiku-5-5'); banco.gravarAjuste('fontes', '["https://n.teste/rss"]');
-  const pedirTexto = async (tipo: string) => { const id = banco.pedirTexto({ data: hoje(), hora: '10:00', tipo, pedido: tipo === 'livre' ? 'setup rápido' : '', origem: 'pedido' }); await trabalhar(env, D()); return banco.publicacao(id)!; };
+  await banco.gravarAjuste('estilo', 'banco'); (await banco.gravarAjuste('modelo', 'claude-haiku-5-5')); (await banco.gravarAjuste('fontes', '["https://n.teste/rss"]'));
+  const pedirTexto = async (tipo: string) => { const id = (await banco.pedirTexto({ data: hoje(), hora: '10:00', tipo, pedido: tipo === 'livre' ? 'setup rápido' : '', origem: 'pedido' })); await trabalhar(env, D()); return (await banco.publicacao(id))!; };
   const n = await pedirTexto('noticia');
   assert.equal(n.estado, 'rascunho', n.erro);
   assert.match(corpos.at(-1).messages[0].content, /O texto completo do artigo/);
   assert.ok(corpos.every((b) => b.model === 'claude-haiku-5-5' && !b.fallbacks));
   assert.ok(n.texto_pt.endsWith('https://n.teste/artigo'));
   const arte = JSON.parse(n.arte);
-  assert.deepEqual([arte.fundo, arte.credito.nome, banco.artes(n.id).length], ['foto', 'Rui (CC BY 4.0)', 1]);
+  assert.deepEqual([arte.fundo, arte.credito.nome, (await banco.artes(n.id)).length], ['foto', 'Rui (CC BY 4.0)', 1]);
   assert.equal((await pedirTexto('noticia')).estado, 'falhou');
   const l = await pedirTexto('livre');
   assert.deepEqual([l.estado, JSON.parse(l.fontes)[0].link], ['rascunho', 'https://www.lean.org/x']);
@@ -442,8 +541,8 @@ test('agente: notícia lê o artigo, tema livre pesquisa e guarda as páginas; f
   env.AI = { run: async (m: string) => { usados.push(m); if (m.endsWith('9b')) throw new Error('3040: capacity'); return { image: btoa('imagem') }; } } as any;
   const novo = await pedir('/portal/publicacoes', { acao: 'gerar', data: hoje(), hora: '11:00', tipo: 'metodo', modelo: 'claude-sonnet-5-6', estilo: 'ia' }, c);
   await trabalhar(env, D());
-  const g = banco.publicacao(novo.headers.get('Location')!.split('id=')[1])!, ga = JSON.parse(g.arte);
-  assert.deepEqual([g.estado, corpos.at(-1).model, ga.modelo, ga.fundo, usados.length, banco.artes(g.id).length], ['rascunho', 'claude-sonnet-5-6', 'claude-sonnet-5-6', 'foto', 2, 1]);
+  const g = (await banco.publicacao(novo.headers.get('Location')!.split('id=')[1]))!, ga = JSON.parse(g.arte);
+  assert.deepEqual([g.estado, corpos.at(-1).model, ga.modelo, ga.fundo, usados.length, (await banco.artes(g.id)).length], ['rascunho', 'claude-sonnet-5-6', 'claude-sonnet-5-6', 'foto', 2, 1]);
   env.AI = { run: async () => { throw new Error('4006: you have used up your daily free allocation of neurons'); } } as any;
   const sem = await pedir('/portal/publicacoes', { id: g.id, acao: 'pintar', cena: 'x' }, c);
   assert.match(await sem.text(), /cota gratuita/); delete env.AI;
@@ -451,10 +550,10 @@ test('agente: notícia lê o artigo, tema livre pesquisa e guarda as páginas; f
 test('sem o LinkedIn ligado: lembra uma vez na hora e marcar como publicada põe no site', async () => {
   const { c } = await entrar(), id = await publicar(c, { link: '', data: hoje() });
   await pedir('/portal/publicacoes', { id, titulo_pt: 'T', texto_pt: 'x', hora: '00:00', acao: 'aprovar' }, c);
-  db.exec(`UPDATE pauta SET hora = '${new Date(Date.now() - 3 * 3_600_000 - 60_000).toISOString().slice(11, 16)}'`);
+  await cru(`UPDATE pauta SET hora = '${new Date(Date.now() - 3 * 3_600_000 - 60_000).toISOString().slice(11, 16)}'`);
   const n = enviados.length;
   await trabalhar(env, D()); await trabalhar(env, D());
   if (new Date(Date.now() - 3 * 3_600_000).toISOString().slice(11, 16) > '00:01') assert.equal(enviados.length, n + 1);
   await pedir('/portal/publicacoes', { id, titulo_pt: 'T', texto_pt: 'x', acao: 'publicada' }, c);
-  assert.deepEqual([banco.publicacao(id)!.estado, banco.publicacao(id)!.no_ar], ['publicada', 1]);
+  assert.deepEqual([(await banco.publicacao(id))!.estado, (await banco.publicacao(id))!.no_ar], ['publicada', 1]);
 });

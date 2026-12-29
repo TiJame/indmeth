@@ -4,7 +4,7 @@
 - O plano gratuito da Vercel não permite uso comercial; este site é comercial.
 - Na Cloudflare, arquivos estáticos em Workers são gratuitos e ilimitados; a parte dinâmica tem 100 mil chamadas por dia grátis.
 - DNS, e-mail de entrada, antirrobô, banco e site ficam no mesmo painel.
-- Diferente dos outros projetos, **não** usa o PC próprio: a vitrine não pode cair com a internet de casa.
+- A vitrine não usa o servidor próprio: não pode cair com a internet dele. Só os dados do portal ficam lá, com espelho no Neon (`docs/SERVIDOR.md`).
 
 ## Pilha
 | Parte | Escolha | Motivo |
@@ -14,10 +14,10 @@
 | Movimento | CSS + JS pequeno; biblioteca só se faltar | Leve no celular |
 | Hospedagem | Cloudflare Workers (static assets) | Gratuito para este porte |
 | Formulário | Rota no Worker + Turnstile | Antirrobô gratuito |
-| Contatos | Cloudflare KV | Pedido não se perde se o e-mail falhar; o prazo de 24 meses apaga sozinho; a publicação automática já tem permissão para criá-lo (para D1, não teria) |
+| Contatos | Entram pelo Cloudflare KV e passam para o banco | O pedido não se perde se o banco ou o e-mail falharem |
 | Envio | Resend | 100/dia e 3.000/mês grátis, contando enviados e recebidos |
 | Recebimento | Cloudflare Email Routing | Encaminha `contato@` para uma caixa existente |
-| Dados do portal | Durable Object com SQLite | Gratuito, consistente e criado pela própria publicação |
+| Dados do portal | Postgres no servidor próprio, com cópia por hora no Neon; até a mudança, Durable Object com SQLite | Mesmo padrão dos outros projetos |
 | Medição | Contagem própria e Cloudflare Web Analytics | Sem cookies |
 
 ## Fluxo do formulário
@@ -53,7 +53,11 @@ Segredos só no Worker. Cabeçalhos CSP, HSTS e nosniff. Limite por IP no formul
 Telas geradas pelo Worker, em `portal.indmeth.com.br/portal`; no endereço do site, `/portal` e `/painel` levam para lá. Instalável (manifesto e `sw.js` em `worker/tela.ts`), sem guardar nada interno no aparelho.
 - **Entrada** (`entrada.ts`): e-mail e senha, ou código de seis números (dez minutos, cinco tentativas), que também cria senha nova. Sessão de 30 dias. Oito senhas erradas travam por 15 minutos. Senha em PBKDF2-SHA512 com 100 mil voltas, o teto da Cloudflare, calculada dentro do Durable Object.
 - **Usuários** (`usuarios.ts`, tabela `usuarios`): convite de uso único por sete dias. Níveis: 1 colaborador, 2 gestor, 3 administrador. O nível mínimo de cada tela está no menu, em `tela.ts` (`minimo`); ações internas conferem de novo. Nível e bloqueio são lidos a cada pedido. `contato@` e `PORTAL_EMAILS` são donos: sempre nível 3.
-- **Clientes** (`clientes.ts`) no KV `CONTATOS`, com o prazo de 24 meses contado da chegada. **Orçamentos** (`orcamentos.ts`): itens, situação e folha em PDF pela impressão. Valores e condições nunca entram no código.
+- **Clientes** (`clientes.ts`, tabela `clientes`), com número próprio. Sem serviço, a ficha some em 24 meses; com serviço ou orçamento aceito, some só a mensagem do formulário.
+- **Orçamentos** (`orcamentos.ts`): rascunho → enviado → ajuste pedido, aceito ou recusado. Número `AAAAMM-CCCC-NNNN`: ano e mês, cliente e contagem do ano, que recomeça em 0001 e nunca reaproveita número. Editar depois de enviado cria revisão e volta a rascunho; aceito não muda. Valores e condições nunca entram no código.
+- **Página do cliente** (`aceite.ts`, `/orcamento?t=`): o link é o segredo. O aceite vale uma vez, na revisão lida, avisa os dois lados e abre a ordem de serviço com o mesmo número, prazo (dias do orçamento) e tarefas (entregas).
+- **Serviços** (`servicos.ts`): quadro por etapa ou por prazo. Dias e cores de cada faixa em Ajustes (ajuste `prazos`).
+- **Matrícula:** ano e quatro números, dada pelo banco. Nível 3 pode trocar; se já for de alguém, as duas trocam entre si.
 - **Janelas:** `src/equipe/` vira `/equipe/portal.js` e `.css` por `scripts/equipe.mjs`. Link com `data-janela` abre a mesma página em janela; formulário vai por `fetch` e segue o redirecionamento. Voltar do aparelho, Esc e puxar para baixo fecham a janela de cima.
 - **Pauta** (`pauta.ts`, tabela `pauta`): gerando → rascunho → aprovada → fila → publicando → publicada. Nada sai sem aprovação. Se o envio parar no meio, volta para aprovada com aviso, para não publicar em dobro.
 - **Fila** (`trabalho.ts`): roda no alarme do Durable Object, fora do pedido de quem usa.
@@ -65,5 +69,5 @@ Telas geradas pelo Worker, em `portal.indmeth.com.br/portal`; no endereço do si
 - Para testar aqui sem conta na Cloudflare: `npx wrangler dev --local`.
 - **Publicações** (`publicacoes.ts`): entram na página pronta no lugar de `<!--publicacoes-->`; se o banco falhar, a página sai sem elas. **Newsletter** (`newsletter.ts`): confirmação e saída por página com botão; até 70 e-mails por dia, para caber no plano gratuito do Resend.
 - **Acessos** (`acessos.ts`): `POST /api/visita`, sem cookie nem IP guardado; o código do visitante usa um segredo que troca todo dia.
-- **Banco** (`banco.ts`): SQLite num Durable Object (`DADOS`, classe `Dados`), criado na publicação e gratuito neste porte. Nunca renomear nem apagar a classe: os dados vão junto. Prazos em `limpar()`, a cada 30 minutos.
+- **Banco** (`banco.ts`): o mesmo código no SQLite do Durable Object (`DADOS`, classe `Dados`) e no Postgres do servidor (`servidor/`). O Durable Object é sempre a porta: guarda onde os dados estão (`lugar`), repassa por `fio.ts` e faz a mudança com conferência. Nunca renomear nem apagar a classe: os dados vão junto. Prazos em `limpar()`, a cada 30 minutos.
 - `/`, `/en/`, `/publicacoes` e `/en/posts` passam pelo Worker; o resto do site continua estático.

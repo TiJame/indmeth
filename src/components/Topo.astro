@@ -56,7 +56,12 @@ const marca = (a: boolean) => (a ? 'true' : undefined);
   matchMedia('(max-width: 1040px)').addEventListener('change', () => todos.forEach((d) => (d.open = false)));
 </script>
 <style>
-  header { position: sticky; top: 0; z-index: 9; background: var(--branco); padding-inline: var(--margem); }
+  /* Presa à tela, não à página: no celular ela não acompanha o dedo. */
+  header { position: fixed; inset: 0 0 auto; z-index: 9; padding-inline: max(var(--margem), env(safe-area-inset-left)); transform: translateZ(0); }
+  /* O vidro passa do topo da tela: nada da página aparece acima da barra quando o navegador encolhe ou a página é puxada. */
+  header::before { content: ''; position: absolute; inset: -200px 0 0; z-index: -1; background: rgba(246, 250, 255, .84); -webkit-backdrop-filter: blur(20px) saturate(1.7); backdrop-filter: blur(20px) saturate(1.7); box-shadow: 0 1px 0 #0a163314; }
+  :global(body) { padding-top: 72px; }
+  @media (prefers-reduced-transparency: reduce) { header::before { background: var(--branco); } }
   .miolo { display: flex; align-items: center; gap: 18px; min-height: 72px; }
   .marca { flex: none; padding-block: 8px; margin-right: auto; }
   .marca :global(svg) { width: clamp(118px, 13vw, 166px); }
