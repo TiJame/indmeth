@@ -13,5 +13,8 @@
 https://indmeth.jaimedias-contato.workers.dev/*
   X-Robots-Tag: noindex
 
+/equipe/*
+  X-Robots-Tag: noindex
+
 /marca/assinatura
   X-Robots-Tag: noindex

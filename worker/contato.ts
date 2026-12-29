@@ -8,6 +8,10 @@ export interface Ambiente {
   TURNSTILE_SECRET?: string;
   RESEND_API_KEY?: string;
   PORTAL_EMAILS?: string;
+  ANTHROPIC_API_KEY?: string;
+  LINKEDIN_CLIENT_ID?: string;
+  LINKEDIN_CLIENT_SECRET?: string;
+  AI?: Ai;
   /** Espera entre e-mails, em ms. Só os testes mudam. */
   PAUSA?: number;
   LIMITE_SITE: RateLimit;

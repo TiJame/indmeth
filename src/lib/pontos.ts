@@ -209,9 +209,9 @@ const quadros = {
 } satisfies Record<string, () => Figura>;
 export type NomeFigura = keyof typeof quadros;
 
-const N = 1200;
+export const N = 1200;
 /** Mesma quantidade de pontos em todas, para uma virar a outra. O que sobra vira piso. */
-const preparar = (nome: NomeFigura): Figura => {
+export const preparar = (nome: NomeFigura): Figura => {
   const g = quadros[nome]();
   const ac = sorteio(41);
   const f = g.pontos;
@@ -299,7 +299,7 @@ export const mescla = (l: number) => `rgb(${AZUL.map((v, i) => Math.round(v + (C
 
 /** Ícone vivo: em fundo claro, monta uma vez, descansa e só volta a andar com `vivo`. `alvo` é para onde olha. */
 export interface Icone { alvo: number; vivo: boolean }
-const DIA = { ponto: ['#1f5ae4', '#0097b8'], linha: '#1f5ae4', luz: '#02b2d4', ponta: '#0a1633' };
+export const DIA = { ponto: ['#1f5ae4', '#0097b8'], linha: '#1f5ae4', luz: '#02b2d4', ponta: '#0a1633' };
 const NOITE = { ponto: ['', ''], linha: '#22cbea', luz: '#a5f3ff', ponta: '#fff' };
 
 /** Uma nuvem de pontos que muda de figura. Fundo escuro; com `icone`, fundo claro. */

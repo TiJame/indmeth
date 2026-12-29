@@ -16,29 +16,48 @@ export const campo = (nome: string, rotulo: string, valor: unknown = '', tipo = 
 export const escolha = (nome: string, rotulo: string, opcoes: Record<string, string>, valor: string) =>
   `<label>${h(rotulo)}<select name="${nome}">${Object.entries(opcoes).map(([k, v]) => `<option value="${h(k)}"${k === valor ? ' selected' : ''}>${h(v)}</option>`).join('')}</select></label>`;
 export const linguas = { pt: 'Português', en: 'Inglês' };
-export const topo = (titulo: string, lado = '') => `<div class="topo"><h1>${h(titulo)}</h1>${lado}</div>`;
+/** Cabeçalho da tela: título, uma linha de apoio e as ações. */
+export const topo = (titulo: string, lado = '', apoio = '') => `<header class="topo"><div><h1>${h(titulo)}</h1>${apoio ? `<p>${apoio}</p>` : ''}</div>${lado ? `<div class="topo-acoes">${lado}</div>` : ''}</header>`;
 
-const itens = [
-  ['', 'Início', 'M4 11l8-7 8 7v9h-5v-6H9v6H4z'],
-  ['/clientes', 'Clientes', 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-2a7 7 0 0 1 14 0v2M16 3.5a4 4 0 0 1 0 7M18 14a7 7 0 0 1 4 5v2'],
-  ['/orcamentos', 'Orçamentos', 'M6 2h9l4 4v16H6zM10 11h6M10 15h6M10 7h2'],
-  ['/publicacoes', 'Publicações', 'M4 10v4h4l8 5V5L8 10zM19 9a5 5 0 0 1 0 6'],
-  ['/assinantes', 'Assinantes', 'M3 5h18v14H3zM3 6l9 7 9-7'],
-  ['/acessos', 'Acessos', 'M4 20V11M10 20V4M16 20v-7M22 20H2'],
-] as const;
+const desenho = {
+  inicio: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', clientes: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-2a7 7 0 0 1 14 0v2M16 3.5a4 4 0 0 1 0 7M18 14a7 7 0 0 1 4 5v2',
+  orcamentos: 'M6 2h9l4 4v16H6zM10 11h6M10 15h6M10 7h2', agenda: 'M4 5h16v16H4zM4 10h16M8 2v5M16 2v5', publicacoes: 'M4 10v4h4l8 5V5L8 10zM19 9a5 5 0 0 1 0 6',
+  programa: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l4 2', assinantes: 'M3 5h18v14H3zM3 6l9 7 9-7', acessos: 'M4 20V11M10 20V4M16 20v-7M22 20H2', historico: 'M4 4v5h5M4.5 9a8 8 0 1 1-.5 4M12 8v5l3 2',
+  ajustes: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', buscar: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5', mais: 'M12 5v14M5 12h14', menu: 'M4 7h16M4 12h16M4 17h16',
+  fechar: 'M6 6l12 12M18 6L6 18', recolher: 'M4 4h16v16H4zM9 4v16M15 9l-3 3 3 3', sair: 'M14 4h6v16h-6M10 8l-4 4 4 4M6 12h9', site: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18',
+  ia: 'M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 3v4M17 5h4', seta: 'M9 6l6 6-6 6', volta: 'M15 6l-6 6 6 6', copiar: 'M9 9h11v11H9zM5 15H4V4h11v1', enviar: 'M21 3L10 14M21 3l-7 18-4-7-7-4z', baixar: 'M12 4v11M7 11l5 5 5-5M4 20h16', apagar: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13', certo: 'M5 13l4 4L19 7', imagem: 'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 5M15.5 9.5h.01', telefone: 'M5 3h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4c-9 1-17-7-16-16z', alerta: 'M12 4l9 16H3zM12 10v4M12 17v.01',
+} as const;
+export type Icone = keyof typeof desenho;
+export const icone = (n: Icone) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${desenho[n]}"/></svg>`;
 
-const estilo = `@font-face{font-family:Nunito;src:url(/marca/nunito.woff2) format("woff2");font-weight:200 1000}:root{color-scheme:only light;--noite:#0a1633;--azul:#1f5ae4;--ciano:#02b2d4;--nevoa:#e8f1fc;--linha:#cbd8ea}*{box-sizing:border-box;min-width:0}html{-webkit-text-size-adjust:100%}body{margin:0;color:var(--noite);font:16px/1.5 Nunito,"Trebuchet MS",sans-serif;background:#f3f7fd}p{margin:0 0 8px}a{color:var(--azul)}h1{font-size:clamp(28px,4vw,38px);line-height:1.1;margin:0}h2{font-size:21px;line-height:1.2;margin:0 0 12px}
-.lado{position:fixed;inset:0 auto 0 0;width:226px;background:var(--noite);color:#fff;display:flex;flex-direction:column;padding:22px 14px 18px;z-index:5}.lado img{width:134px;margin:0 10px 26px;display:block}.lado nav{display:grid;gap:4px}.lado nav a{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 12px;border-radius:12px;color:#cfdaf2;font-weight:700;text-decoration:none}.lado nav a:hover{background:#182a57}.lado nav a[aria-current]{background:var(--azul);color:#fff}.lado svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.lado .quem{margin-top:auto;padding:0 12px;font-size:14px;color:#cfdaf2;overflow-wrap:anywhere}.lado .quem button{min-height:36px;padding:0;background:none;color:#7ff0ff;font-size:15px}
-main{max-width:1120px;margin:0 auto;padding:34px 28px 90px}.com main{margin-left:max(226px,calc((100vw - 1120px)/2 + 113px));}
-.topo{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;margin-bottom:24px}.cartao{background:#fff;border-radius:18px;padding:22px 24px;margin-bottom:16px}.duas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}.duas .cartao{margin:0}
-label{display:block;font-weight:700;margin:0 0 16px}input,select,textarea{display:block;width:100%;margin-top:5px;font:inherit;font-weight:400;color:inherit;background:#fff;border:1px solid #8a9ab5;border-radius:11px;padding:10px 12px;min-height:46px}textarea{min-height:92px;resize:vertical;field-sizing:content}input[type=checkbox]{display:inline-block;width:22px;height:22px;min-height:0;margin:0 10px 0 0;vertical-align:-5px;accent-color:var(--azul)}:focus-visible{outline:3px solid var(--ciano);outline-offset:2px}
-button,.botao{display:inline-flex;align-items:center;justify-content:center;font:inherit;font-weight:800;border:0;border-radius:23px;min-height:46px;padding:0 21px;background:var(--azul);color:#fff;cursor:pointer;text-decoration:none}.claro{background:var(--nevoa);color:var(--noite)}.risco{background:#a3121f}.grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:0 18px}.acoes{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
-.numeros{display:grid;grid-template-columns:repeat(auto-fit,minmax(136px,1fr));gap:12px;margin-bottom:16px}.numeros>*{background:#fff;border-radius:16px;padding:15px 17px;color:inherit;text-decoration:none;line-height:1.3}.numeros a:hover{box-shadow:inset 0 0 0 2px var(--azul)}.numeros b{display:block;font-size:31px;line-height:1.1}
-ul.lista{list-style:none;margin:0;padding:0}.lista a,.lista .linha{display:grid;grid-template-columns:1.2fr 1.6fr auto;gap:3px 20px;align-items:center;padding:14px 0;border-top:1px solid var(--linha);color:inherit;text-decoration:none}.lista li:first-child>*{border-top:0}.lista a:hover b{color:var(--azul)}.atrasado{color:#a3121f;font-weight:800}
-.selo{display:inline-block;border-radius:14px;padding:2px 11px;font-size:14px;font-weight:800;background:var(--nevoa)}.selo.bom{background:#cdf5e2;color:#05502f}.selo.aviso{background:#ffe9a8}.selo.ruim{background:#ffe0e0;color:#7a0000}
-summary{cursor:pointer;font-weight:800;padding:6px 0}details[open]>summary{margin-bottom:12px}.recado{background:var(--nevoa);border-radius:14px;padding:16px 18px;white-space:pre-line;overflow-wrap:anywhere;margin:0 0 16px}.alerta{background:#ffe3e3;color:#7a0000;border-radius:12px;padding:12px 16px;font-weight:700}.vazio{color:#45557d}
-@media(max-width:860px){.com main{margin-left:0;padding:20px 16px calc(96px + env(safe-area-inset-bottom))}.lado{inset:auto 0 0;width:auto;padding:6px 4px calc(6px + env(safe-area-inset-bottom));display:block}.lado img,.lado .quem{display:none}.lado nav{grid-template-columns:repeat(6,minmax(0,1fr));gap:0}.lado nav a{flex-direction:column;justify-content:center;gap:2px;min-height:52px;padding:0;font-size:11px}.lista a,.lista .linha{grid-template-columns:1fr;}.cartao{padding:18px}}
-@media(min-width:861px){.so-cel{display:none}}`;
+const menu: [string, [string, string, Icone][]][] = [
+  ['', [['', 'Início', 'inicio']]],
+  ['Comercial', [['/clientes', 'Clientes', 'clientes'], ['/orcamentos', 'Orçamentos', 'orcamentos'], ['/agenda', 'Agenda', 'agenda']]],
+  ['Conteúdo', [['/publicacoes', 'Publicações', 'publicacoes'], ['/programa', 'Programação', 'programa'], ['/assinantes', 'Assinantes', 'assinantes']]],
+  ['Gestão', [['/acessos', 'Acessos do site', 'acessos'], ['/historico', 'Histórico', 'historico'], ['/ajustes', 'Ajustes', 'ajustes']]],
+];
+const noDedo = ['', '/clientes', '/orcamentos', '/publicacoes'];
+export const criar: [string, string, Icone][] = [['/portal/clientes?novo', 'Cliente', 'clientes'], ['/portal/orcamentos?novo=', 'Orçamento', 'orcamentos'], ['/portal/publicacoes?nova', 'Publicação', 'publicacoes'], ['/portal/agenda?novo', 'Compromisso', 'agenda']];
+
+/** Número grande com rótulo; com endereço, abre o detalhe. */
+export const cifra = (n: string | number, rotulo: string, para = '', ic?: Icone, extra = '') => { const t = para ? 'a' : 'div'; return `<${t} class="cifra"${para ? ` href="${h(para)}"` : ''}>${ic ? `<i>${icone(ic)}</i>` : ''}<b>${h(n)}</b><span>${h(rotulo)}</span>${extra}</${t}>`; };
+export const vazio = (texto: string, acao = '') => `<div class="vazio"><p>${h(texto)}</p>${acao}</div>`;
+export const abas = (lista: [string, string, string][]) => `<div class="abas" role="tablist">${lista.map(([k, n], i) => `<button type="button" role="tab" data-aba="${k}" aria-selected="${!i}">${h(n)}</button>`).join('')}</div>${lista.map(([k, , c], i) => `<section class="painel" role="tabpanel" data-painel="${k}"${i ? ' data-oculto' : ''}>${c}</section>`).join('')}`;
+export const linhaTempo = (l: { quando: number; quem: string; texto: string }[]) => (l.length ? `<ol class="tempo">${l.map((a) => `<li><time>${h(new Date(a.quando).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' }))}</time><p>${h(a.texto)}</p><small>${h(a.quem)}</small></li>`).join('')}</ol>` : vazio('Nada registrado ainda.'));
+/** Mês em grade. Cada dia recebe os itens já prontos. */
+export const calendario = (mes: string, itens: Map<string, string[]>, para: (m: string) => string, novo: (d: string) => string) => {
+  const [a, m] = mes.split('-').map(Number), hj = hoje();
+  const vizinho = (n: number) => new Date(Date.UTC(a, m - 1 + n, 1, 12)).toISOString().slice(0, 7);
+  const ini = new Date(Date.UTC(a, m - 1, 1, 12)), folga = ini.getUTCDay(), dias = new Date(Date.UTC(a, m, 0, 12)).getUTCDate();
+  const total = Math.ceil((folga + dias) / 7) * 7;
+  const nome = ini.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  return `<div class="cal"><div class="cal-topo"><h2>${nome[0].toUpperCase()}${nome.slice(1)}</h2><nav><a class="redondo" href="${h(para(vizinho(-1)))}" aria-label="Mês anterior">${icone('volta')}</a><a class="botao claro curto" href="${h(para(hj.slice(0, 7)))}">Hoje</a><a class="redondo" href="${h(para(vizinho(1)))}" aria-label="Próximo mês">${icone('seta')}</a></nav></div>
+<div class="cal-dias" aria-hidden="true">${['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map((d) => `<span>${d}</span>`).join('')}</div><div class="cal-grade">${Array.from({ length: total }, (_, i) => {
+    const d = new Date(Date.UTC(a, m - 1, 1 - folga + i, 12)).toISOString().slice(0, 10), l = itens.get(d) ?? [];
+    return `<div class="cal-dia${d === hj ? ' hoje' : ''}${d.slice(0, 7) === mes ? '' : ' fora'}${l.length ? '' : ' livre'}" data-dia="${d}"><a class="cal-n" data-janela href="${h(novo(d))}" aria-label="Criar em ${h(dia(d))}"><span>${Number(d.slice(8))}</span><em>${h(new Date(`${d}T12:00:00Z`).toLocaleDateString('pt-BR', { weekday: 'long', timeZone: 'UTC' }))}</em></a>${l.join('')}</div>`;
+  }).join('')}</div></div>`;
+};
+export const mesCerto = (m: string | null) => (m && /^20\d\d-(0[1-9]|1[0-2])$/.test(m) ? m : hoje().slice(0, 7));
 
 export const cabecas = (n: string) => ({
   'Content-Type': 'text/html; charset=utf-8',
@@ -48,16 +67,18 @@ export const cabecas = (n: string) => ({
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'same-origin',
   'Strict-Transport-Security': 'max-age=31536000',
-  'Content-Security-Policy': `default-src 'none'; style-src 'nonce-${n}'; script-src 'nonce-${n}'; img-src 'self' data: blob:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`,
+  'Content-Security-Policy': `default-src 'none'; style-src 'self' 'nonce-${n}'; script-src 'self' 'nonce-${n}'; img-src 'self' data: blob:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`,
 });
 
-export interface Tela { titulo: string; corpo: string; quem?: string; aqui?: string; extra?: string; codigo?: string; status?: number; fora?: string }
-export const pagina = ({ titulo, corpo, quem, aqui, extra = '', codigo = '', status = 200, fora = '' }: Tela) => {
+export interface Tela { titulo: string; corpo: string; quem?: string; aqui?: string; extra?: string; status?: number; /** Folha de impressão: não abre em janela. */ cheia?: boolean }
+export const pagina = ({ titulo, corpo, quem, aqui, extra = '', status = 200, cheia }: Tela) => {
   const n = crypto.randomUUID();
-  const lado = quem ? `<aside class="lado tela"><img src="/marca/logo-claro.svg" alt="IndMeth"><nav>${itens.map(([c, nome, d]) => `<a href="/portal${c}"${c === aqui ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>${nome}</a>`).join('')}</nav><form class="quem" method="post" action="/portal/sair">${h(quem)}<br><button>Sair</button></form></aside>` : '';
-  const pwa = "if('serviceWorker' in navigator)navigator.serviceWorker.register('/portal/sw.js',{scope:'/portal'}).catch(()=>{});";
+  const elo = ([c, nome, ic]: [string, string, Icone]) => `<a href="/portal${c}" title="${h(nome)}"${c === aqui ? ' aria-current="page"' : ''}>${icone(ic)}<span>${h(nome)}</span><b class="conta" data-conta="${c.slice(1)}" hidden></b></a>`;
+  const moldura = quem ? `<aside class="lado" id="lado"><div class="marca"><a href="/portal" aria-label="Início"><img class="inteira" src="/marca/logo-claro.svg" alt="IndMeth"><img class="so-marca" src="/marca/simbolo-claro.png" alt=""></a></div><nav>${menu.map(([g, l]) => `${g ? `<h2>${g}</h2>` : ''}${l.map(elo).join('')}`).join('')}</nav><div class="pe"><a href="https://indmeth.com.br" target="_blank" rel="noopener" title="Abrir o site">${icone('site')}<span>Abrir o site</span></a><form method="post" action="/portal/sair" data-solto><button title="Sair">${icone('sair')}<span>Sair</span></button></form></div></aside>
+<header class="barra"><button type="button" class="redondo" id="recolher" aria-label="Recolher o menu">${icone('recolher')}</button><a class="barra-marca" href="/portal"><img src="/marca/logo.svg" alt="IndMeth"></a><button type="button" class="procura" id="procura">${icone('buscar')}<span>Buscar no portal</span><kbd>Ctrl K</kbd></button><details class="novo"><summary class="botao">${icone('mais')}<span>Criar</span></summary><div class="flutua">${criar.map(([u, t, ic]) => `<a data-janela href="${u}">${icone(ic)}${t}</a>`).join('')}</div></details><span class="eu" title="${h(quem)}">${h(quem.slice(0, 1).toUpperCase())}</span></header>
+<nav class="dedo" aria-label="Principal">${menu.flatMap(([, l]) => l).filter(([c]) => noDedo.includes(c)).map(elo).join('')}<button type="button" id="abrir-menu">${icone('menu')}<span>Menu</span></button></nav>` : '';
   return new Response(
-    `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="color-scheme" content="only light"><meta name="theme-color" content="#0a1633"><title>${h(titulo)} | Portal IndMeth</title><link rel="icon" href="/marca/portal-192.png"><link rel="apple-touch-icon" href="/marca/portal-180.png"><meta name="apple-mobile-web-app-title" content="Portal IndMeth"><link rel="manifest" href="/portal/manifest.webmanifest"><style nonce="${n}">${estilo}${extra}</style></head><body${quem ? ' class="com"' : ''}>${lado}<main>${corpo}</main>${fora}<script nonce="${n}">${pwa}${codigo}</script></body></html>`,
+    `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="color-scheme" content="only light"><meta name="theme-color" content="#0a1633"><title>${h(titulo)} | Portal IndMeth</title><link rel="icon" href="/marca/portal-192.png"><link rel="apple-touch-icon" href="/marca/portal-180.png"><meta name="apple-mobile-web-app-title" content="Portal IndMeth"><link rel="manifest" href="/portal/manifest.webmanifest"><link rel="stylesheet" href="/equipe/portal.css">${extra ? `<style nonce="${n}">${extra}</style>` : ''}<script src="/equipe/portal.js" defer></script></head><body${quem ? ' class="com"' : ' class="entrada"'}>${moldura}<main${cheia ? ' data-cheia' : ''}>${corpo}</main></body></html>`,
     { status, headers: cabecas(n) },
   );
 };

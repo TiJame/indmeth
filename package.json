@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build && node scripts/seguranca.mjs",
+    "build": "astro build && node scripts/equipe.mjs && node scripts/seguranca.mjs",
     "preview": "astro preview",
     "marca": "node scripts/gerar-marca.mjs",
     "verificar": "npm run -s testar && astro check && npm run -s build && node scripts/verificar.mjs",
@@ -16,12 +16,14 @@
     "testar": "tsc -p worker && node --test worker/*.test.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.25.0",
     "@fontsource-variable/nunito": "5.3.1",
     "astro": "7.5.3"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
     "@cloudflare/workers-types": "5.20261217.1",
+    "esbuild": "0.28.2",
     "sharp": "0.35.6",
     "typescript": "5.9.3",
     "wrangler": "4.177.0"

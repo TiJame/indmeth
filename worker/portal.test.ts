@@ -5,7 +5,9 @@ import { visita } from './acessos.ts';
 import { Banco, hoje } from './banco.ts';
 import { assinar, decidir, enviarNovidades } from './newsletter.ts';
 import { numero } from './orcamentos.ts';
+import { escapar, lerLigacao } from './linkedin.ts';
 import { portal } from './portal.ts';
+import { trabalhar } from './trabalho.ts';
 import { comPublicacoes, imagem, linkLinkedin } from './publicacoes.ts';
 
 const P = 'https://portal.indmeth.com.br', S = 'https://indmeth.com.br';
@@ -82,7 +84,7 @@ test('código: cinco tentativas, dez minutos e doze pedidos por hora', async () 
   assert.equal((await pedir('/portal/entrar', { email })).status, 429);
 });
 test('sem entrar, nenhuma tela nem gravação; de outro site, recusado', async () => {
-  for (const x of ['clientes', 'orcamentos', 'publicacoes', 'assinantes', 'acessos']) {
+  for (const x of ['clientes', 'orcamentos', 'agenda', 'publicacoes', 'programa', 'assinantes', 'acessos', 'historico', 'ajustes', 'busca', 'avisos', 'linkedin/conectar', 'linkedin/volta']) {
     assert.equal((await pedir(`/portal/${x}`)).status, 303, x);
     assert.equal((await pedir(`/portal/${x}`, { acao: 'criar', nome: 'A' })).status, 403, x);
     assert.equal((await pedir(`/portal/${x}`, undefined, '__Host-portal=' + 'a'.repeat(64))).status, 303, x);
@@ -219,4 +221,96 @@ test('aplicativo: manifesto e aviso de sem internet abrem sem entrar', async () 
   const m = await (await pedir('/portal/manifest.webmanifest')).json() as any;
   assert.deepEqual([m.display, m.scope, m.icons.length], ['standalone', '/portal', 3]);
   assert.equal((await pedir('/portal/sw.js')).headers.get('Service-Worker-Allowed'), '/portal');
+});
+
+const D = () => new Proxy({}, { get: (_, m: string) => async (...a: unknown[]) => structuredClone((banco as any)[m](...a)) }) as any;
+const saida = { noticia: -1, titulo_pt: 'Medir antes', titulo_en: 'Measure first', texto_pt: 'Texto (novo) #1', texto_en: 'New text', hashtags: ['indústria'], capa_pt: { titulo: 'Capa', apoio: 'a' }, capa_en: { titulo: 'Cover', apoio: 'b' }, paginas: [{ titulo: 'Um', texto: 'x' }], desenho: 'medidor', cena: 'Bancada' };
+test('IA: escreve o rascunho, refaz a pedido e, se falhar, guarda o motivo', async () => {
+  const { c } = await entrar(); env.ANTHROPIC_API_KEY = 'k';
+  let fim = 'end_turn', corpo: any;
+  globalThis.fetch = (async (_: unknown, o: any) => { corpo = JSON.parse(o.body); return Response.json({ id: 'm', type: 'message', role: 'assistant', model: corpo.model, stop_reason: fim, content: [{ type: 'text', text: JSON.stringify(saida) }], usage: { input_tokens: 1, output_tokens: 1 } }); }) as any;
+  assert.equal((await pedir('/portal/publicacoes', { acao: 'gerar', tipo: 'livre', data: hoje(), hora: '10:00' }, c)).status, 400);
+  const id = new URL(onde(await pedir('/portal/publicacoes', { acao: 'gerar', tipo: 'livre', pedido: 'cotação', data: hoje(), hora: '10:00' }, c)), P).searchParams.get('id')!;
+  assert.match(await (await pedir(`/portal/publicacoes?id=${id}`, undefined, c)).text(), /data-espera/);
+  assert.equal((await pedir('/portal/publicacoes', { id, acao: 'salvar', titulo_pt: 'x', texto_pt: 'y' }, c)).status, 409);
+  await trabalhar(env, D());
+  let p = banco.publicacao(id)!;
+  assert.deepEqual([p.estado, p.titulo_pt, p.hashtags, p.no_ar], ['rascunho', 'Medir antes', '#indústria', 0]);
+  assert.match(corpo.messages[0].content, /cotação/);
+  assert.match(await (await pedir(`/portal/publicacoes?id=${id}`, undefined, c)).text(), /data-estudio/);
+  fim = 'refusal';
+  await pedir('/portal/publicacoes', { id, acao: 'refazer', titulo_pt: 'Meu título', texto_pt: 'Meu texto', pedido: 'curto' }, c);
+  await trabalhar(env, D());
+  p = banco.publicacao(id)!;
+  assert.deepEqual([p.estado, p.titulo_pt, !!p.erro], ['rascunho', 'Meu título', true]);
+});
+test('programação: prepara só os dias ligados, uma vez, e nada sai sem aprovação', async () => {
+  const { c } = await entrar(), d: Record<string, string> = { ligada: '1', antes: '3' };
+  for (let i = 0; i < 7; i++) { d[`tipo${i}`] = 'livre'; d[`tema${i}`] = 'manutenção'; d[`hora${i}`] = '08:00'; }
+  assert.equal((await pedir('/portal/programa', { ...d, fontes: 'http://x.co/feed' }, c)).status, 400);
+  await pedir('/portal/programa', d, c);
+  const n = banco.publicacoes(false, 50).length;
+  assert.ok(n >= 3 && n <= 4, String(n));
+  banco.agendar();
+  assert.equal(banco.publicacoes(false, 50).length, n);
+  assert.ok(banco.publicacoes(false, 50).every((p) => p.estado === 'gerando' && !p.no_ar));
+});
+test('LinkedIn: conecta, cifra a chave, publica uma vez com as imagens e põe no site', async () => {
+  const { c } = await entrar(); env.LINKEDIN_CLIENT_ID = 'i'; env.LINKEDIN_CLIENT_SECRET = 's';
+  const chamadas: { u: string; o: any }[] = []; let posts = 201;
+  globalThis.fetch = (async (u: string, o: any = {}) => {
+    u = String(u); chamadas.push({ u, o });
+    if (u.includes('accessToken')) return Response.json({ access_token: 'SEGREDO', expires_in: 5_184_000 });
+    if (u.includes('organizationAcls')) return Response.json({ elements: [{ organization: 'urn:li:organization:7' }, { organization: 'urn:li:organization:8' }] });
+    if (u.includes('/organizations/')) return Response.json({ localizedName: u.endsWith('7') ? 'Outra' : 'IndMeth' });
+    if (u.includes('initializeUpload')) return Response.json({ value: { uploadUrl: 'https://up.teste/x', image: 'urn:li:image:1' } });
+    if (u.includes('/images/')) return Response.json({ status: 'AVAILABLE' });
+    if (u.endsWith('/posts')) return new Response(posts === 201 ? null : '{}', { status: posts, headers: { 'x-restli-id': 'urn:li:share:9' } });
+    return new Response('');
+  }) as any;
+  const ida = new URL(onde(await pedir('/portal/linkedin/conectar', undefined, c)));
+  assert.equal(ida.searchParams.get('redirect_uri'), `${P}/portal/linkedin/volta`);
+  assert.match(onde(await pedir('/portal/linkedin/volta?code=x&state=outro', undefined, c)), /vencido/);
+  const ida2 = new URL(onde(await pedir('/portal/linkedin/conectar', undefined, c)));
+  assert.match(onde(await pedir(`/portal/linkedin/volta?code=x&state=${ida2.searchParams.get('state')}`, undefined, c)), /ligado/);
+  assert.equal((await lerLigacao(env, D()))!.pagina.id, '8');
+  assert.ok(!banco.ajuste('linkedin').includes('SEGREDO'));
+  const id = await publicar(c, { imagem: jpeg, link: '', data: '2030-01-01' });
+  assert.equal((await pedir('/portal/publicacoes', { id, acao: 'arte', ordem: '1', imagem: jpeg }, c)).status, 200);
+  assert.equal((await pedir('/portal/publicacoes', { id, acao: 'arte', ordem: '50', imagem: jpeg }, c)).status, 400);
+  const base = { id, titulo_pt: 'T', texto_pt: 'Meta (dia) #1', hashtags: '#indústria', hora: '08:00' };
+  posts = 422;
+  await pedir('/portal/publicacoes', { ...base, acao: 'publicar' }, c); await trabalhar(env, D());
+  assert.deepEqual([banco.publicacao(id)!.estado, !!banco.publicacao(id)!.erro, banco.publicacao(id)!.no_ar], ['aprovada', true, 0]);
+  posts = 201; chamadas.length = 0;
+  await pedir('/portal/publicacoes', { ...base, acao: 'publicar' }, c); await trabalhar(env, D()); await trabalhar(env, D());
+  const p = banco.publicacao(id)!, idas = chamadas.filter((x) => x.u.endsWith('/posts'));
+  assert.equal(idas.length, 1);
+  const corpo = JSON.parse(idas[0].o.body);
+  assert.equal(corpo.author, 'urn:li:organization:8');
+  assert.equal(corpo.content.multiImage.images.length, 2);
+  assert.equal(corpo.commentary, 'Meta \\(dia\\) \\#1\n\n{hashtag|\\#|indústria}');
+  assert.deepEqual([p.estado, p.no_ar, p.link], ['publicada', 1, 'https://www.linkedin.com/feed/update/urn:li:share:9/']);
+  assert.equal(escapar('a_b*'), 'a\\_b\\*');
+});
+test('LinkedIn religado não solta publicação de data que já passou', async () => {
+  const { c } = await entrar(), id = await publicar(c, { link: '', data: '2026-01-10' });
+  await pedir('/portal/publicacoes', { id, titulo_pt: 'T', texto_pt: 'x', hora: '08:00', acao: 'aprovar' }, c);
+  banco.gravarAjuste('linkedin', 'x'); banco.agendar();
+  assert.deepEqual([banco.publicacao(id)!.estado, !!banco.publicacao(id)!.erro], ['aprovada', true]);
+  await pedir('/portal/publicacoes', { id, acao: 'mover', data: '2099-01-05' }, c);
+  assert.equal(banco.publicacao(id)!.erro, '');
+});
+test('agenda e quadro: compromisso, mover etapa e data, busca e contadores', async () => {
+  const { c } = await entrar(), cliente = await criar(c, { nome: 'Rui <b>' }), id = await publicar(c, { link: '', data: '2030-02-10' });
+  await pedir('/portal/agenda', { titulo: 'Visita', data: hoje(), hora: '09:00', cliente }, c);
+  const a = await (await pedir('/portal/agenda', undefined, c)).text();
+  assert.ok(a.includes('Visita') && !a.includes('Rui <b>'));
+  assert.equal((await pedir('/portal/clientes', { acao: 'mover', chave: cliente, etapa: 'marcada' }, c)).status, 200);
+  assert.equal((await pedir('/portal/clientes', { acao: 'mover', chave: cliente, etapa: 'x' }, c)).status, 400);
+  assert.equal((await pedir('/portal/publicacoes', { acao: 'mover', id, data: '2030-02-11' }, c)).status, 200);
+  assert.equal(banco.publicacao(id)!.data, '2030-02-11');
+  assert.match(await (await pedir('/portal/busca?q=rui', undefined, c)).text(), /Rui &#60;b&#62;/);
+  assert.deepEqual(await (await pedir('/portal/avisos', undefined, c)).json(), { clientes: 0, publicacoes: 1, agenda: 1 });
+  assert.match(await (await pedir('/portal/historico', undefined, c)).text(), /Visita/);
 });

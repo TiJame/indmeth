@@ -10,7 +10,7 @@ const cookie = (pedido: Request) => (pedido.headers.get('Cookie') ?? '').match(/
 const biscoito = (v: string, prazo: number) => `__Host-portal=${v}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=${prazo}`;
 
 /** contato@ sempre pode entrar; outros e-mails ficam em PORTAL_EMAILS, separados por vírgula. */
-const autorizados = (env: Ambiente) => ['contato@indmeth.com.br', ...(env.PORTAL_EMAILS ?? '').split(',')].map((e) => e.trim().toLowerCase()).filter(Boolean);
+export const autorizados = (env: Ambiente) => ['contato@indmeth.com.br', ...(env.PORTAL_EMAILS ?? '').split(',')].map((e) => e.trim().toLowerCase()).filter(Boolean);
 
 export const quemEntrou = async (pedido: Request, env: Ambiente) => {
   const c = cookie(pedido);

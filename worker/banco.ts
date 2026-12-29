@@ -2,7 +2,15 @@
 import type { Ambiente } from './contato.ts';
 
 export interface Sql { exec(comando: string, ...valores: any[]): { toArray(): Record<string, any>[] } }
-export interface Publicacao { id: string; data: string; titulo_pt: string; titulo_en: string; texto_pt: string; texto_en: string; link: string; imagem: string; no_ar: number; enviar: number; enviada: string }
+export interface Publicacao { id: string; data: string; titulo_pt: string; titulo_en: string; texto_pt: string; texto_en: string; link: string; imagem: string; no_ar: number; enviar: number; enviada: string; imagem_en: string }
+export type EstadoPauta = 'gerando' | 'falhou' | 'rascunho' | 'aprovada' | 'fila' | 'publicando' | 'publicada';
+/** O que o LinkedIn e a IA precisam saber de cada publicação. */
+export interface Pauta { estado: EstadoPauta; tipo: string; origem: string; pedido: string; hora: string; slides: string; hashtags: string; arte: string; fontes: string; urn: string; erro: string; publicada: string; mudou: number }
+export type Post = Publicacao & Pauta;
+export interface Atividade { quando: number; quem: string; tipo: string; ref: string; texto: string }
+export interface Compromisso { id: string; data: string; hora: string; titulo: string; nota: string; cliente: string; feito: number }
+export interface DiaPrograma { tipo: string; tema: string; hora: string }
+export interface Programa { ligada: boolean; antes: number; dias: DiaPrograma[] }
 export interface Assinante { id: string; email: string; idioma: 'pt' | 'en'; estado: 'pendente' | 'ativo' | 'saiu'; token: string; criado: string }
 export interface Visita { visitante: string; caminho: string; origem: string; campanha: string; idioma: string; pais: string; cidade: string; aparelho: string; navegador: string }
 export interface Orcamento { id: string; numero: string; cliente: string; estado: string; dados: string; criado: string; alterado: string }
@@ -22,15 +30,35 @@ CREATE TABLE IF NOT EXISTS envios(publicacao TEXT, assinante TEXT, quando INTEGE
 CREATE TABLE IF NOT EXISTS visitas(dia TEXT, visitante TEXT, caminho TEXT, origem TEXT, campanha TEXT, idioma TEXT, pais TEXT, cidade TEXT, aparelho TEXT, navegador TEXT);
 CREATE INDEX IF NOT EXISTS visitas_dia ON visitas(dia);
 CREATE TABLE IF NOT EXISTS sal(dia TEXT PRIMARY KEY, valor TEXT);
-CREATE TABLE IF NOT EXISTS orcamentos(id TEXT PRIMARY KEY, numero TEXT UNIQUE, cliente TEXT, estado TEXT, dados TEXT, criado TEXT, alterado TEXT);`;
+CREATE TABLE IF NOT EXISTS orcamentos(id TEXT PRIMARY KEY, numero TEXT UNIQUE, cliente TEXT, estado TEXT, dados TEXT, criado TEXT, alterado TEXT);
+CREATE TABLE IF NOT EXISTS pauta(publicacao TEXT PRIMARY KEY, estado TEXT, tipo TEXT DEFAULT '', origem TEXT DEFAULT '', pedido TEXT DEFAULT '', hora TEXT DEFAULT '', slides TEXT DEFAULT '[]', hashtags TEXT DEFAULT '', arte TEXT DEFAULT '{}', fontes TEXT DEFAULT '[]', urn TEXT DEFAULT '', erro TEXT DEFAULT '', publicada TEXT DEFAULT '', mudou INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS artes(publicacao TEXT, ordem INTEGER, imagem TEXT, PRIMARY KEY(publicacao, ordem));
+CREATE TABLE IF NOT EXISTS ajustes(chave TEXT PRIMARY KEY, valor TEXT);
+CREATE TABLE IF NOT EXISTS atividades(quando INTEGER, quem TEXT, tipo TEXT, ref TEXT, texto TEXT);
+CREATE INDEX IF NOT EXISTS atividades_ref ON atividades(ref, quando);
+CREATE INDEX IF NOT EXISTS atividades_quando ON atividades(quando);
+CREATE TABLE IF NOT EXISTS compromissos(id TEXT PRIMARY KEY, data TEXT, hora TEXT, titulo TEXT, nota TEXT, cliente TEXT, feito INTEGER DEFAULT 0);
+CREATE INDEX IF NOT EXISTS compromissos_data ON compromissos(data);`;
+
+/** Data e hora de Brasília: 2026-12-29 14:05. */
+export const agora = () => new Date(Date.now() - 3 * 3_600_000).toISOString().slice(0, 16).replace('T', ' ');
+export const maisDias = (d: string, n: number) => new Date(Date.parse(`${d}T12:00:00Z`) + n * DIA).toISOString().slice(0, 10);
+const instante = (data: string, hora: string) => Date.parse(`${data}T${hora || '09:00'}:00-03:00`);
+/** Lugares das imagens de uma publicação: 1 a 9 são as páginas do carrossel. */
+export const FUNDO = -1, CAPA_EN = 100;
+
+const POST = `SELECT p.*, coalesce((SELECT imagem FROM artes WHERE publicacao = p.id AND ordem = ${CAPA_EN}), '') imagem_en,
+coalesce(a.estado, CASE WHEN p.link <> '' THEN 'publicada' ELSE 'rascunho' END) estado, coalesce(a.tipo,'') tipo, coalesce(a.origem,'') origem, coalesce(a.pedido,'') pedido, coalesce(a.hora,'') hora, coalesce(a.slides,'[]') slides, coalesce(a.hashtags,'') hashtags, coalesce(a.arte,'{}') arte, coalesce(a.fontes,'[]') fontes, coalesce(a.urn,'') urn, coalesce(a.erro,'') erro, coalesce(a.publicada,'') publicada, coalesce(a.mudou,0) mudou
+FROM publicacoes p LEFT JOIN pauta a ON a.publicacao = p.id`;
 
 export const cortes = ['caminho', 'origem', 'campanha', 'pais', 'cidade', 'aparelho', 'navegador', 'idioma'] as const;
 export type Corte = (typeof cortes)[number];
 
 export class Banco {
   sql: Sql;
-  constructor(sql: Sql) {
-    this.sql = sql;
+  private despertar: (quando: number) => void;
+  constructor(sql: Sql, despertar: (quando: number) => void = () => {}) {
+    this.sql = sql; this.despertar = despertar;
     for (const c of tabelas.split(';')) if (c.trim()) sql.exec(c);
   }
   private um(comando: string, ...v: any[]) { return this.sql.exec(comando, ...v).toArray()[0]; }
@@ -59,8 +87,8 @@ export class Banco {
   fecharSessao(resumo: string) { this.sql.exec('DELETE FROM sessoes WHERE resumo = ?', resumo); }
 
   // Publicações
-  publicacoes(soNoAr = false, limite = 200) { return this.todos<Publicacao>(`SELECT * FROM publicacoes ${soNoAr ? 'WHERE no_ar = 1' : ''} ORDER BY data DESC, rowid DESC LIMIT ?`, limite); }
-  publicacao(i: string) { return (this.um('SELECT * FROM publicacoes WHERE id = ?', i) as Publicacao | undefined) ?? null; }
+  publicacoes(soNoAr = false, limite = 200) { return this.todos<Post>(`${POST} ${soNoAr ? 'WHERE p.no_ar = 1' : ''} ORDER BY p.data DESC, p.rowid DESC LIMIT ?`, limite); }
+  publicacao(i: string) { return (this.um(`${POST} WHERE p.id = ?`, i) as Post | undefined) ?? null; }
   gravarPublicacao(p: Pick<Publicacao, 'data' | 'titulo_pt' | 'titulo_en' | 'texto_pt' | 'texto_en' | 'link' | 'no_ar'>, i?: string) {
     const v = [p.data, p.titulo_pt, p.titulo_en, p.texto_pt, p.texto_en, p.link, p.no_ar];
     if (i) { this.sql.exec('UPDATE publicacoes SET data=?, titulo_pt=?, titulo_en=?, texto_pt=?, texto_en=?, link=?, no_ar=? WHERE id=?', ...v, i); return i; }
@@ -68,19 +96,91 @@ export class Banco {
     this.sql.exec('INSERT INTO publicacoes(data, titulo_pt, titulo_en, texto_pt, texto_en, link, no_ar, id) VALUES(?,?,?,?,?,?,?,?)', ...v, novo);
     return novo;
   }
-  trocarImagem(publicacao: string, dados: ArrayBuffer | null) {
-    const antiga = this.publicacao(publicacao)?.imagem;
+  private guardarImagem(antiga: string | undefined, dados: ArrayBuffer | null) {
     if (antiga) this.sql.exec('DELETE FROM imagens WHERE id = ?', antiga);
     const nova = dados ? id() : '';
     if (dados) this.sql.exec('INSERT INTO imagens VALUES(?,?)', nova, dados);
-    this.sql.exec('UPDATE publicacoes SET imagem = ? WHERE id = ?', nova, publicacao);
+    return nova;
+  }
+  trocarImagem(publicacao: string, dados: ArrayBuffer | null) {
+    this.sql.exec('UPDATE publicacoes SET imagem = ? WHERE id = ?', this.guardarImagem(this.publicacao(publicacao)?.imagem, dados), publicacao);
   }
   imagem(i: string): ArrayBuffer | null { return this.um('SELECT dados FROM imagens WHERE id = ?', i)?.dados ?? null; }
+  artes(publicacao: string) { return this.todos<{ ordem: number; imagem: string }>('SELECT ordem, imagem FROM artes WHERE publicacao = ? ORDER BY ordem', publicacao); }
+  trocarArte(publicacao: string, ordem: number, dados: ArrayBuffer | null) {
+    const nova = this.guardarImagem(this.um('SELECT imagem FROM artes WHERE publicacao = ? AND ordem = ?', publicacao, ordem)?.imagem, dados);
+    if (nova) this.sql.exec('INSERT OR REPLACE INTO artes VALUES(?,?,?)', publicacao, ordem, nova);
+    else this.sql.exec('DELETE FROM artes WHERE publicacao = ? AND ordem = ?', publicacao, ordem);
+    return nova;
+  }
   apagarPublicacao(i: string) {
     this.trocarImagem(i, null);
-    this.sql.exec('DELETE FROM envios WHERE publicacao = ?', i);
-    this.sql.exec('DELETE FROM publicacoes WHERE id = ?', i);
+    for (const a of this.artes(i)) this.trocarArte(i, a.ordem, null);
+    for (const [t, c] of [['envios', 'publicacao'], ['pauta', 'publicacao'], ['atividades', 'ref'], ['publicacoes', 'id']]) this.sql.exec(`DELETE FROM ${t} WHERE ${c} = ?`, i);
   }
+  /** Muda só o que veio. O estado novo marca a hora, para achar o que ficou parado. */
+  gravarPauta(i: string, p: Partial<Omit<Pauta, 'mudou'>>) {
+    const antes = this.publicacao(i);
+    if (!antes) return;
+    this.sql.exec('INSERT OR IGNORE INTO pauta(publicacao, estado) VALUES(?,?)', i, antes.estado);
+    const nomes = (Object.keys(p) as (keyof typeof p)[]).filter((k) => ['estado', 'tipo', 'origem', 'pedido', 'hora', 'slides', 'hashtags', 'arte', 'fontes', 'urn', 'erro', 'publicada'].includes(k));
+    if (nomes.length) this.sql.exec(`UPDATE pauta SET ${nomes.map((k) => `${k} = ?`).join()}${p.estado ? ', mudou = ?' : ''} WHERE publicacao = ?`, ...nomes.map((k) => p[k]), ...(p.estado ? [Date.now()] : []), i);
+  }
+  /** Só um pedido por vez toma a publicação para si. */
+  tomar(i: string, de: EstadoPauta, para: EstadoPauta) {
+    if (this.publicacao(i)?.estado !== de) return false;
+    this.gravarPauta(i, { estado: para });
+    return true;
+  }
+  pedirTexto(p: { data: string; hora: string; tipo: string; pedido: string; origem: string }) {
+    const i = this.gravarPublicacao({ data: p.data, titulo_pt: 'Preparando...', titulo_en: '', texto_pt: '', texto_en: '', link: '', no_ar: 0 });
+    this.gravarPauta(i, { estado: 'gerando', tipo: p.tipo, pedido: p.pedido, origem: p.origem, hora: p.hora });
+    this.acordar();
+    return i;
+  }
+  porFazer() { return this.todos<Post>(`${POST} WHERE a.estado IN ('gerando', 'fila') ORDER BY a.mudou LIMIT 10`); }
+  acordar() { this.despertar(Date.now()); }
+
+  // Programação e fila
+  programa(): Programa {
+    const p = this.ajuste('programa');
+    return p ? JSON.parse(p) : { ligada: false, antes: 2, dias: Array.from({ length: 7 }, () => ({ tipo: '', tema: '', hora: '09:00' })) };
+  }
+  /** Passa o que venceu para a fila, prepara os próximos dias e acorda na hora certa. */
+  agendar() {
+    const velho = Date.now() - 20 * 60_000, [d, h] = agora().split(' '), p = this.programa();
+    this.sql.exec("UPDATE pauta SET estado = 'aprovada', erro = 'A publicação parou no meio. Veja na página do LinkedIn se ela saiu antes de tentar de novo.' WHERE estado = 'publicando' AND mudou < ?", velho);
+    if (this.ajuste('linkedin')) for (const x of this.todos<{ id: string; data: string; hora: string }>("SELECT q.id, q.data, b.hora FROM publicacoes q JOIN pauta b ON b.publicacao = q.id WHERE b.estado = 'aprovada' AND b.erro = '' AND q.data || ' ' || b.hora <= ?", `${d} ${h}`)) {
+      // Data que passou com o LinkedIn desligado não sai de surpresa quando ele volta.
+      const passou = instante(x.data, x.hora) < Date.now() - 6 * 3_600_000;
+      this.gravarPauta(x.id, passou ? { erro: 'A data passou sem o LinkedIn conectado. Escolha outra data ou publique agora.' } : { estado: 'fila' });
+    }
+    if (p.ligada && h >= '06:00') for (let k = 0; k <= p.antes; k++) {
+      const quando = maisDias(d, k), x = p.dias[new Date(`${quando}T12:00:00Z`).getUTCDay()];
+      if (!x?.tipo || this.ajuste(`auto:${quando}`)) continue;
+      this.gravarAjuste(`auto:${quando}`, '1');
+      this.pedirTexto({ data: quando, hora: x.hora, tipo: x.tipo, pedido: x.tema, origem: 'programa' });
+    }
+    this.sql.exec("DELETE FROM ajustes WHERE chave LIKE 'auto:%' AND chave < ?", `auto:${maisDias(d, -2)}`);
+    if (this.um("SELECT count(*) n FROM pauta WHERE estado IN ('gerando', 'fila')").n) return this.acordar();
+    const prox = this.ajuste('linkedin') && this.um("SELECT q.data, b.hora FROM publicacoes q JOIN pauta b ON b.publicacao = q.id WHERE b.estado = 'aprovada' AND b.erro = '' ORDER BY q.data, b.hora LIMIT 1");
+    if (prox) this.despertar(Math.max(Date.now() + 1000, instante(prox.data, prox.hora)));
+  }
+
+  // Ajustes, histórico e compromissos
+  ajuste(k: string): string { return this.um('SELECT valor FROM ajustes WHERE chave = ?', k)?.valor ?? ''; }
+  gravarAjuste(k: string, v: string) { if (v) this.sql.exec('INSERT OR REPLACE INTO ajustes VALUES(?,?)', k, v); else this.sql.exec('DELETE FROM ajustes WHERE chave = ?', k); }
+  anotar(quem: string, tipo: string, ref: string, texto: string) { this.sql.exec('INSERT INTO atividades VALUES(?,?,?,?,?)', Date.now(), quem, tipo, ref, texto.slice(0, 400)); }
+  historico(ref = '', tipo = '', limite = 60) { return this.todos<Atividade>(`SELECT * FROM atividades WHERE (? = '' OR ref = ?) AND (? = '' OR tipo = ?) ORDER BY quando DESC, rowid DESC LIMIT ?`, ref, ref, tipo, tipo, limite); }
+  esquecer(ref: string) { this.sql.exec('DELETE FROM atividades WHERE ref = ?', ref); this.sql.exec("UPDATE compromissos SET cliente = '' WHERE cliente = ?", ref); }
+  compromissos(de: string, ate: string) { return this.todos<Compromisso>('SELECT * FROM compromissos WHERE data >= ? AND data <= ? ORDER BY data, hora', de, ate); }
+  compromisso(i: string) { return (this.um('SELECT * FROM compromissos WHERE id = ?', i) as Compromisso | undefined) ?? null; }
+  gravarCompromisso(c: Omit<Compromisso, 'id'>, i?: string) {
+    const novo = i ?? id();
+    this.sql.exec('INSERT OR REPLACE INTO compromissos(id, data, hora, titulo, nota, cliente, feito) VALUES(?,?,?,?,?,?,?)', novo, c.data, c.hora, c.titulo, c.nota, c.cliente, c.feito);
+    return novo;
+  }
+  apagarCompromisso(i: string) { this.sql.exec('DELETE FROM compromissos WHERE id = ?', i); }
 
   // Assinantes e envio
   /** Devolve quem deve receber a confirmação. Nada a fazer: null. */
@@ -111,6 +211,8 @@ export class Banco {
     return null;
   }
   anotarEnvio(publicacao: string, assinante: string) { this.sql.exec('INSERT OR IGNORE INTO envios VALUES(?,?,?)', publicacao, assinante, Date.now()); }
+  recebeu(assinante: string) { return this.todos<{ titulo_pt: string; quando: number; id: string }>('SELECT p.titulo_pt, p.id, e.quando FROM envios e JOIN publicacoes p ON p.id = e.publicacao WHERE e.assinante = ? ORDER BY e.quando DESC LIMIT 50', assinante); }
+  assinante(i: string) { return (this.um('SELECT * FROM assinantes WHERE id = ?', i) as Assinante | undefined) ?? null; }
   enviados(publicacao: string): number { return this.um('SELECT count(*) n FROM envios WHERE publicacao = ?', publicacao).n; }
 
   // Acessos
@@ -122,13 +224,14 @@ export class Banco {
     return this.um('SELECT valor FROM sal WHERE dia = ?', d).valor;
   }
   anotarVisita(v: Visita) { this.sql.exec('INSERT INTO visitas VALUES(?,?,?,?,?,?,?,?,?,?)', hoje(), v.visitante, v.caminho, v.origem, v.campanha, v.idioma, v.pais, v.cidade, v.aparelho, v.navegador); }
-  acessos(dias: number) {
+  acessos(dias: number, corte?: Corte, valor = '') {
     const de = hoje(dias - 1), antes = hoje(dias * 2 - 1);
-    const total = (a: string, b: string) => this.um('SELECT count(*) paginas, count(DISTINCT visitante) pessoas FROM visitas WHERE dia >= ? AND dia < ?', a, b) as { paginas: number; pessoas: number };
+    const so = corte && cortes.includes(corte) ? `AND ${corte} = ?` : '', v = so ? [valor] : [];
+    const total = (a: string, b: string) => this.um(`SELECT count(*) paginas, count(DISTINCT visitante) pessoas FROM visitas WHERE dia >= ? AND dia < ? ${so}`, a, b, ...v) as { paginas: number; pessoas: number };
     return {
       agora: total(de, '9999'), antes: total(antes, de),
-      porDia: this.todos<{ dia: string; pessoas: number; paginas: number }>('SELECT dia, count(DISTINCT visitante) pessoas, count(*) paginas FROM visitas WHERE dia >= ? GROUP BY dia', de),
-      cortes: Object.fromEntries(cortes.map((c) => [c, this.todos<{ nome: string; n: number }>(`SELECT ${c} nome, count(DISTINCT visitante) n FROM visitas WHERE dia >= ? AND ${c} <> '' GROUP BY ${c} ORDER BY n DESC, nome LIMIT 10`, de)])) as Record<Corte, { nome: string; n: number }[]>,
+      porDia: this.todos<{ dia: string; pessoas: number; paginas: number }>(`SELECT dia, count(DISTINCT visitante) pessoas, count(*) paginas FROM visitas WHERE dia >= ? ${so} GROUP BY dia`, de, ...v),
+      cortes: Object.fromEntries(cortes.map((c) => [c, this.todos<{ nome: string; n: number }>(`SELECT ${c} nome, count(DISTINCT visitante) n FROM visitas WHERE dia >= ? AND ${c} <> '' ${so} GROUP BY ${c} ORDER BY n DESC, nome LIMIT 10`, de, ...v)])) as Record<Corte, { nome: string; n: number }[]>,
     };
   }
 
@@ -150,13 +253,15 @@ export class Banco {
       pessoas: n('SELECT count(DISTINCT visitante) n FROM visitas WHERE dia >= ?', hoje(6)),
       ativos: n("SELECT count(*) n FROM assinantes WHERE estado = 'ativo'"),
       enviados: n("SELECT count(*) n FROM orcamentos WHERE estado = 'enviado'"),
-      rascunhos: n('SELECT count(*) n FROM publicacoes WHERE no_ar = 0'),
+      revisar: n("SELECT count(*) n FROM pauta WHERE estado IN ('rascunho', 'falhou') OR (estado = 'aprovada' AND erro <> '')"),
+      hoje: n('SELECT count(*) n FROM compromissos WHERE feito = 0 AND data <= ?', hoje()),
     };
   }
   /** Prazos da página de privacidade: visitas por 13 meses, pedido sem confirmação por 7 dias. */
   limpar() {
     this.sql.exec('DELETE FROM visitas WHERE dia < ?', hoje(395));
     this.sql.exec("DELETE FROM assinantes WHERE estado = 'pendente' AND criado < ?", hoje(7));
+    this.sql.exec('DELETE FROM atividades WHERE quando < ?', Date.now() - 730 * DIA);
     this.sql.exec('DELETE FROM sessoes WHERE vence < ?', Date.now());
     this.sql.exec('DELETE FROM codigos WHERE criado < ?', Date.now() - 3_600_000);
   }
@@ -166,3 +271,5 @@ type Metodos = { [K in keyof Banco as Banco[K] extends (...a: any[]) => any ? K 
 export type Dados = { [K in keyof Metodos]: (...a: Parameters<Metodos[K]>) => Promise<ReturnType<Metodos[K]>> };
 export const dados = (env: Ambiente) =>
   new Proxy({}, { get: (_, m) => (...a: unknown[]) => env.DADOS.get(env.DADOS.idFromName('indmeth'), { locationHint: 'sam' }).chamar(m as string, a) }) as Dados;
+/** O mesmo contrato, para quem já está dentro do banco. */
+export const perto = (b: Banco) => new Proxy({}, { get: (_, m) => async (...a: unknown[]) => (b as any)[m](...a) }) as Dados;

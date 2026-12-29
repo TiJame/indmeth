@@ -3,7 +3,7 @@ import { dados, type Assinante } from './banco.ts';
 import { ehEmail, limpar, mandar, responder, type Ambiente } from './contato.ts';
 import { caixa, carta, seguro, type Mensagem } from './emails.ts';
 import { casaPublicacoes, nasLinguas } from './publicacoes.ts';
-import { cabecas, dia, ehId, erro, h, ir, limpo, pagina, topo } from './tela.ts';
+import { cabecas, cifra, dia, ehId, erro, h, icone, ir, limpo, pagina, topo, vazio } from './tela.ts';
 
 /** O plano gratuito do Resend permite 100 por dia; o resto fica para contatos e códigos. */
 const POR_VEZ = 25, POR_DIA = 70;
@@ -74,15 +74,24 @@ export const enviarNovidades = async (env: Ambiente) => {
 };
 
 const nomes = { ativo: 'Confirmados', pendente: 'Aguardando confirmação', saiu: 'Saíram' } as const;
-export const assinantes = async (_busca: URLSearchParams, forma: URLSearchParams | null, env: Ambiente, quem: string) => {
+const seloDe = (x: Assinante) => `<span class="selo ${x.estado === 'ativo' ? 'bom' : x.estado === 'pendente' ? 'aviso' : ''}">${{ ativo: 'Confirmado', pendente: 'Aguardando', saiu: 'Saiu' }[x.estado]}</span>`;
+export const assinantes = async (busca: URLSearchParams, forma: URLSearchParams | null, env: Ambiente, quem: string) => {
+  const d = dados(env);
   if (forma) {
     const i = limpo(forma, 'id');
     if (!ehId(i)) return erro(400, 'Assinante inválido.');
-    await dados(env).apagarAssinante(i);
+    await d.apagarAssinante(i);
+    await d.anotar(quem, 'assinante', '', 'Assinante apagado');
     return ir('/portal/assinantes');
   }
-  const todos = await dados(env).assinantes();
+  if (busca.has('id')) {
+    const i = busca.get('id'), x = ehId(i) ? await d.assinante(i) : null;
+    if (!x) return erro(404, 'Assinante não encontrado.');
+    const recebeu = await d.recebeu(x.id);
+    return pagina({ titulo: x.email, quem, aqui: '/assinantes', corpo: `${topo(x.email, seloDe(x), h(`Desde ${dia(x.criado)} · ${x.idioma === 'en' ? 'inglês' : 'português'}`))}<section class="cartao"><h2>O que recebeu</h2>${recebeu.length ? `<ul class="lista">${recebeu.map((p) => `<li><a data-janela href="/portal/publicacoes?id=${p.id}"><span class="txt"><b>${h(p.titulo_pt)}</b><small>${h(new Date(p.quando).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'long' }))}</small></span></a></li>`).join('')}</ul>` : vazio('Nenhuma newsletter enviada para este e-mail.')}</section><form method="post" action="/portal/assinantes"><input type="hidden" name="id" value="${x.id}"><div class="rodape"><button class="risco leve" data-confirma="Apagar este assinante e o histórico de envios?">${icone('apagar')}Apagar</button></div></form>` });
+  }
+  const todos = await d.assinantes();
   const em = (e: string) => todos.filter((x) => x.estado === e);
-  return pagina({ titulo: 'Assinantes', quem, aqui: '/assinantes', corpo: `${topo('Assinantes')}<div class="numeros">${Object.entries(nomes).map(([e, n]) => `<div><b>${em(e).length}</b>${n}</div>`).join('')}</div>${todos.length ? '' : '<p class="cartao vazio">Ninguém assinou ainda. O formulário fica na página inicial e em Publicações.</p>'}
-${Object.entries(nomes).filter(([e]) => em(e).length).map(([e, n]) => `<section class="cartao"><h2>${n}</h2><ul class="lista">${em(e).map((x) => `<li><div class="linha"><b>${h(x.email)}</b><span>${h(dia(x.criado, 'pt', 'medium'))} · ${x.idioma === 'en' ? 'inglês' : 'português'}</span><form method="post" action="/portal/assinantes"><input type="hidden" name="id" value="${x.id}"><button class="claro" aria-label="Apagar ${h(x.email)}">Apagar</button></form></div></li>`).join('')}</ul></section>`).join('')}` });
+  return pagina({ titulo: 'Assinantes', quem, aqui: '/assinantes', corpo: `${topo('Assinantes', `<label class="filtro">${icone('buscar')}<input type="search" data-filtra="tbody tr" placeholder="Filtrar" aria-label="Filtrar assinantes"></label>`, 'Quem pediu para receber as publicações por e-mail.')}<div class="cifras">${cifra(em('ativo').length, 'confirmados', '', 'certo')}${cifra(em('pendente').length, 'aguardando confirmação', '', 'programa')}${cifra(em('saiu').length, 'saíram', '', 'sair')}</div>
+${todos.length ? `<div class="chips" data-chips="tbody tr"><button type="button" aria-pressed="true" data-chip="">Todos ${todos.length}</button>${Object.entries(nomes).filter(([e]) => em(e).length).map(([e, n]) => `<button type="button" aria-pressed="false" data-chip="${e}">${n} ${em(e).length}</button>`).join('')}</div><section class="cartao sem-margem"><table class="tabela"><thead><tr><th>E-mail</th><th>Desde</th><th>Idioma</th><th>Situação</th></tr></thead><tbody>${todos.map((x) => `<tr data-grupo="${x.estado}" data-texto="${h(x.email)}"><td data-r="E-mail"><a data-janela href="/portal/assinantes?id=${x.id}">${h(x.email)}</a></td><td data-r="Desde">${h(dia(x.criado, 'pt', 'medium'))}</td><td data-r="Idioma">${x.idioma === 'en' ? 'Inglês' : 'Português'}</td><td data-r="Situação">${seloDe(x)}</td></tr>`).join('')}</tbody></table></section>` : vazio('Ninguém assinou ainda. O formulário fica na página inicial e em Publicações.')}` });
 };

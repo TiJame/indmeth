@@ -1,13 +1,22 @@
 import { DurableObject } from 'cloudflare:workers';
 import { visita } from './acessos.ts';
-import { Banco, dados } from './banco.ts';
+import { Banco, dados, perto } from './banco.ts';
 import { enviarFila, receber, type Ambiente } from './contato.ts';
 import { assinar, decidir, enviarNovidades } from './newsletter.ts';
 import { portal } from './portal.ts';
 import { casaPublicacoes, comPublicacoes, imagem } from './publicacoes.ts';
+import { trabalhar } from './trabalho.ts';
 
 export class Dados extends DurableObject<Ambiente> {
-  banco = new Banco(this.ctx.storage.sql);
+  private vez: Promise<unknown> = Promise.resolve();
+  banco = new Banco(this.ctx.storage.sql, (quando) => { this.vez = this.vez.then(() => this.marcar(quando)).catch((e) => console.error('despertador', String(e))); this.ctx.waitUntil(this.vez); });
+  /** Um só despertador: vale o horário mais próximo. */
+  private async marcar(quando: number) {
+    const ja = await this.ctx.storage.getAlarm();
+    if (ja === null || quando < ja) await this.ctx.storage.setAlarm(quando);
+  }
+  /** IA e LinkedIn trabalham aqui: tem até 15 minutos e segue mesmo com o portal fechado. */
+  async alarm() { await trabalhar(this.env, perto(this.banco)); }
   chamar(metodo: string, args: unknown[]) {
     if (!Object.hasOwn(Banco.prototype, metodo) || metodo === 'constructor') throw new Error('método inválido');
     return (this.banco as any)[metodo](...args);
@@ -38,6 +47,7 @@ export default {
   async scheduled(_evento, env) {
     await enviarFila(env);
     await enviarNovidades(env);
+    await dados(env).agendar();
     await dados(env).limpar();
   },
 } satisfies ExportedHandler<Ambiente>;

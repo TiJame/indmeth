@@ -1,7 +1,7 @@
 // Clientes: contatos do site, etapa de cada um, roteiro da conversa e proposta de Raio-X.
 import { PRAZO, type Ambiente, type Contato } from './contato.ts';
 import { camposProposta, estiloProposta, folha, type CampoProposta } from './proposta.ts';
-import { campo, dia, erro, escolha, h, hoje, ir, limpo, linguas, pagina, topo } from './tela.ts';
+import { abas, campo, dia, erro, escolha, h, hoje, icone, ir, limpo, linguas, linhaTempo, pagina, topo, vazio } from './tela.ts';
 import { dados } from './banco.ts';
 import { linhaOrcamento } from './orcamentos.ts';
 
@@ -51,48 +51,57 @@ export const lerTodos = async (env: Ambiente) => {
   return fichas;
 };
 
-export const linhaCliente = ([c, f]: [string, Ficha]) => {
-  const atrasado = f.dataProximo && f.dataProximo <= hoje() && !['fechado', 'encerrado'].includes(etapaDe(f));
-  return `<li data-busca="${h([f.nome, f.empresa, f.email].join(' ').toLowerCase())}"><a href="${link('ficha', c)}"><b>${h([f.nome, f.empresa].filter(Boolean).join(', '))}</b><span>${h(f.proximo || f.mensagem.slice(0, 110))}</span><span${atrasado ? ' class="atrasado"' : ''}>${h(dia(f.dataProximo || f.quando.slice(0, 10), 'pt', 'medium'))}${atrasado ? (f.dataProximo === hoje() ? ', hoje' : ', atrasado') : ''}</span></a></li>`;
-};
+const nomeDe = (f: Ficha) => [f.nome, f.empresa].filter(Boolean).join(', ');
+const prazoDe = (f: Ficha) => (!f.dataProximo || ['fechado', 'encerrado'].includes(etapaDe(f)) ? '' : f.dataProximo < hoje() ? 'ruim' : f.dataProximo === hoje() ? 'aviso' : 'calmo');
+const quandoDe = (f: Ficha) => (f.dataProximo ? `${dia(f.dataProximo, 'pt', 'medium')}${prazoDe(f) === 'ruim' ? ', atrasado' : prazoDe(f) === 'aviso' ? ', hoje' : ''}` : '');
+
+export const linhaCliente = ([c, f]: [string, Ficha]) =>
+  `<li><a data-janela href="${h(link('ficha', c))}"><span class="rosto">${h(f.nome.slice(0, 1).toUpperCase())}</span><span class="txt"><b>${h(nomeDe(f))}</b><small>${h(f.proximo || f.mensagem.slice(0, 110))}</small></span><span class="selo ${prazoDe(f)}">${h(quandoDe(f) || etapas[etapaDe(f)])}</span></a></li>`;
+
+const cartaoCliente = ([c, f]: [string, Ficha]) => `<a class="ficha" data-janela data-arrasta="${h(c)}" draggable="true" href="${h(link('ficha', c))}" data-texto="${h([f.nome, f.empresa, f.email, f.telefone].join(' ').toLowerCase())}"><b>${h(f.nome)}</b>${f.empresa ? `<span>${h(f.empresa)}</span>` : ''}<p>${h((f.proximo || f.mensagem).slice(0, 120))}</p>${f.dataProximo ? `<small class="selo ${prazoDe(f)}">${h(quandoDe(f))}</small>` : `<small>Chegou em ${h(dia(f.quando.slice(0, 10), 'pt', 'medium'))}</small>`}</a>`;
 
 const telaLista = async (env: Ambiente, quem: string) => {
   const todos = await lerTodos(env);
   const em = (e: Etapa) => todos.filter(([, f]) => etapaDe(f) === e);
   const lista = Object.keys(etapas) as Etapa[];
-  return pagina({ titulo: 'Clientes', quem, aqui: '/clientes', corpo: `${topo('Clientes', '<input id="busca" type="search" placeholder="Buscar" aria-label="Buscar cliente" class="busca">')}<div class="numeros">${lista.map((e) => `<div><b>${em(e).length}</b>${etapas[e]}</div>`).join('')}</div>
-<details class="cartao"${todos.length ? '' : ' open'}><summary>Adicionar cliente</summary><form method="post" action="/portal/clientes"><div class="grade">${campo('nome', 'Nome', '', 'text', 'required')}${campo('empresa', 'Empresa')}${campo('email', 'E-mail', '', 'email')}${campo('telefone', 'Telefone', '', 'tel')}${campo('origem', 'De onde veio')}${escolha('idioma', 'Idioma', linguas, 'pt')}</div>${campo('mensagem', 'O que a pessoa contou', '', 'longo')}<div class="acoes"><button name="acao" value="criar">Adicionar</button></div></form></details>
-${lista.filter((e) => em(e).length).map((e) => `<section class="cartao"><h2>${etapas[e]}</h2><ul class="lista">${em(e).map(linhaCliente).join('')}</ul></section>`).join('')}`,
-  extra: '.busca{max-width:280px;margin:0}', codigo: `document.getElementById('busca').addEventListener('input',e=>{const t=e.target.value.toLowerCase().trim();document.querySelectorAll('[data-busca]').forEach(l=>l.hidden=!l.dataset.busca.includes(t));document.querySelectorAll('section.cartao').forEach(s=>s.hidden=!s.querySelector('li:not([hidden])'))});` });
+  return pagina({ titulo: 'Clientes', quem, aqui: '/clientes', corpo: `${topo('Clientes', `<label class="filtro">${icone('buscar')}<input type="search" data-filtra=".ficha" placeholder="Filtrar" aria-label="Filtrar clientes"></label><a class="botao" data-janela href="/portal/clientes?novo">${icone('mais')}Novo cliente</a>`, '<span class="so-mouse">Arraste o cartão para mudar a etapa.</span>')}
+<div class="quadro" data-quadro="/portal/clientes" data-campo="etapa">${lista.map((e) => `<section class="coluna e-${e}" data-solta="${e}"><h2>${etapas[e]}<span data-soma>${em(e).length}</span></h2><div class="pilha">${em(e).map(cartaoCliente).join('')}</div></section>`).join('')}</div>` });
 };
+
+const telaNovo = (quem: string) => pagina({ titulo: 'Novo cliente', quem, aqui: '/clientes', corpo: `${topo('Novo cliente', '', 'Só o nome é obrigatório. O resto pode vir depois.')}<form method="post" action="/portal/clientes"><section class="cartao"><div class="grade">${campo('nome', 'Nome', '', 'text', 'required autofocus')}${campo('empresa', 'Empresa')}${campo('email', 'E-mail', '', 'email')}${campo('telefone', 'Telefone', '', 'tel')}${campo('origem', 'De onde veio')}${escolha('idioma', 'Idioma', linguas, 'pt')}</div>${campo('mensagem', 'O que a pessoa contou', '', 'longo')}</section><div class="rodape"><button name="acao" value="criar">Adicionar cliente</button></div></form>` });
 
 const telaFicha = async (env: Ambiente, chave: string, f: Ficha, quem: string) => {
   const [pessoas, horas, custo] = (['pessoas', 'horas', 'custo'] as const).map((k) => Number((f.conta?.[k] ?? '').replace(',', '.')) || 0);
   const ano = pessoas * horas * 48;
-  const orcamentos = (await dados(env).orcamentos()).filter((o) => o.cliente === chave);
-  const zap = (f.telefone ?? '').replace(/\D/g, '');
-  return pagina({ titulo: f.nome, quem, aqui: '/clientes', corpo: `${topo(f.nome, `<a class="botao claro" href="/portal/orcamentos?novo=${encodeURIComponent(chave)}">Novo orçamento</a>`)}
-<p>${f.email ? `<a href="mailto:${h(encodeURIComponent(f.email).replace('%40', '@'))}">${h(f.email)}</a> · ` : ''}${zap.length >= 10 ? `<a href="https://wa.me/${zap.length <= 11 ? `55${zap}` : zap}" target="_blank" rel="noopener">WhatsApp</a> · ` : ''}chegou em ${h(dia(f.quando.slice(0, 10)))}${f.origem ? ` · ${h(f.origem)}` : ''}</p>${f.mensagem ? `<div class="recado">${h(f.mensagem)}</div>` : ''}
-${orcamentos.length ? `<section class="cartao"><h2>Orçamentos</h2><ul class="lista">${orcamentos.map(linhaOrcamento).join('')}</ul></section>` : ''}
-<form method="post" action="/portal/clientes"><input type="hidden" name="chave" value="${h(chave)}">
-<section class="cartao"><div class="grade">${escolha('etapa', 'Etapa', etapas, etapaDe(f))}${campo('proximo', 'Próximo passo', f.proximo)}${campo('dataProximo', 'Data do próximo passo', f.dataProximo, 'date')}</div>
-<details><summary>Dados do cliente</summary><div class="grade">${campo('nome', 'Nome', f.nome, 'text', 'required')}${campo('empresa', 'Empresa', f.empresa)}${campo('email', 'E-mail', f.email, 'email')}${campo('telefone', 'Telefone', f.telefone, 'tel')}${campo('origem', 'De onde veio', f.origem)}${escolha('idioma', 'Idioma da proposta', linguas, f.idioma)}</div></details></section>
-<section class="cartao"><h2>Primeira conversa</h2>${Object.entries(perguntas).map(([k, r]) => campo(`r_${k}`, r, f.respostas?.[k as keyof typeof perguntas], 'longo')).join('')}
-<div class="grade">${Object.entries(conta).map(([k, r]) => campo(`c_${k}`, r, f.conta?.[k as keyof typeof conta])).join('')}</div>
-${ano ? `<p class="recado">Esse trabalho ocupa ${ano.toLocaleString('pt-BR')} horas por ano${custo ? `, ou ${reais(ano * custo)}` : ''}, em 48 semanas. É o custo de hoje, não a economia prometida.</p>` : ''}
-${campo('notas', 'Outras anotações', f.notas, 'longo')}</section>
-<section class="cartao"><h2>Proposta de Raio-X</h2>${Object.entries(camposProposta).map(([k, r]) => campo(`p_${k}`, r, f.proposta?.[k as CampoProposta], k === 'validade' ? 'date' : ['contexto', 'medir', 'condicoes', 'processo'].includes(k) ? 'longo' : 'text')).join('')}</section>
-<div class="acoes"><button name="acao" value="salvar">Salvar</button><button class="claro" name="acao" value="proposta">Salvar e abrir a proposta</button></div></form>
-<details class="cartao apagar"><summary>Apagar este cliente</summary><form method="post" action="/portal/clientes"><input type="hidden" name="chave" value="${h(chave)}"><p>Apaga a ficha, as anotações e a proposta. Não dá para desfazer. Orçamentos e e-mails trocados continuam.</p><button class="risco" name="acao" value="apagar">Apagar de vez</button></form></details>`, extra: '.apagar{margin-top:28px}' });
+  const [todos, passado] = await Promise.all([dados(env).orcamentos(), dados(env).historico(chave)]);
+  const orcamentos = todos.filter((o) => o.cliente === chave);
+  const zap = (f.telefone ?? '').replace(/\D/g, ''), lista = Object.keys(etapas) as Etapa[], n = lista.indexOf(etapaDe(f));
+  const rapidas = [
+    f.email && `<a class="rapida" href="mailto:${h(encodeURIComponent(f.email).replace('%40', '@'))}">${icone('assinantes')}E-mail</a>`,
+    zap.length >= 10 && `<a class="rapida" href="https://wa.me/${zap.length <= 11 ? `55${zap}` : zap}" target="_blank" rel="noopener">${icone('telefone')}WhatsApp</a>`,
+    `<a class="rapida" data-janela href="/portal/orcamentos?novo=${encodeURIComponent(chave)}">${icone('orcamentos')}Orçamento</a>`,
+    `<a class="rapida" data-janela href="/portal/agenda?novo&cliente=${encodeURIComponent(chave)}">${icone('agenda')}Compromisso</a>`,
+  ].filter(Boolean).join('');
+  const resumo = `<section class="cartao">${f.mensagem ? `<div class="recado">${h(f.mensagem)}</div>` : ''}<div class="grade">${escolha('etapa', 'Etapa', etapas, etapaDe(f))}${campo('dataProximo', 'Data do próximo passo', f.dataProximo, 'date')}</div>${campo('proximo', 'Próximo passo', f.proximo)}${campo('notas', 'Anotações', f.notas, 'longo')}</section>
+<section class="cartao"><h2>Dados</h2><div class="grade">${campo('nome', 'Nome', f.nome, 'text', 'required')}${campo('empresa', 'Empresa', f.empresa)}${campo('email', 'E-mail', f.email, 'email')}${campo('telefone', 'Telefone', f.telefone, 'tel')}${campo('origem', 'De onde veio', f.origem)}${escolha('idioma', 'Idioma da proposta', linguas, f.idioma)}</div></section>`;
+  const conversa = `<section class="cartao">${Object.entries(perguntas).map(([k, r]) => campo(`r_${k}`, r, f.respostas?.[k as keyof typeof perguntas], 'longo')).join('')}</section>
+<section class="cartao"><h2>Quanto custa hoje</h2><div class="grade">${Object.entries(conta).map(([k, r]) => campo(`c_${k}`, r, f.conta?.[k as keyof typeof conta], 'text', 'inputmode="decimal"')).join('')}</div>${ano ? `<p class="recado">Esse trabalho ocupa ${ano.toLocaleString('pt-BR')} horas por ano${custo ? `, ou ${reais(ano * custo)}` : ''}, em 48 semanas. É o custo de hoje, não a economia prometida.</p>` : ''}</section>`;
+  const proposta = `<section class="cartao">${Object.entries(camposProposta).map(([k, r]) => campo(`p_${k}`, r, f.proposta?.[k as CampoProposta], k === 'validade' ? 'date' : ['contexto', 'medir', 'condicoes', 'processo'].includes(k) ? 'longo' : 'text')).join('')}<button class="claro" name="acao" value="proposta">Salvar e abrir a proposta</button></section>`;
+  const orc = `<section class="cartao">${orcamentos.length ? `<ul class="lista">${orcamentos.map(linhaOrcamento).join('')}</ul>` : vazio('Nenhum orçamento para este cliente.', `<a class="botao claro" data-janela href="/portal/orcamentos?novo=${encodeURIComponent(chave)}">Novo orçamento</a>`)}</section>`;
+  return pagina({ titulo: f.nome, quem, aqui: '/clientes', corpo: `${topo(f.nome, '', h([f.empresa, `chegou em ${dia(f.quando.slice(0, 10))}`, f.origem].filter(Boolean).join(' · ')))}
+<ol class="trilho" aria-label="Etapa atual: ${etapas[etapaDe(f)]}">${lista.slice(0, 5).map((e, i) => `<li${etapaDe(f) !== 'encerrado' && i <= n ? ` class="${i === n ? 'aqui' : 'foi'}"` : ''}>${etapas[e]}</li>`).join('')}</ol><div class="rapidas">${rapidas}</div>
+<form method="post" action="/portal/clientes"><input type="hidden" name="chave" value="${h(chave)}">${abas([['resumo', 'Resumo', resumo], ['conversa', 'Primeira conversa', conversa], ['proposta', 'Raio-X', proposta], ['orcamentos', `Orçamentos${orcamentos.length ? ` (${orcamentos.length})` : ''}`, orc], ['historico', 'Histórico', `<section class="cartao">${linhaTempo(passado)}</section>`]])}
+<div class="rodape"><button name="acao" value="salvar">Salvar</button><button class="risco leve" name="acao" value="apagar" formnovalidate data-confirma="Apagar este cliente? A ficha, as anotações, a proposta e o histórico somem de vez. Orçamentos e e-mails continuam.">${icone('apagar')}Apagar</button></div></form>` });
 };
 
 const telaProposta = (chave: string, f: Ficha, quem: string) => {
   const faltam = Object.entries(camposProposta).filter(([k]) => !f.proposta?.[k as CampoProposta]).map(([, r]) => r);
-  return pagina({ titulo: `Proposta ${f.empresa || f.nome}`, quem, aqui: '/clientes', corpo: `<div class="tela"><p><a href="${link('ficha', chave)}">Voltar à ficha</a></p>${faltam.length ? `<p class="alerta">Falta preencher: ${h(faltam.join('; '))}.</p>` : '<p>Tudo preenchido. Confira, salve em PDF e anexe ao e-mail.</p>'}<div class="acoes"><button id="pdf" type="button">Salvar em PDF</button></div></div>${folha(f, h, dia)}`,
-    extra: estiloProposta, codigo: "document.getElementById('pdf').addEventListener('click',()=>print());" });
+  return pagina({ cheia: true, titulo: `Proposta ${f.empresa || f.nome}`, quem, aqui: '/clientes', corpo: `<div class="tela"><p><a href="${link('ficha', chave)}">Voltar à ficha</a></p>${faltam.length ? `<p class="alerta">Falta preencher: ${h(faltam.join('; '))}.</p>` : '<p>Tudo preenchido. Confira, salve em PDF e anexe ao e-mail.</p>'}<div class="acoes"><button data-imprime type="button">Salvar em PDF</button></div></div>${folha(f, h, dia)}`,
+    extra: estiloProposta });
 };
 
-const receberForm = async (d: URLSearchParams, env: Ambiente) => {
+const receberForm = async (d: URLSearchParams, env: Ambiente, quem: string) => {
+  const banco = dados(env);
   const v = (k: string, max = 300) => limpo(d, k, max);
   const grupo = <T extends string>(nomes: Record<T, string>, letra: string) => Object.fromEntries(Object.keys(nomes).map((k) => [k, v(`${letra}_${k}`, 4000)]).filter(([, x]) => x)) as Partial<Record<T, string>>;
   const acao = v('acao');
@@ -103,6 +112,7 @@ const receberForm = async (d: URLSearchParams, env: Ambiente) => {
     const f: Ficha = { id: crypto.randomUUID(), quando: new Date().toISOString(), mensagem: v('mensagem', 4000), ...pessoais, etapa: 'novo' };
     const chave = `contato:${f.quando}:${f.id}`;
     await env.CONTATOS.put(chave, JSON.stringify(f), { expirationTtl: PRAZO });
+    await banco.anotar(quem, 'cliente', chave, 'Cliente adicionado');
     return ir(link('ficha', chave));
   }
   const chave = d.get('chave');
@@ -112,7 +122,18 @@ const receberForm = async (d: URLSearchParams, env: Ambiente) => {
   if (acao === 'apagar') {
     await env.CONTATOS.delete(`fila:${antiga.id}`);
     await env.CONTATOS.delete(chave);
+    await banco.esquecer(chave);
     return ir('/portal/clientes');
+  }
+  // O prazo de 24 meses conta da chegada do contato, não da última edição.
+  const guardar = (f: Ficha) => env.CONTATOS.put(chave, JSON.stringify(f), { expiration: Math.max(Math.floor(Date.parse(antiga.quando) / 1000) + PRAZO, Math.floor(Date.now() / 1000) + 120) });
+  const mudou = (nova: Etapa) => (nova === etapaDe(antiga) ? '' : `Etapa: ${etapas[etapaDe(antiga)]} para ${etapas[nova]}`);
+  if (acao === 'mover') {
+    const nova = v('etapa') as Etapa;
+    if (!(nova in etapas)) return erro(400, 'Etapa inválida.');
+    const nota = mudou(nova);
+    if (nota) { await guardar({ ...antiga, etapa: nova }); await banco.anotar(quem, 'cliente', chave, nota); }
+    return Response.json({ ok: true });
   }
   if (acao !== 'salvar' && acao !== 'proposta') return erro(400, 'Ação inválida.');
   if (!pessoais.nome) return erro(400, 'Falta o nome.');
@@ -122,14 +143,14 @@ const receberForm = async (d: URLSearchParams, env: Ambiente) => {
     proximo: v('proximo'), dataProximo: v('dataProximo', 10), notas: v('notas', 4000),
     respostas: grupo(perguntas, 'r'), conta: grupo(conta, 'c'), proposta: grupo(camposProposta, 'p'),
   };
-  // O prazo de 24 meses conta da chegada do contato, não da última edição.
-  const fim = Math.floor(Date.parse(antiga.quando) / 1000) + PRAZO;
-  await env.CONTATOS.put(chave, JSON.stringify(f), { expiration: Math.max(fim, Math.floor(Date.now() / 1000) + 120) });
+  await guardar(f);
+  await banco.anotar(quem, 'cliente', chave, mudou(etapaDe(f)) || (f.proximo && f.proximo !== antiga.proximo ? `Próximo passo: ${f.proximo}` : 'Ficha atualizada'));
   return ir(link(acao === 'proposta' ? 'proposta' : 'ficha', chave));
 };
 
 export const clientes = async (busca: URLSearchParams, forma: URLSearchParams | null, env: Ambiente, quem: string) => {
-  if (forma) return receberForm(forma, env);
+  if (forma) return receberForm(forma, env, quem);
+  if (busca.has('novo')) return telaNovo(quem);
   const chave = busca.get('ficha') ?? busca.get('proposta');
   if (chave === null) return telaLista(env, quem);
   if (!chaveCerta(chave)) return erro(400, 'Contato inválido.');

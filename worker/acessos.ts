@@ -1,7 +1,7 @@
 // Acessos do site: sem cookies, sem guardar IP. O código do visitante muda todo dia e não pode ser refeito.
 import { cortes, dados, hoje, type Corte } from './banco.ts';
 import type { Ambiente } from './contato.ts';
-import { dia, h, pagina, topo } from './tela.ts';
+import { cifra, dia, h, pagina, topo, vazio } from './tela.ts';
 
 const robo = /bot|crawl|spider|slurp|preview|scan|monitor|curl|wget|python|headless|lighthouse|facebookexternalhit|embedly|go-http|java\//i;
 const texto = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, max) : '');
@@ -33,18 +33,23 @@ export const visita = async (pedido: Request, env: Ambiente) => {
 const nomes: Record<Corte, string> = { caminho: 'Páginas', origem: 'De onde vieram', campanha: 'Campanhas', pais: 'Países', cidade: 'Cidades', aparelho: 'Aparelhos', navegador: 'Navegadores', idioma: 'Idiomas do navegador' };
 export const acessos = async (busca: URLSearchParams, _forma: URLSearchParams | null, env: Ambiente, quem: string) => {
   const dias = [7, 30, 90].includes(Number(busca.get('dias'))) ? Number(busca.get('dias')) : 30;
-  const a = await dados(env).acessos(dias);
+  const corte = cortes.find((c) => c === busca.get('corte')), valor = (busca.get('valor') ?? '').slice(0, 120);
+  const a = await dados(env).acessos(dias, corte, valor);
   const mapa = new Map(a.porDia.map((d) => [d.dia, d]));
   const serie = Array.from({ length: dias }, (_, i) => hoje(dias - 1 - i)).map((d) => ({ dia: d, pessoas: mapa.get(d)?.pessoas ?? 0, paginas: mapa.get(d)?.paginas ?? 0 }));
-  const alto = Math.max(1, ...serie.map((s) => s.pessoas));
   const pais = (() => { const x = new Intl.DisplayNames(['pt-BR'], { type: 'region' }); return (c: string) => { try { return x.of(c) ?? c; } catch { return c; } }; })();
-  const muda = (n: number, v: number) => (v ? `${n >= v ? '+' : ''}${Math.round((n / v - 1) * 100)}% sobre os ${dias} dias anteriores` : 'sem período anterior para comparar');
-  const dia1 = (d: string) => `${d.slice(8)}/${d.slice(5, 7)}`;
-  return pagina({ titulo: 'Acessos', quem, aqui: '/acessos', corpo: `${topo('Acessos do site', `<nav class="dias" aria-label="Período">${[7, 30, 90].map((n) => `<a href="?dias=${n}"${n === dias ? ' aria-current="true"' : ''}>${n} dias</a>`).join('')}</nav>`)}
-<div class="numeros"><div><b>${a.agora.pessoas}</b>visitantes<br><small>${muda(a.agora.pessoas, a.antes.pessoas)}</small></div><div><b>${a.agora.paginas}</b>páginas vistas<br><small>${muda(a.agora.paginas, a.antes.paginas)}</small></div></div>
-<section class="cartao"><h2>Visitantes por dia</h2><div class="grafico" role="img" aria-label="Visitantes por dia, máximo de ${alto}">${serie.map((s) => `<i title="${h(dia(s.dia))}: ${s.pessoas} visitantes, ${s.paginas} páginas"><span data-h="${s.pessoas ? Math.max(3, Math.round((s.pessoas / alto) * 100)) : 0}"></span></i>`).join('')}</div><p class="eixo"><span>${dia1(serie[0].dia)}</span><span>${dia1(serie[Math.floor(dias / 2)].dia)}</span><span>hoje</span></p></section>
-${a.agora.paginas ? `<div class="duas">${cortes.filter((c) => a.cortes[c].length).map((c) => `<section class="cartao"><h2>${nomes[c]}</h2><ol class="barras">${a.cortes[c].map((x) => `<li data-l="${Math.round((x.n / a.cortes[c][0].n) * 100)}"><span>${h(c === 'pais' ? pais(x.nome) : x.nome)}</span><b>${x.n}</b></li>`).join('')}</ol></section>`).join('')}</div>` : '<p class="cartao vazio">Nenhum acesso neste período.</p>'}
-<p class="vazio nota">Contado por dia: quem volta em outro dia conta de novo. Quem pede para não ser medido no navegador fica fora.</p>`,
-  extra: '.dias{display:flex;gap:6px}.dias a{padding:9px 16px;border-radius:20px;background:#fff;color:inherit;font-weight:700;text-decoration:none}.dias a[aria-current]{background:var(--noite);color:#fff}small{font-size:14px;color:#45557d}.grafico{display:flex;align-items:end;gap:2px;height:190px;border-bottom:1px solid var(--linha)}.grafico i{flex:1;height:100%;display:flex;align-items:end}.grafico span{display:block;width:100%;background:var(--azul);border-radius:4px 4px 0 0;height:0;transition:height .5s cubic-bezier(.3,.8,.3,1)}.grafico i:hover span{background:var(--ciano)}.eixo{display:flex;justify-content:space-between;font-size:14px;margin:6px 0 0}.barras{list-style:none;margin:0;padding:0}.barras li{position:relative;display:flex;justify-content:space-between;gap:12px;padding:8px 10px;margin-bottom:4px;border-radius:8px;background:linear-gradient(90deg,var(--nevoa) var(--l,0%),transparent var(--l,0%))}.barras span{overflow-wrap:anywhere}.nota{margin-top:20px}',
-  codigo: "document.querySelectorAll('[data-h]').forEach(e=>e.style.height=e.dataset.h+'%');document.querySelectorAll('[data-l]').forEach(e=>e.style.setProperty('--l',e.dataset.l+'%'));" });
+  const nome = (c: Corte, v: string) => (c === 'pais' ? pais(v) : v);
+  const muda = (n: number, v: number) => { if (!v) return '<small>sem período anterior</small>'; const x = Math.round((n / v - 1) * 100); return `<small class="${x >= 0 ? 'sobe' : 'desce'}">${x >= 0 ? '+' : ''}${x}% sobre os ${dias} dias anteriores</small>`; };
+  const vai = (n: number) => `/portal/acessos?dias=${n}${corte ? `&corte=${corte}&valor=${encodeURIComponent(valor)}` : ''}`;
+  return pagina({ titulo: 'Acessos', quem, aqui: '/acessos', corpo: `${topo(corte ? nome(corte, valor) : 'Acessos do site', `<nav class="troca" aria-label="Período">${[7, 30, 90].map((n) => `<a href="${h(vai(n))}"${n === dias ? ' aria-current="true"' : ''}>${n} dias</a>`).join('')}</nav>`, corte ? `${nomes[corte]}: só os acessos deste item` : 'Clique em qualquer item para ver só os acessos dele.')}
+<div class="cifras">${cifra(a.agora.pessoas, 'visitantes', '', 'clientes', muda(a.agora.pessoas, a.antes.pessoas))}${cifra(a.agora.paginas, 'páginas vistas', '', 'site', muda(a.agora.paginas, a.antes.paginas))}${cifra(a.agora.pessoas ? (a.agora.paginas / a.agora.pessoas).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) : '-', 'páginas por visitante', '', 'acessos')}</div>
+<section class="cartao"><h2>Visitantes por dia</h2>${grafico(serie)}</section>
+${a.agora.paginas ? `<div class="duas">${cortes.filter((c) => c !== corte && a.cortes[c].length).map((c) => `<section class="cartao"><h2>${nomes[c]}</h2><ol class="barras">${a.cortes[c].map((x) => `<li data-l="${Math.round((x.n / a.cortes[c][0].n) * 100)}">${corte ? `<span>${h(nome(c, x.nome))}</span>` : `<a data-janela href="/portal/acessos?dias=${dias}&corte=${c}&valor=${h(encodeURIComponent(x.nome))}">${h(nome(c, x.nome))}</a>`}<b>${x.n}</b></li>`).join('')}</ol></section>`).join('')}</div>` : vazio('Nenhum acesso neste período.')}
+<p class="nota">Contado por dia: quem volta em outro dia conta de novo. Quem pede para não ser medido no navegador fica fora.</p>` });
+};
+
+/** Barras de uma só série, com o valor ao passar o mouse e a tabela para leitor de tela. */
+export const grafico = (serie: { dia: string; pessoas: number; paginas: number }[]) => {
+  const alto = Math.max(1, ...serie.map((s) => s.pessoas)), teto = Math.ceil(alto / 5) * 5, d1 = (d: string) => `${d.slice(8)}/${d.slice(5, 7)}`;
+  return `<div class="grafico" data-grafico><div class="escala" aria-hidden="true"><span>${teto}</span><span>${teto % 2 ? '' : teto / 2}</span><span>0</span></div><div class="colunas" aria-hidden="true">${serie.map((s) => `<i tabindex="-1" data-dica="${h(dia(s.dia))}|${s.pessoas} ${s.pessoas === 1 ? 'visitante' : 'visitantes'}|${s.paginas} ${s.paginas === 1 ? 'página' : 'páginas'}"><span data-h="${s.pessoas ? Math.max(2, Math.round((s.pessoas / teto) * 100)) : 0}"></span></i>`).join('')}</div><p class="eixo" aria-hidden="true"><span>${d1(serie[0].dia)}</span><span>${d1(serie[Math.floor(serie.length / 2)].dia)}</span><span>hoje</span></p><table class="so-leitor"><caption>Visitantes por dia</caption>${serie.map((s) => `<tr><th>${h(dia(s.dia))}</th><td>${s.pessoas}</td></tr>`).join('')}</table></div>`;
 };
