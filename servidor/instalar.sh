@@ -4,7 +4,7 @@ set -euo pipefail
 source "$(dirname "$(readlink -f "$0")")/comum.sh"
 PORTA="${PORTA:-3124}"
 for c in node npm pm2 psql pg_dump git openssl flock curl; do command -v "$c" >/dev/null || { echo "Falta instalar: $c"; exit 1; }; done
-node -e 'const [a,b]=process.versions.node.split(".").map(Number);process.exit(a>22||(a===22&&b>=18)?0:1)' || { echo "Precisa do Node 22.18 ou mais novo (aqui: $(node -v))"; exit 1; }
+serve "$(no)" || { echo "Baixando o Node 22 só para este serviço. O da máquina ($(node -v)) não muda."; baixar_node; serve "$(no)" || { echo "O Node 22 não funcionou"; exit 1; }; }
 
 umask 077; mkdir -p "$SEGREDOS"
 if [ ! -f "$ARQ" ]; then
@@ -20,9 +20,9 @@ if [ ! -f "$ARQ" ]; then
   echo "Banco criado e senhas guardadas em $ARQ"
 fi
 
-cd "$CODIGO/servidor" && npm ci --omit=dev --silent
+instalar_pacotes
 if pm2 describe indmeth-banco >/dev/null 2>&1; then pm2 delete indmeth-banco >/dev/null; fi
-pm2 start "$(command -v node)" --name indmeth-banco --cwd "$CODIGO" --interpreter none -- --env-file="$ARQ" servidor/banco.ts >/dev/null
+pm2 start "$(no)" --name indmeth-banco --cwd "$CODIGO" --interpreter none -- --env-file="$ARQ" servidor/banco.ts >/dev/null
 saude || { echo "O serviço não respondeu. Veja: pm2 logs indmeth-banco"; exit 1; }
 pm2 save >/dev/null
 

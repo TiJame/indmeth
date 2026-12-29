@@ -5,7 +5,7 @@ O site e as telas do portal continuam na Cloudflare. Os dados passam para o Post
 Se o servidor cair: o site segue no ar, o formulário de contato guarda na Cloudflare e entrega depois; o portal e os links de orçamento avisam que estão fora e voltam sozinhos.
 
 ## 1. No servidor
-Precisa de Node 22.18 ou mais novo, Postgres 17, PM2 e git, já usados pelos outros projetos.
+Precisa de Postgres 17, PM2 e git, já usados pelos outros projetos. Se o Node da máquina for anterior ao 22.18, o instalador baixa um só para este serviço, em `~/apps/indmeth-node`, sem mexer no dos outros.
 ```
 git clone https://github.com/TiJame/indmeth.git ~/apps/indmeth-src
 ~/apps/indmeth-src/servidor/instalar.sh
