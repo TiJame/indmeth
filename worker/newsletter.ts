@@ -3,7 +3,7 @@ import { dados, type Assinante } from './banco.ts';
 import { ehEmail, limpar, mandar, responder, type Ambiente } from './contato.ts';
 import { caixa, carta, seguro, type Mensagem } from './emails.ts';
 import { casaPublicacoes, nasLinguas } from './publicacoes.ts';
-import { cabecas, cifra, dia, ehId, erro, h, icone, ir, limpo, pagina, topo, vazio } from './tela.ts';
+import { cabecas, cifra, dia, ehId, erro, h, icone, ir, limpo, pagina, topo, vazio, type Quem } from './tela.ts';
 
 /** O plano gratuito do Resend permite 100 por dia; o resto fica para contatos e códigos. */
 const POR_VEZ = 25, POR_DIA = 70;
@@ -75,13 +75,13 @@ export const enviarNovidades = async (env: Ambiente) => {
 
 const nomes = { ativo: 'Confirmados', pendente: 'Aguardando confirmação', saiu: 'Saíram' } as const;
 const seloDe = (x: Assinante) => `<span class="selo ${x.estado === 'ativo' ? 'bom' : x.estado === 'pendente' ? 'aviso' : ''}">${{ ativo: 'Confirmado', pendente: 'Aguardando', saiu: 'Saiu' }[x.estado]}</span>`;
-export const assinantes = async (busca: URLSearchParams, forma: URLSearchParams | null, env: Ambiente, quem: string) => {
+export const assinantes = async (busca: URLSearchParams, forma: URLSearchParams | null, env: Ambiente, quem: Quem) => {
   const d = dados(env);
   if (forma) {
     const i = limpo(forma, 'id');
     if (!ehId(i)) return erro(400, 'Assinante inválido.');
     await d.apagarAssinante(i);
-    await d.anotar(quem, 'assinante', '', 'Assinante apagado');
+    await d.anotar(quem.email, 'assinante', '', 'Assinante apagado');
     return ir('/portal/assinantes');
   }
   if (busca.has('id')) {

@@ -51,12 +51,15 @@ Segredos só no Worker. Cabeçalhos CSP, HSTS e nosniff. Limite por IP no formul
 
 ## Portal da equipe
 Telas geradas pelo Worker, em `portal.indmeth.com.br/portal`; no endereço do site, `/portal` e `/painel` levam para lá. Instalável (manifesto e `sw.js` em `worker/tela.ts`), sem guardar nada interno no aparelho.
-- **Entrada** (`entrada.ts`): código de seis números por e-mail, dez minutos, cinco tentativas, sessão de 30 dias. Entram `contato@indmeth.com.br` e os e-mails do segredo `PORTAL_EMAILS`, separados por vírgula.
+- **Entrada** (`entrada.ts`): e-mail e senha, ou código de seis números (dez minutos, cinco tentativas), que também cria senha nova. Sessão de 30 dias. Oito senhas erradas travam por 15 minutos. Senha em PBKDF2-SHA512 com 100 mil voltas, o teto da Cloudflare, calculada dentro do Durable Object.
+- **Usuários** (`usuarios.ts`, tabela `usuarios`): convite de uso único por sete dias. Níveis: 1 colaborador, 2 gestor, 3 administrador. O nível mínimo de cada tela está no menu, em `tela.ts` (`minimo`); ações internas conferem de novo. Nível e bloqueio são lidos a cada pedido. `contato@` e `PORTAL_EMAILS` são donos: sempre nível 3.
 - **Clientes** (`clientes.ts`) no KV `CONTATOS`, com o prazo de 24 meses contado da chegada. **Orçamentos** (`orcamentos.ts`): itens, situação e folha em PDF pela impressão. Valores e condições nunca entram no código.
 - **Janelas:** `src/equipe/` vira `/equipe/portal.js` e `.css` por `scripts/equipe.mjs`. Link com `data-janela` abre a mesma página em janela; formulário vai por `fetch` e segue o redirecionamento. Voltar do aparelho, Esc e puxar para baixo fecham a janela de cima.
 - **Pauta** (`pauta.ts`, tabela `pauta`): gerando → rascunho → aprovada → fila → publicando → publicada. Nada sai sem aprovação. Se o envio parar no meio, volta para aprovada com aviso, para não publicar em dobro.
 - **Fila** (`trabalho.ts`): roda no alarme do Durable Object, fora do pedido de quem usa.
-- **IA** (`ia.ts`): textos pela API da Anthropic, modelo escolhido em Programação; fotos pelo Workers AI (`AI`). Nenhum dado de cliente vai para a IA.
+- **Agente** (`ia.ts`): notícia (escolhe, lê o artigo, escreve), tema livre (pesquisa na internet e guarda as páginas) e assuntos fixos. Modelo, fontes, sites, orientação e capa em Agente de conteúdo. Nenhum dado de cliente vai para a IA.
+- **Fotos** (`fotos.ts`): Unsplash, Pixabay, Pexels ou Openverse, na ordem de quem tem chave, com crédito na capa; e Workers AI (`AI`).
+- **LinkedIn à mão:** no celular a arte vai pelo Compartilhar (Salvar imagem); no computador, baixa. Na hora marcada, um e-mail lembra.
 - **Arte** (`src/equipe/arte.ts`): 1080 x 1350, desenhada no navegador e enviada pronta. Em `artes`, ordem 1 a 9 são as páginas, 100 a capa em inglês e -1 a foto de fundo.
 - **LinkedIn** (`linkedin.ts`): chave de acesso cifrada com o segredo do aplicativo; trocar `LINKEDIN_CLIENT_SECRET` exige conectar de novo. A versão da API vence em cerca de um ano (`VERSAO`).
 - Para testar aqui sem conta na Cloudflare: `npx wrangler dev --local`.

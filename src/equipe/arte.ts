@@ -2,7 +2,7 @@
 import { DIA, mescla, preparar, type NomeFigura } from '../lib/pontos';
 
 export interface Capa { titulo: string; apoio: string }
-export interface Arte { capa_pt?: Capa; capa_en?: Capa; desenho?: string; cena?: string; fundo?: 'pontos' | 'foto'; tom?: 'noite' | 'claro' }
+export interface Arte { capa_pt?: Capa; capa_en?: Capa; desenho?: string; cena?: string; fundo?: 'pontos' | 'foto'; tom?: 'noite' | 'claro'; busca?: string; credito?: { nome: string; link: string; fonte: string; pagina: string } }
 export interface Folha { titulo: string; texto: string }
 export const L = 1080, A = 1350;
 const M = 84;
@@ -71,6 +71,7 @@ export const desenhar = async (tela: HTMLCanvasElement, arte: Arte, capa: Capa, 
       g.addColorStop(0, 'rgba(10,22,51,0)'); g.addColorStop(1, 'rgba(10,22,51,.93)');
       c.fillStyle = g; c.fillRect(0, 0, L, A);
     } else nuvem(c, arte.desenho || 'medidor', L / 2, y / 2 + 10, Math.min(400, (y - 60) / 2.35), claro);
+    if (foto && arte.credito) { c.font = '600 22px Nunito'; c.textAlign = 'right'; c.fillStyle = '#fff'; c.shadowColor = 'rgba(10,22,51,.9)'; c.shadowBlur = 10; c.fillText(`Foto: ${arte.credito.nome} / ${arte.credito.fonte}`.slice(0, 90), L - 32, 46); c.shadowBlur = 0; c.textAlign = 'left'; }
     c.fillStyle = tinta; escrever(c, M, y, t, 800);
     if (s) { c.fillStyle = apoio; escrever(c, M, y + t.alto + 22, s, 600); }
   } else {

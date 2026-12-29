@@ -1,7 +1,7 @@
 // Clientes: contatos do site, etapa de cada um, roteiro da conversa e proposta de Raio-X.
 import { PRAZO, type Ambiente, type Contato } from './contato.ts';
 import { camposProposta, estiloProposta, folha, type CampoProposta } from './proposta.ts';
-import { abas, campo, dia, erro, escolha, h, hoje, icone, ir, limpo, linguas, linhaTempo, pagina, topo, vazio } from './tela.ts';
+import { abas, campo, dia, erro, escolha, h, hoje, icone, ir, semNivel, limpo, linguas, linhaTempo, pagina, topo, vazio, type Quem } from './tela.ts';
 import { dados } from './banco.ts';
 import { linhaOrcamento } from './orcamentos.ts';
 
@@ -60,7 +60,7 @@ export const linhaCliente = ([c, f]: [string, Ficha]) =>
 
 const cartaoCliente = ([c, f]: [string, Ficha]) => `<a class="ficha" data-janela data-arrasta="${h(c)}" draggable="true" href="${h(link('ficha', c))}" data-texto="${h([f.nome, f.empresa, f.email, f.telefone].join(' ').toLowerCase())}"><b>${h(f.nome)}</b>${f.empresa ? `<span>${h(f.empresa)}</span>` : ''}<p>${h((f.proximo || f.mensagem).slice(0, 120))}</p>${f.dataProximo ? `<small class="selo ${prazoDe(f)}">${h(quandoDe(f))}</small>` : `<small>Chegou em ${h(dia(f.quando.slice(0, 10), 'pt', 'medium'))}</small>`}</a>`;
 
-const telaLista = async (env: Ambiente, quem: string) => {
+const telaLista = async (env: Ambiente, quem: Quem) => {
   const todos = await lerTodos(env);
   const em = (e: Etapa) => todos.filter(([, f]) => etapaDe(f) === e);
   const lista = Object.keys(etapas) as Etapa[];
@@ -68,9 +68,9 @@ const telaLista = async (env: Ambiente, quem: string) => {
 <div class="quadro" data-quadro="/portal/clientes" data-campo="etapa">${lista.map((e) => `<section class="coluna e-${e}" data-solta="${e}"><h2>${etapas[e]}<span data-soma>${em(e).length}</span></h2><div class="pilha">${em(e).map(cartaoCliente).join('')}</div></section>`).join('')}</div>` });
 };
 
-const telaNovo = (quem: string) => pagina({ titulo: 'Novo cliente', quem, aqui: '/clientes', corpo: `${topo('Novo cliente', '', 'Só o nome é obrigatório. O resto pode vir depois.')}<form method="post" action="/portal/clientes"><section class="cartao"><div class="grade">${campo('nome', 'Nome', '', 'text', 'required autofocus')}${campo('empresa', 'Empresa')}${campo('email', 'E-mail', '', 'email')}${campo('telefone', 'Telefone', '', 'tel')}${campo('origem', 'De onde veio')}${escolha('idioma', 'Idioma', linguas, 'pt')}</div>${campo('mensagem', 'O que a pessoa contou', '', 'longo')}</section><div class="rodape"><button name="acao" value="criar">Adicionar cliente</button></div></form>` });
+const telaNovo = (quem: Quem) => pagina({ titulo: 'Novo cliente', quem, aqui: '/clientes', corpo: `${topo('Novo cliente', '', 'Só o nome é obrigatório. O resto pode vir depois.')}<form method="post" action="/portal/clientes"><section class="cartao"><div class="grade">${campo('nome', 'Nome', '', 'text', 'required autofocus')}${campo('empresa', 'Empresa')}${campo('email', 'E-mail', '', 'email')}${campo('telefone', 'Telefone', '', 'tel')}${campo('origem', 'De onde veio')}${escolha('idioma', 'Idioma', linguas, 'pt')}</div>${campo('mensagem', 'O que a pessoa contou', '', 'longo')}</section><div class="rodape"><button name="acao" value="criar">Adicionar cliente</button></div></form>` });
 
-const telaFicha = async (env: Ambiente, chave: string, f: Ficha, quem: string) => {
+const telaFicha = async (env: Ambiente, chave: string, f: Ficha, quem: Quem) => {
   const [pessoas, horas, custo] = (['pessoas', 'horas', 'custo'] as const).map((k) => Number((f.conta?.[k] ?? '').replace(',', '.')) || 0);
   const ano = pessoas * horas * 48;
   const [todos, passado] = await Promise.all([dados(env).orcamentos(), dados(env).historico(chave)]);
@@ -79,7 +79,7 @@ const telaFicha = async (env: Ambiente, chave: string, f: Ficha, quem: string) =
   const rapidas = [
     f.email && `<a class="rapida" href="mailto:${h(encodeURIComponent(f.email).replace('%40', '@'))}">${icone('assinantes')}E-mail</a>`,
     zap.length >= 10 && `<a class="rapida" href="https://wa.me/${zap.length <= 11 ? `55${zap}` : zap}" target="_blank" rel="noopener">${icone('telefone')}WhatsApp</a>`,
-    `<a class="rapida" data-janela href="/portal/orcamentos?novo=${encodeURIComponent(chave)}">${icone('orcamentos')}Orçamento</a>`,
+    quem.nivel > 1 && `<a class="rapida" data-janela href="/portal/orcamentos?novo=${encodeURIComponent(chave)}">${icone('orcamentos')}Orçamento</a>`,
     `<a class="rapida" data-janela href="/portal/agenda?novo&cliente=${encodeURIComponent(chave)}">${icone('agenda')}Compromisso</a>`,
   ].filter(Boolean).join('');
   const resumo = `<section class="cartao">${f.mensagem ? `<div class="recado">${h(f.mensagem)}</div>` : ''}<div class="grade">${escolha('etapa', 'Etapa', etapas, etapaDe(f))}${campo('dataProximo', 'Data do próximo passo', f.dataProximo, 'date')}</div>${campo('proximo', 'Próximo passo', f.proximo)}${campo('notas', 'Anotações', f.notas, 'longo')}</section>
@@ -90,21 +90,22 @@ const telaFicha = async (env: Ambiente, chave: string, f: Ficha, quem: string) =
   const orc = `<section class="cartao">${orcamentos.length ? `<ul class="lista">${orcamentos.map(linhaOrcamento).join('')}</ul>` : vazio('Nenhum orçamento para este cliente.', `<a class="botao claro" data-janela href="/portal/orcamentos?novo=${encodeURIComponent(chave)}">Novo orçamento</a>`)}</section>`;
   return pagina({ titulo: f.nome, quem, aqui: '/clientes', corpo: `${topo(f.nome, '', h([f.empresa, `chegou em ${dia(f.quando.slice(0, 10))}`, f.origem].filter(Boolean).join(' · ')))}
 <ol class="trilho" aria-label="Etapa atual: ${etapas[etapaDe(f)]}">${lista.slice(0, 5).map((e, i) => `<li${etapaDe(f) !== 'encerrado' && i <= n ? ` class="${i === n ? 'aqui' : 'foi'}"` : ''}>${etapas[e]}</li>`).join('')}</ol><div class="rapidas">${rapidas}</div>
-<form method="post" action="/portal/clientes"><input type="hidden" name="chave" value="${h(chave)}">${abas([['resumo', 'Resumo', resumo], ['conversa', 'Primeira conversa', conversa], ['proposta', 'Raio-X', proposta], ['orcamentos', `Orçamentos${orcamentos.length ? ` (${orcamentos.length})` : ''}`, orc], ['historico', 'Histórico', `<section class="cartao">${linhaTempo(passado)}</section>`]])}
-<div class="rodape"><button name="acao" value="salvar">Salvar</button><button class="risco leve" name="acao" value="apagar" formnovalidate data-confirma="Apagar este cliente? A ficha, as anotações, a proposta e o histórico somem de vez. Orçamentos e e-mails continuam.">${icone('apagar')}Apagar</button></div></form>` });
+<form method="post" action="/portal/clientes"><input type="hidden" name="chave" value="${h(chave)}">${abas([['resumo', 'Resumo', resumo], ['conversa', 'Primeira conversa', conversa], ...(quem.nivel > 1 ? ([['proposta', 'Raio-X', proposta], ['orcamentos', `Orçamentos${orcamentos.length ? ` (${orcamentos.length})` : ''}`, orc]] as [string, string, string][]) : []), ['historico', 'Histórico', `<section class="cartao">${linhaTempo(passado)}</section>`]])}
+<div class="rodape"><button name="acao" value="salvar">Salvar</button>${quem.nivel > 1 ? `<button class="risco leve" name="acao" value="apagar" formnovalidate data-confirma="Apagar este cliente? A ficha, as anotações, a proposta e o histórico somem de vez. Orçamentos e e-mails continuam.">${icone('apagar')}Apagar</button>` : ''}</div></form>` });
 };
 
-const telaProposta = (chave: string, f: Ficha, quem: string) => {
+const telaProposta = (chave: string, f: Ficha, quem: Quem) => {
   const faltam = Object.entries(camposProposta).filter(([k]) => !f.proposta?.[k as CampoProposta]).map(([, r]) => r);
   return pagina({ cheia: true, titulo: `Proposta ${f.empresa || f.nome}`, quem, aqui: '/clientes', corpo: `<div class="tela"><p><a href="${link('ficha', chave)}">Voltar à ficha</a></p>${faltam.length ? `<p class="alerta">Falta preencher: ${h(faltam.join('; '))}.</p>` : '<p>Tudo preenchido. Confira, salve em PDF e anexe ao e-mail.</p>'}<div class="acoes"><button data-imprime type="button">Salvar em PDF</button></div></div>${folha(f, h, dia)}`,
     extra: estiloProposta });
 };
 
-const receberForm = async (d: URLSearchParams, env: Ambiente, quem: string) => {
+const receberForm = async (d: URLSearchParams, env: Ambiente, quem: Quem) => {
   const banco = dados(env);
   const v = (k: string, max = 300) => limpo(d, k, max);
   const grupo = <T extends string>(nomes: Record<T, string>, letra: string) => Object.fromEntries(Object.keys(nomes).map((k) => [k, v(`${letra}_${k}`, 4000)]).filter(([, x]) => x)) as Partial<Record<T, string>>;
   const acao = v('acao');
+  if (quem.nivel < 2 && (acao === 'apagar' || acao === 'proposta')) return semNivel(2);
   const pessoais = { nome: v('nome'), empresa: v('empresa'), email: v('email'), telefone: v('telefone'), origem: v('origem'), idioma: v('idioma') === 'en' ? ('en' as const) : ('pt' as const) };
 
   if (acao === 'criar') {
@@ -112,7 +113,7 @@ const receberForm = async (d: URLSearchParams, env: Ambiente, quem: string) => {
     const f: Ficha = { id: crypto.randomUUID(), quando: new Date().toISOString(), mensagem: v('mensagem', 4000), ...pessoais, etapa: 'novo' };
     const chave = `contato:${f.quando}:${f.id}`;
     await env.CONTATOS.put(chave, JSON.stringify(f), { expirationTtl: PRAZO });
-    await banco.anotar(quem, 'cliente', chave, 'Cliente adicionado');
+    await banco.anotar(quem.email, 'cliente', chave, 'Cliente adicionado');
     return ir(link('ficha', chave));
   }
   const chave = d.get('chave');
@@ -132,7 +133,7 @@ const receberForm = async (d: URLSearchParams, env: Ambiente, quem: string) => {
     const nova = v('etapa') as Etapa;
     if (!(nova in etapas)) return erro(400, 'Etapa inválida.');
     const nota = mudou(nova);
-    if (nota) { await guardar({ ...antiga, etapa: nova }); await banco.anotar(quem, 'cliente', chave, nota); }
+    if (nota) { await guardar({ ...antiga, etapa: nova }); await banco.anotar(quem.email, 'cliente', chave, nota); }
     return Response.json({ ok: true });
   }
   if (acao !== 'salvar' && acao !== 'proposta') return erro(400, 'Ação inválida.');
@@ -141,14 +142,14 @@ const receberForm = async (d: URLSearchParams, env: Ambiente, quem: string) => {
   const f: Ficha = {
     ...antiga, ...pessoais, etapa: etapa in etapas ? (etapa as Etapa) : etapaDe(antiga),
     proximo: v('proximo'), dataProximo: v('dataProximo', 10), notas: v('notas', 4000),
-    respostas: grupo(perguntas, 'r'), conta: grupo(conta, 'c'), proposta: grupo(camposProposta, 'p'),
+    respostas: grupo(perguntas, 'r'), conta: grupo(conta, 'c'), proposta: quem.nivel > 1 ? grupo(camposProposta, 'p') : antiga.proposta,
   };
   await guardar(f);
-  await banco.anotar(quem, 'cliente', chave, mudou(etapaDe(f)) || (f.proximo && f.proximo !== antiga.proximo ? `Próximo passo: ${f.proximo}` : 'Ficha atualizada'));
+  await banco.anotar(quem.email, 'cliente', chave, mudou(etapaDe(f)) || (f.proximo && f.proximo !== antiga.proximo ? `Próximo passo: ${f.proximo}` : 'Ficha atualizada'));
   return ir(link(acao === 'proposta' ? 'proposta' : 'ficha', chave));
 };
 
-export const clientes = async (busca: URLSearchParams, forma: URLSearchParams | null, env: Ambiente, quem: string) => {
+export const clientes = async (busca: URLSearchParams, forma: URLSearchParams | null, env: Ambiente, quem: Quem) => {
   if (forma) return receberForm(forma, env, quem);
   if (busca.has('novo')) return telaNovo(quem);
   const chave = busca.get('ficha') ?? busca.get('proposta');
@@ -156,5 +157,6 @@ export const clientes = async (busca: URLSearchParams, forma: URLSearchParams | 
   if (!chaveCerta(chave)) return erro(400, 'Contato inválido.');
   const f = await env.CONTATOS.get<Ficha>(chave, 'json');
   if (!f) return erro(404, 'Contato não encontrado.');
+  if (busca.has('proposta') && quem.nivel < 2) return semNivel(2);
   return busca.has('proposta') ? telaProposta(chave, f, quem) : telaFicha(env, chave, f, quem);
 };

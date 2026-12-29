@@ -6,15 +6,16 @@ import { escrever } from './ia.ts';
 import { enviarAoLinkedin } from './linkedin.ts';
 
 const portalDe = (env: Ambiente) => env.SITE.replace('://', '://portal.');
-const avisar = async (env: Ambiente, p: Post, erro = '') => {
+const avisar = async (env: Ambiente, p: Post, erro = '', hora = false) => {
   if (!env.RESEND_API_KEY) return;
   const u = `${portalDe(env)}/portal/publicacoes?id=${p.id}`;
-  const texto = erro ? [`A publicação "${p.titulo_pt}" não saiu no LinkedIn.`, erro] : [`O rascunho "${p.titulo_pt}" está pronto.`, 'Confira o texto, escolha a arte e aprove. Nada é publicado sem a sua aprovação.'];
-  await mandar(env, `pauta-${p.id}-${erro ? Date.now() : 'pronta'}`, { from: 'Portal IndMeth <site@indmeth.com.br>', to: ['contato@indmeth.com.br'], reply_to: 'contato@indmeth.com.br', subject: erro ? 'Uma publicação não saiu' : `Para aprovar: ${p.titulo_pt}`, text: [...texto, u].join('\n\n'), html: carta('pt', [...texto.map(seguro), `<a href="${u}" style="color:#1F5AE4">Abrir no portal</a>`], env.SITE) }).catch(() => false);
+  const texto = hora ? [`Está na hora de publicar: "${p.titulo_pt}".`, 'Abra no celular ou no computador. O botão guarda a arte, copia o texto e abre a página da IndMeth.'] : erro ? [`A publicação "${p.titulo_pt}" não saiu no LinkedIn.`, erro] : [`O rascunho "${p.titulo_pt}" está pronto.`, 'Confira o texto, escolha a arte e aprove. Nada é publicado sem a sua aprovação.'];
+  await mandar(env, `pauta-${p.id}-${erro ? Date.now() : hora ? `hora-${p.data}-${p.hora}` : 'pronta'}`, { from: 'Portal IndMeth <site@indmeth.com.br>', to: ['contato@indmeth.com.br'], reply_to: 'contato@indmeth.com.br', subject: hora ? `Hora de publicar: ${p.titulo_pt}` : erro ? 'Uma publicação não saiu' : `Para aprovar: ${p.titulo_pt}`, text: [...texto, u].join('\n\n'), html: carta('pt', [...texto.map(seguro), `<a href="${u}" style="color:#1F5AE4">Abrir no portal</a>`], env.SITE) }).catch(() => false);
 };
 
 export const trabalhar = async (env: Ambiente, d: Dados) => {
   await d.agendar();
+  for (const p of await d.paraLembrar()) await avisar(env, p, '', true);
   for (const p of await d.porFazer()) {
     if (p.estado === 'gerando') {
       const refaz = !!p.texto_pt;

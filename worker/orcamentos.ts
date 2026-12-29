@@ -3,7 +3,7 @@ import { dados, type Orcamento } from './banco.ts';
 import { chaveCerta, lerTodos, type Ficha } from './clientes.ts';
 import type { Ambiente } from './contato.ts';
 import { estiloProposta } from './proposta.ts';
-import { campo, cifra, dia, ehId, erro, escolha, h, hoje, icone, ir, limpo, linguas, linhaTempo, pagina, topo, vazio } from './tela.ts';
+import { campo, cifra, dia, ehId, erro, escolha, h, hoje, icone, ir, limpo, linguas, linhaTempo, pagina, topo, vazio, type Quem } from './tela.ts';
 
 export const situacoes = { rascunho: 'Rascunho', enviado: 'Enviado', aceito: 'Aceito', recusado: 'Recusado' } as const;
 const cor: Record<string, string> = { enviado: ' aviso', aceito: ' bom', recusado: ' ruim' };
@@ -39,7 +39,7 @@ export const linhaOrcamento = (o: Orcamento) => {
   return `<li><a data-janela href="/portal/orcamentos?id=${o.id}"><span class="txt"><b>${h(o.numero)} · ${h(f.para || 'Sem cliente')}</b><small>${h(f.titulo)}</small></span><span class="valor">${h(f.texto)}</span>${seloDe(o)}</a></li>`;
 };
 
-const telaLista = async (env: Ambiente, quem: string) => {
+const telaLista = async (env: Ambiente, quem: Quem) => {
   const todos = await dados(env).orcamentos();
   const por = (e: string) => todos.filter((o) => o.estado === e);
   const respondidos = por('aceito').length + por('recusado').length;
@@ -51,7 +51,7 @@ ${todos.length ? `<div class="chips" data-chips="tbody tr"><button type="button"
 
 const linhaItem = (i?: Item) => `<div class="item"><input name="o" aria-label="Descrição" maxlength="300" value="${h(i?.o)}"><input name="q" aria-label="Quantidade" inputmode="decimal" value="${curto(i?.q ?? 0)}"><input name="u" aria-label="Unidade" maxlength="12" value="${h(i?.u ?? '')}"><input name="v" aria-label="Valor unitário" inputmode="decimal" value="${curto(i?.v ?? 0)}"><output></output></div>`;
 
-const telaEditar = async (env: Ambiente, quem: string, o: Orcamento | null, cliente = '') => {
+const telaEditar = async (env: Ambiente, quem: Quem, o: Orcamento | null, cliente = '') => {
   const [todos, passado] = await Promise.all([lerTodos(env), o ? dados(env).historico(o.id) : []]);
   const c = todos.find(([k]) => k === (o?.cliente || cliente))?.[1];
   const nome = (f: Ficha) => [f.nome, f.empresa].filter(Boolean).join(', ');
@@ -72,7 +72,7 @@ const t = {
   pt: { html: 'pt-BR', nome: 'Orçamento', para: 'Para', data: 'Data', escopo: 'O que será feito', entregas: 'O que você recebe', itens: 'Itens', cab: ['Descrição', 'Qtd.', 'Valor', 'Total'], desconto: 'Desconto', total: 'Total', prazo: 'Prazo', validade: 'Válido até', condicoes: 'Pagamento e condições', lema: 'Metodologias industriais avançadas', email: 'contato@indmeth.com.br' },
   en: { html: 'en', nome: 'Quote', para: 'For', data: 'Date', escopo: 'What will be done', entregas: 'What you get', itens: 'Items', cab: ['Description', 'Qty', 'Price', 'Total'], desconto: 'Discount', total: 'Total', prazo: 'Timeframe', validade: 'Valid until', condicoes: 'Payment and terms', lema: 'Advanced industrial methodologies', email: 'contact@indmeth.com.br' },
 };
-const telaFolha = (o: Orcamento, quem: string) => {
+const telaFolha = (o: Orcamento, quem: Quem) => {
   const f = ler(o), x = t[f.idioma], $ = (n: number) => h(dinheiro(n, f)), { soma, total } = conta(f);
   const linhas = f.entregas.split('\n').map((l) => l.trim()).filter(Boolean);
   const bloco = (n: string, v: string) => (v ? `<h2>${n}</h2><p class="texto">${h(v)}</p>` : '');
@@ -86,13 +86,13 @@ ${termos.length ? `<div class="termos">${termos.map(([k, v]) => `<div><b>${x[k]}
   extra: `${estiloProposta}.folha table{width:100%;border-collapse:collapse}.folha th{text-align:left;font-size:14px;padding:6px 0;border-bottom:2px solid var(--noite)}.folha td{padding:9px 12px 9px 0;border-bottom:1px solid var(--linha);vertical-align:top}.folha :is(th,td):nth-child(n+2):not([colspan]),.folha tfoot td:last-child{text-align:right;white-space:nowrap;padding-right:0;padding-left:12px}.folha .total td{font-size:22px;font-weight:800;border:0;padding-top:14px}.folha tr{break-inside:avoid}.assina{margin-top:34px}@media(max-width:640px){.folha table{font-size:14px}}` });
 };
 
-const gravar = async (d: URLSearchParams, env: Ambiente, quem: string) => {
+const gravar = async (d: URLSearchParams, env: Ambiente, quem: Quem) => {
   const banco = dados(env), acao = limpo(d, 'acao'), i = d.get('id');
   if (i !== null && !ehId(i)) return erro(400, 'Orçamento inválido.');
   const antigo = i ? await banco.orcamento(i) : null;
   if (i && !antigo) return erro(404, 'Orçamento não encontrado.');
-  if (acao === 'apagar' && antigo) { await banco.apagarOrcamento(antigo.id); await banco.esquecer(antigo.id); await banco.anotar(quem, 'orcamento', '', `Orçamento ${antigo.numero} apagado`); return ir('/portal/orcamentos'); }
-  if (acao === 'enviado' && antigo) { await banco.gravarOrcamento({ ...antigo, estado: 'enviado' }, antigo.id); await banco.anotar(quem, 'orcamento', antigo.id, 'Situação: Enviado'); return ir(`/portal/orcamentos?folha=${antigo.id}`); }
+  if (acao === 'apagar' && antigo) { await banco.apagarOrcamento(antigo.id); await banco.esquecer(antigo.id); await banco.anotar(quem.email, 'orcamento', '', `Orçamento ${antigo.numero} apagado`); return ir('/portal/orcamentos'); }
+  if (acao === 'enviado' && antigo) { await banco.gravarOrcamento({ ...antigo, estado: 'enviado' }, antigo.id); await banco.anotar(quem.email, 'orcamento', antigo.id, 'Situação: Enviado'); return ir(`/portal/orcamentos?folha=${antigo.id}`); }
   if (!['salvar', 'folha', 'copiar'].includes(acao)) return erro(400, 'Ação inválida.');
   const v = (k: string, max = 300) => limpo(d, k, max);
   const [o, q, u, p] = ['o', 'q', 'u', 'v'].map((k) => d.getAll(k));
@@ -102,11 +102,11 @@ const gravar = async (d: URLSearchParams, env: Ambiente, quem: string) => {
   const cliente = v('cliente'), copia = acao === 'copiar';
   const novo = await banco.gravarOrcamento({ cliente: chaveCerta(cliente) ? cliente : '', estado: copia ? 'rascunho' : v('estado') in situacoes ? v('estado') : 'rascunho', dados: JSON.stringify(copia ? { ...f, data: hoje(), validade: '' } : f) }, copia ? undefined : antigo?.id);
   const atual = (await banco.orcamento(novo))!;
-  await banco.anotar(quem, 'orcamento', novo, !antigo || copia ? `Orçamento ${atual.numero} criado` : atual.estado !== antigo.estado ? `Situação: ${situacoes[atual.estado as keyof typeof situacoes]}` : `Orçamento ${atual.numero} atualizado, ${valorDe(atual).texto}`);
+  await banco.anotar(quem.email, 'orcamento', novo, !antigo || copia ? `Orçamento ${atual.numero} criado` : atual.estado !== antigo.estado ? `Situação: ${situacoes[atual.estado as keyof typeof situacoes]}` : `Orçamento ${atual.numero} atualizado, ${valorDe(atual).texto}`);
   return ir(`/portal/orcamentos?${acao === 'folha' ? 'folha' : 'id'}=${novo}`);
 };
 
-export const orcamentos = async (busca: URLSearchParams, forma: URLSearchParams | null, env: Ambiente, quem: string) => {
+export const orcamentos = async (busca: URLSearchParams, forma: URLSearchParams | null, env: Ambiente, quem: Quem) => {
   if (forma) return gravar(forma, env, quem);
   if (busca.has('novo')) return telaEditar(env, quem, null, chaveCerta(busca.get('novo')) ? busca.get('novo')! : '');
   const i = busca.get('id') ?? busca.get('folha');

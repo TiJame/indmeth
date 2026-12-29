@@ -1,11 +1,14 @@
 // Moldura e peças das telas do portal.
-import { hoje } from './banco.ts';
+import { hoje, type Nivel, type Usuario } from './banco.ts';
+
+export type Quem = Pick<Usuario, 'id' | 'email' | 'nome' | 'nivel' | 'funcao' | 'foto'>;
 
 export const h = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const dia = (v: string, idioma: 'pt' | 'en' = 'pt', estilo: 'long' | 'medium' = 'long') => {
   const d = new Date(`${v}T12:00:00Z`);
   return /^\d{4}-\d\d-\d\d$/.test(v) && !Number.isNaN(+d) ? d.toLocaleDateString(idioma === 'en' ? 'en-US' : 'pt-BR', { dateStyle: estilo, timeZone: 'UTC' }) : v;
 };
+export const semNivel = (n: Nivel) => erro(403, `Esta ação pede nível ${n}. Fale com quem administra o portal.`);
 export const limpo = (d: URLSearchParams, k: string, max = 300) => (d.get(k) ?? '').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ').trim().slice(0, max);
 export const erro = (status: number, texto: string) => new Response(texto, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
 export const ir = (para: string, cookie?: string) => new Response(null, { status: 303, headers: { Location: para, 'Cache-Control': 'no-store', ...(cookie ? { 'Set-Cookie': cookie } : {}) } });
@@ -23,6 +26,7 @@ const desenho = {
   inicio: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', clientes: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-2a7 7 0 0 1 14 0v2M16 3.5a4 4 0 0 1 0 7M18 14a7 7 0 0 1 4 5v2',
   orcamentos: 'M6 2h9l4 4v16H6zM10 11h6M10 15h6M10 7h2', agenda: 'M4 5h16v16H4zM4 10h16M8 2v5M16 2v5', publicacoes: 'M4 10v4h4l8 5V5L8 10zM19 9a5 5 0 0 1 0 6',
   programa: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l4 2', assinantes: 'M3 5h18v14H3zM3 6l9 7 9-7', acessos: 'M4 20V11M10 20V4M16 20v-7M22 20H2', historico: 'M4 4v5h5M4.5 9a8 8 0 1 1-.5 4M12 8v5l3 2',
+  equipe: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5 21a7 7 0 0 1 14 0M19 5l1.5 1.5L23 4', cadeado: 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4',
   ajustes: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', buscar: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5', mais: 'M12 5v14M5 12h14', menu: 'M4 7h16M4 12h16M4 17h16',
   fechar: 'M6 6l12 12M18 6L6 18', recolher: 'M4 4h16v16H4zM9 4v16M15 9l-3 3 3 3', sair: 'M14 4h6v16h-6M10 8l-4 4 4 4M6 12h9', site: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18',
   ia: 'M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 3v4M17 5h4', seta: 'M9 6l6 6-6 6', volta: 'M15 6l-6 6 6 6', copiar: 'M9 9h11v11H9zM5 15H4V4h11v1', enviar: 'M21 3L10 14M21 3l-7 18-4-7-7-4z', baixar: 'M12 4v11M7 11l5 5 5-5M4 20h16', apagar: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13', certo: 'M5 13l4 4L19 7', imagem: 'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 5M15.5 9.5h.01', telefone: 'M5 3h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4c-9 1-17-7-16-16z', alerta: 'M12 4l9 16H3zM12 10v4M12 17v.01',
@@ -30,14 +34,17 @@ const desenho = {
 export type Icone = keyof typeof desenho;
 export const icone = (n: Icone) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${desenho[n]}"/></svg>`;
 
-const menu: [string, [string, string, Icone][]][] = [
+/** O último valor é o nível mínimo para ver a tela. */
+const menu: [string, [string, string, Icone, Nivel?][]][] = [
   ['', [['', 'Início', 'inicio']]],
-  ['Comercial', [['/clientes', 'Clientes', 'clientes'], ['/orcamentos', 'Orçamentos', 'orcamentos'], ['/agenda', 'Agenda', 'agenda']]],
-  ['Conteúdo', [['/publicacoes', 'Publicações', 'publicacoes'], ['/programa', 'Programação', 'programa'], ['/assinantes', 'Assinantes', 'assinantes']]],
-  ['Gestão', [['/acessos', 'Acessos do site', 'acessos'], ['/historico', 'Histórico', 'historico'], ['/ajustes', 'Ajustes', 'ajustes']]],
+  ['Comercial', [['/clientes', 'Clientes', 'clientes'], ['/orcamentos', 'Orçamentos', 'orcamentos', 2], ['/agenda', 'Agenda', 'agenda']]],
+  ['Conteúdo', [['/publicacoes', 'Publicações', 'publicacoes'], ['/programa', 'Agente de conteúdo', 'programa', 2], ['/assinantes', 'Assinantes', 'assinantes', 2]]],
+  ['Gestão', [['/acessos', 'Acessos do site', 'acessos', 2], ['/usuarios', 'Usuários', 'equipe', 3], ['/historico', 'Histórico', 'historico', 3], ['/ajustes', 'Ajustes', 'ajustes', 3]]],
 ];
 const noDedo = ['', '/clientes', '/orcamentos', '/publicacoes'];
-export const criar: [string, string, Icone][] = [['/portal/clientes?novo', 'Cliente', 'clientes'], ['/portal/orcamentos?novo=', 'Orçamento', 'orcamentos'], ['/portal/publicacoes?nova', 'Publicação', 'publicacoes'], ['/portal/agenda?novo', 'Compromisso', 'agenda']];
+/** Do menu saem também as permissões: não há tela visível sem acesso, nem acesso sem tela. */
+export const minimo = new Map(menu.flatMap(([, l]) => l).map(([c, , , n]) => [`/portal${c}`, n ?? 1]));
+export const criar: [string, string, Icone, Nivel?][] = [['/portal/clientes?novo', 'Cliente', 'clientes'], ['/portal/orcamentos?novo=', 'Orçamento', 'orcamentos', 2], ['/portal/publicacoes?nova', 'Publicação', 'publicacoes'], ['/portal/agenda?novo', 'Compromisso', 'agenda']];
 
 /** Número grande com rótulo; com endereço, abre o detalhe. */
 export const cifra = (n: string | number, rotulo: string, para = '', ic?: Icone, extra = '') => { const t = para ? 'a' : 'div'; return `<${t} class="cifra"${para ? ` href="${h(para)}"` : ''}>${ic ? `<i>${icone(ic)}</i>` : ''}<b>${h(n)}</b><span>${h(rotulo)}</span>${extra}</${t}>`; };
@@ -67,16 +74,18 @@ export const cabecas = (n: string) => ({
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'same-origin',
   'Strict-Transport-Security': 'max-age=31536000',
-  'Content-Security-Policy': `default-src 'none'; style-src 'self' 'nonce-${n}'; script-src 'self' 'nonce-${n}'; img-src 'self' data: blob:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`,
+  'Content-Security-Policy': `default-src 'none'; style-src 'self' 'nonce-${n}'; script-src 'self' 'nonce-${n}'; img-src 'self' data: blob:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://viacep.com.br https://brasilapi.com.br; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`,
 });
 
-export interface Tela { titulo: string; corpo: string; quem?: string; aqui?: string; extra?: string; status?: number; /** Folha de impressão: não abre em janela. */ cheia?: boolean }
+export const avatar = (u: Pick<Usuario, 'nome' | 'email' | 'foto'>) => (u.foto ? `<img src="/api/imagem/${u.foto}" alt="">` : h((u.nome || u.email).slice(0, 1).toUpperCase()));
+export interface Tela { titulo: string; corpo: string; quem?: Quem; aqui?: string; extra?: string; status?: number; /** Folha de impressão: não abre em janela. */ cheia?: boolean }
 export const pagina = ({ titulo, corpo, quem, aqui, extra = '', status = 200, cheia }: Tela) => {
   const n = crypto.randomUUID();
-  const elo = ([c, nome, ic]: [string, string, Icone]) => `<a href="/portal${c}" title="${h(nome)}"${c === aqui ? ' aria-current="page"' : ''}>${icone(ic)}<span>${h(nome)}</span><b class="conta" data-conta="${c.slice(1)}" hidden></b></a>`;
-  const moldura = quem ? `<aside class="lado" id="lado"><div class="marca"><a href="/portal" aria-label="Início"><img class="inteira" src="/marca/logo-claro.svg" alt="IndMeth"><img class="so-marca" src="/marca/simbolo-claro.png" alt=""></a></div><nav>${menu.map(([g, l]) => `${g ? `<h2>${g}</h2>` : ''}${l.map(elo).join('')}`).join('')}</nav><div class="pe"><a href="https://indmeth.com.br" target="_blank" rel="noopener" title="Abrir o site">${icone('site')}<span>Abrir o site</span></a><form method="post" action="/portal/sair" data-solto><button title="Sair">${icone('sair')}<span>Sair</span></button></form></div></aside>
-<header class="barra"><button type="button" class="redondo" id="recolher" aria-label="Recolher o menu">${icone('recolher')}</button><a class="barra-marca" href="/portal"><img src="/marca/logo.svg" alt="IndMeth"></a><button type="button" class="procura" id="procura">${icone('buscar')}<span>Buscar no portal</span><kbd>Ctrl K</kbd></button><details class="novo"><summary class="botao">${icone('mais')}<span>Criar</span></summary><div class="flutua">${criar.map(([u, t, ic]) => `<a data-janela href="${u}">${icone(ic)}${t}</a>`).join('')}</div></details><span class="eu" title="${h(quem)}">${h(quem.slice(0, 1).toUpperCase())}</span></header>
-<nav class="dedo" aria-label="Principal">${menu.flatMap(([, l]) => l).filter(([c]) => noDedo.includes(c)).map(elo).join('')}<button type="button" id="abrir-menu">${icone('menu')}<span>Menu</span></button></nav>` : '';
+  const pode = <T extends unknown[]>(l: T[]) => l.filter((x) => ((x[3] as number) ?? 1) <= (quem?.nivel ?? 0));
+  const elo = ([c, nome, ic]: [string, string, Icone, Nivel?]) => `<a href="/portal${c}" title="${h(nome)}"${c === aqui ? ' aria-current="page"' : ''}>${icone(ic)}<span>${h(nome)}</span><b class="conta" data-conta="${c.slice(1)}" hidden></b></a>`;
+  const moldura = quem ? `<aside class="lado" id="lado"><div class="marca"><a href="/portal" aria-label="Início"><img class="inteira" src="/marca/logo-claro.svg" alt="IndMeth"><img class="so-marca" src="/marca/simbolo-claro.png" alt=""></a></div><nav>${menu.map(([g, l]) => { const v = pode(l); return v.length ? `${g ? `<h2>${g}</h2>` : ''}${v.map(elo).join('')}` : ''; }).join('')}</nav><div class="pe"><a data-janela href="/portal/perfil" title="Meu perfil">${icone('clientes')}<span>Meu perfil</span></a><a href="https://indmeth.com.br" target="_blank" rel="noopener" title="Abrir o site">${icone('site')}<span>Abrir o site</span></a><form method="post" action="/portal/sair" data-solto><button title="Sair">${icone('sair')}<span>Sair</span></button></form></div></aside>
+<header class="barra"><button type="button" class="redondo" id="recolher" aria-label="Recolher o menu">${icone('recolher')}</button><a class="barra-marca" href="/portal"><img src="/marca/logo.svg" alt="IndMeth"></a><button type="button" class="procura" id="procura">${icone('buscar')}<span>Buscar no portal</span><kbd>Ctrl K</kbd></button><details class="novo"><summary class="botao">${icone('mais')}<span>Criar</span></summary><div class="flutua">${pode(criar).map(([u, t, ic]) => `<a data-janela href="${u}">${icone(ic)}${t}</a>`).join('')}</div></details><a class="eu" data-janela href="/portal/perfil" title="${h(quem.nome || quem.email)}" aria-label="Meu perfil">${avatar(quem)}</a></header>
+<nav class="dedo" aria-label="Principal">${pode(menu.flatMap(([, l]) => l)).filter(([c]) => (quem.nivel === 1 ? ['', '/clientes', '/agenda', '/publicacoes'] : noDedo).includes(c)).map(elo).join('')}<button type="button" id="abrir-menu">${icone('menu')}<span>Menu</span></button></nav>` : '';
   return new Response(
     `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="color-scheme" content="only light"><meta name="theme-color" content="#0a1633"><title>${h(titulo)} | Portal IndMeth</title><link rel="icon" href="/marca/portal-192.png"><link rel="apple-touch-icon" href="/marca/portal-180.png"><meta name="apple-mobile-web-app-title" content="Portal IndMeth"><link rel="manifest" href="/portal/manifest.webmanifest"><link rel="stylesheet" href="/equipe/portal.css">${extra ? `<style nonce="${n}">${extra}</style>` : ''}<script src="/equipe/portal.js" defer></script></head><body${quem ? ' class="com"' : ' class="entrada"'}>${moldura}<main${cheia ? ' data-cheia' : ''}>${corpo}</main></body></html>`,
     { status, headers: cabecas(n) },

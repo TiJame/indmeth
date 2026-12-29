@@ -17,5 +17,5 @@
   // Imagens geradas para as publicações, dentro da cota gratuita.
   "ai": { "binding": "AI" },
   "observability": { "enabled": true }
-  // Segredos, só no painel: TURNSTILE_SECRET, RESEND_API_KEY, PORTAL_EMAILS, ANTHROPIC_API_KEY, LINKEDIN_CLIENT_ID e LINKEDIN_CLIENT_SECRET.
+  // Segredos, só no painel: TURNSTILE_SECRET, RESEND_API_KEY, PORTAL_EMAILS, ANTHROPIC_API_KEY, UNSPLASH_ACCESS_KEY, PIXABAY_API_KEY e PEXELS_API_KEY.
 }

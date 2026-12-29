@@ -1,7 +1,7 @@
 // Acessos do site: sem cookies, sem guardar IP. O código do visitante muda todo dia e não pode ser refeito.
 import { cortes, dados, hoje, type Corte } from './banco.ts';
 import type { Ambiente } from './contato.ts';
-import { cifra, dia, h, pagina, topo, vazio } from './tela.ts';
+import { cifra, dia, h, pagina, topo, vazio, type Quem } from './tela.ts';
 
 const robo = /bot|crawl|spider|slurp|preview|scan|monitor|curl|wget|python|headless|lighthouse|facebookexternalhit|embedly|go-http|java\//i;
 const texto = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, max) : '');
@@ -31,7 +31,7 @@ export const visita = async (pedido: Request, env: Ambiente) => {
 };
 
 const nomes: Record<Corte, string> = { caminho: 'Páginas', origem: 'De onde vieram', campanha: 'Campanhas', pais: 'Países', cidade: 'Cidades', aparelho: 'Aparelhos', navegador: 'Navegadores', idioma: 'Idiomas do navegador' };
-export const acessos = async (busca: URLSearchParams, _forma: URLSearchParams | null, env: Ambiente, quem: string) => {
+export const acessos = async (busca: URLSearchParams, _forma: URLSearchParams | null, env: Ambiente, quem: Quem) => {
   const dias = [7, 30, 90].includes(Number(busca.get('dias'))) ? Number(busca.get('dias')) : 30;
   const corte = cortes.find((c) => c === busca.get('corte')), valor = (busca.get('valor') ?? '').slice(0, 120);
   const a = await dados(env).acessos(dias, corte, valor);

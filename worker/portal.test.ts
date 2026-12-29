@@ -7,6 +7,7 @@ import { assinar, decidir, enviarNovidades } from './newsletter.ts';
 import { numero } from './orcamentos.ts';
 import { escapar, lerLigacao } from './linkedin.ts';
 import { portal } from './portal.ts';
+import { cpfCerto, senhaRuim } from './pessoa.ts';
 import { trabalhar } from './trabalho.ts';
 import { comPublicacoes, imagem, linkLinkedin } from './publicacoes.ts';
 
@@ -27,7 +28,7 @@ beforeEach(() => {
   const livre = { limit: async () => ({ success: true }) };
   env = {
     SITE: S, RESEND_API_KEY: 'r', PAUSA: 0, LIMITE: livre, LIMITE_SITE: livre,
-    DADOS: { idFromName: () => 1, get: () => ({ chamar: async (m: string, a: unknown[]) => structuredClone((banco as any)[m](...a)) }) },
+    DADOS: { idFromName: () => 1, get: () => ({ chamar: async (m: string, a: unknown[]) => structuredClone(await (banco as any)[m](...a)) }) },
     CONTATOS: {
       put: async (k: string, v: string, o: any) => void kv.set(k, { v, o }), delete: async (k: string) => void kv.delete(k),
       get: async (k: string | string[]) => (Array.isArray(k) ? new Map(k.map((x) => [x, ler(x)])) : ler(k)),
@@ -60,7 +61,7 @@ test('entra com o código do e-mail, e o código serve uma vez só', async () =>
   assert.match(await (await pedir('/portal', undefined, c)).text(), /Próximos passos/);
   assert.equal((await pedir('/portal/codigo', { pedido: n, email: 'contato@indmeth.com.br', codigo })).status, 403);
   await pedir('/portal/sair', {}, c);
-  assert.match(await (await pedir('/portal', undefined, c)).text(), /Receber código/);
+  assert.match(await (await pedir('/portal', undefined, c)).text(), /action="\/portal\/senha"/);
 });
 test('quem não está na lista não recebe código nem fica sabendo', async () => {
   const t = await (await pedir('/portal/entrar', { email: 'mau@x.co' })).text();
@@ -70,7 +71,7 @@ test('quem não está na lista não recebe código nem fica sabendo', async () =
   const { c } = await entrar('socio@x.co');
   assert.match(await (await pedir('/portal', undefined, c)).text(), /Próximos passos/);
   env.PORTAL_EMAILS = '';
-  assert.match(await (await pedir('/portal', undefined, c)).text(), /Receber código/);
+  assert.match(await (await pedir('/portal', undefined, c)).text(), /action="\/portal\/senha"/);
 });
 test('código: cinco tentativas, dez minutos e doze pedidos por hora', async () => {
   const email = 'contato@indmeth.com.br';
@@ -84,7 +85,7 @@ test('código: cinco tentativas, dez minutos e doze pedidos por hora', async () 
   assert.equal((await pedir('/portal/entrar', { email })).status, 429);
 });
 test('sem entrar, nenhuma tela nem gravação; de outro site, recusado', async () => {
-  for (const x of ['clientes', 'orcamentos', 'agenda', 'publicacoes', 'programa', 'assinantes', 'acessos', 'historico', 'ajustes', 'busca', 'avisos', 'linkedin/conectar', 'linkedin/volta']) {
+  for (const x of ['clientes', 'orcamentos', 'agenda', 'publicacoes', 'programa', 'assinantes', 'acessos', 'historico', 'ajustes', 'usuarios', 'perfil', 'busca', 'avisos', 'linkedin/conectar', 'linkedin/volta']) {
     assert.equal((await pedir(`/portal/${x}`)).status, 303, x);
     assert.equal((await pedir(`/portal/${x}`, { acao: 'criar', nome: 'A' })).status, 403, x);
     assert.equal((await pedir(`/portal/${x}`, undefined, '__Host-portal=' + 'a'.repeat(64))).status, 303, x);
@@ -223,8 +224,8 @@ test('aplicativo: manifesto e aviso de sem internet abrem sem entrar', async () 
   assert.equal((await pedir('/portal/sw.js')).headers.get('Service-Worker-Allowed'), '/portal');
 });
 
-const D = () => new Proxy({}, { get: (_, m: string) => async (...a: unknown[]) => structuredClone((banco as any)[m](...a)) }) as any;
-const saida = { noticia: -1, titulo_pt: 'Medir antes', titulo_en: 'Measure first', texto_pt: 'Texto (novo) #1', texto_en: 'New text', hashtags: ['indústria'], capa_pt: { titulo: 'Capa', apoio: 'a' }, capa_en: { titulo: 'Cover', apoio: 'b' }, paginas: [{ titulo: 'Um', texto: 'x' }], desenho: 'medidor', cena: 'Bancada' };
+const D = () => new Proxy({}, { get: (_, m: string) => async (...a: unknown[]) => structuredClone(await (banco as any)[m](...a)) }) as any;
+const saida = { noticia: -1, titulo_pt: 'Medir antes', titulo_en: 'Measure first', texto_pt: 'Texto (novo) #1', texto_en: 'New text', hashtags: ['indústria'], capa_pt: { titulo: 'Capa', apoio: 'a' }, capa_en: { titulo: 'Cover', apoio: 'b' }, paginas: [{ titulo: 'Um', texto: 'x' }], desenho: 'medidor', cena: 'Bancada', foto: 'factory bench' };
 test('IA: escreve o rascunho, refaz a pedido e, se falhar, guarda o motivo', async () => {
   const { c } = await entrar(); env.ANTHROPIC_API_KEY = 'k';
   let fim = 'end_turn', corpo: any;
@@ -313,4 +314,137 @@ test('agenda e quadro: compromisso, mover etapa e data, busca e contadores', asy
   assert.match(await (await pedir('/portal/busca?q=rui', undefined, c)).text(), /Rui &#60;b&#62;/);
   assert.deepEqual(await (await pedir('/portal/avisos', undefined, c)).json(), { clientes: 0, publicacoes: 1, agenda: 1 });
   assert.match(await (await pedir('/portal/historico', undefined, c)).text(), /Visita/);
+});
+
+const convidar = async (dono: string, email: string, nivel: string, funcao = 'Comercial') => pedir('/portal/usuarios', { acao: 'convidar', email, nivel, funcao }, dono);
+const acesso = async (dono: string, email: string, nivel: string) => {
+  await convidar(dono, email, nivel);
+  const t = banco.usuario(email)!.convite;
+  const r = await pedir('/portal/convite', { t, nome: `Pessoa ${nivel}`, senha: 'Torno-CNC-2027', senha2: 'Torno-CNC-2027' });
+  return { t, r, c: (r.headers.get('Set-Cookie') ?? '').split(';')[0], u: banco.usuario(email)! };
+};
+test('convite: e-mail, nível e função bastam; a pessoa completa o resto e entra com senha', async () => {
+  const { c } = await entrar();
+  for (const d of [{ email: 'x' }, { nivel: '4' }, { nivel: '' }, { funcao: 'Inventada' }]) assert.equal((await pedir('/portal/usuarios', { acao: 'convidar', email: 'ana@x.co', nivel: '1', funcao: 'Comercial', ...d }, c)).status, 400);
+  await convidar(c, 'Ana@x.co', '2');
+  assert.equal((await convidar(c, 'ana@x.co', '3')).status, 409);
+  const t = banco.usuario('ana@x.co')!.convite, m = enviados.at(-1);
+  assert.deepEqual([m.to[0], m.text.includes(`${P}/portal/convite?t=${t}`)], ['ana@x.co', true]);
+  assert.match(await (await pedir(`/portal/convite?t=${t}`)).text(), /Crie seu acesso/);
+  const base = { t, nome: 'Ana <b>', senha: 'Torno-CNC-2027', senha2: 'Torno-CNC-2027', cpf: '529.982.247-25', cep: '13480-000', cidade: 'Limeira', uf: 'SP', foto: jpeg };
+  for (const d of [{ senha: 'curta', senha2: 'curta' }, { senha2: 'outra' }, { cpf: '111.111.111-11' }, { nome: '' }, { cep: '123' }]) assert.equal((await pedir('/portal/convite', { ...base, ...d })).status, 400, JSON.stringify(d));
+  assert.equal((await pedir('/portal/convite', base, '', 'https://mau.teste')).status, 403);
+  const r = await pedir('/portal/convite', base), ana = (r.headers.get('Set-Cookie') ?? '').split(';')[0];
+  assert.equal(r.status, 303);
+  assert.equal((await pedir('/portal/convite', base)).status, 404);
+  const u = banco.usuario('ana@x.co')!;
+  assert.deepEqual([u.estado, u.nivel, JSON.parse(u.cadastro).cidade, !!u.foto, u.convite], ['ativo', 2, 'Limeira', true, '']);
+  assert.ok(!JSON.stringify(db.prepare('SELECT senha FROM usuarios').all()).includes('Torno'));
+  const tela = await (await pedir('/portal/usuarios', undefined, c)).text();
+  assert.ok(tela.includes('Ana &#60;b&#62;') && !/Torno|senha/.test(tela));
+  assert.equal((await pedir('/portal/orcamentos', undefined, ana)).status, 200);
+  const s = await pedir('/portal/senha', { email: 'ANA@x.co', senha: base.senha });
+  assert.match(s.headers.get('Set-Cookie')!, /__Host-portal=\w{64}/);
+  assert.ok(cpfCerto('52998224725') && !cpfCerto('52998224724') && senhaRuim('1234567890'));
+});
+test('níveis: cada um só faz o que pode, mesmo chamando direto', async () => {
+  const { c } = await entrar(), um = await acesso(c, 'um@x.co', '1'), dois = await acesso(c, 'dois@x.co', '2'), id = await publicar(c, { link: '', data: '2030-01-01' }), cli = await criar(c);
+  const st = async (u: string, k: string, d?: Record<string, string>) => (await pedir(u, d, k)).status;
+  for (const x of ['orcamentos', 'programa', 'assinantes', 'acessos', 'usuarios', 'historico', 'ajustes', 'linkedin/conectar']) assert.equal(await st(`/portal/${x}`, um.c), 403, x);
+  for (const x of ['usuarios', 'historico', 'ajustes', 'linkedin/conectar', 'linkedin/volta']) assert.equal(await st(`/portal/${x}`, dois.c), 403, x);
+  for (const x of ['clientes', 'agenda', 'publicacoes', 'perfil', 'busca', 'avisos']) assert.equal(await st(`/portal/${x}`, um.c), 200, x);
+  for (const acao of ['aprovar', 'publicada', 'enviar', 'apagar', 'publicar']) assert.equal(await st('/portal/publicacoes', um.c, { id, acao, titulo_pt: 'x', texto_pt: 'y' }), 403, acao);
+  assert.equal(await st('/portal/publicacoes', um.c, { id, acao: 'salvar', titulo_pt: 'Novo', texto_pt: 'y', no_ar: '1', link: 'https://www.linkedin.com/posts/x' }), 303);
+  const p = banco.publicacao(id)!;
+  assert.deepEqual([p.titulo_pt, p.no_ar, p.link, p.estado], ['Novo', 0, '', 'rascunho']);
+  for (const acao of ['apagar', 'proposta']) assert.equal(await st('/portal/clientes', um.c, { chave: cli, acao, nome: 'x' }), 403);
+  const inicio = await (await pedir('/portal', undefined, um.c)).text();
+  assert.ok(!/portal\/(orcamentos|usuarios|ajustes|acessos)/.test(inicio));
+  for (const k of [um.c, dois.c]) assert.equal(await st('/portal/usuarios', k, { acao: 'convidar', email: 'z@x.co', nivel: '3', funcao: 'Comercial' }), 403);
+  await pedir('/portal/perfil', { acao: 'salvar', nome: 'Um', nivel: '3', funcao: 'Gestão' }, um.c);
+  assert.deepEqual([banco.usuario('um@x.co')!.nivel, banco.usuario('um@x.co')!.nome], [1, 'Um']);
+});
+test('nível 3 edita e bloqueia; bloqueio vale na hora; dono e a própria conta ficam protegidos', async () => {
+  const { c } = await entrar(), um = await acesso(c, 'um@x.co', '1'), tres = await acesso(c, 'tres@x.co', '3'), dono = banco.usuario('contato@indmeth.com.br')!;
+  const faz = async (k: string, id: string, acao: string, d = {}) => (await pedir('/portal/usuarios', { id, acao, ...d }, k)).status;
+  await faz(tres.c, um.u.id, 'salvar', { nivel: '2', funcao: 'Gestão', nome: 'Outro' });
+  assert.deepEqual([banco.usuario('um@x.co')!.nivel, banco.usuario('um@x.co')!.funcao], [2, 'Gestão']);
+  assert.equal((await pedir('/portal/orcamentos', undefined, um.c)).status, 200);
+  for (const a of ['bloquear', 'apagar']) { assert.equal(await faz(tres.c, dono.id, a), 403); assert.equal(await faz(tres.c, tres.u.id, a), 403); }
+  await faz(tres.c, dono.id, 'salvar', { nivel: '1' }); await faz(tres.c, tres.u.id, 'salvar', { nivel: '1' });
+  assert.deepEqual([banco.usuario(dono.id)!.nivel, banco.usuario(tres.u.id)!.nivel], [3, 3]);
+  assert.equal(await faz(tres.c, um.u.id, 'apagar'), 400);
+  await faz(tres.c, um.u.id, 'bloquear');
+  assert.equal((await pedir('/portal/clientes', undefined, um.c)).status, 303);
+  assert.equal((await pedir('/portal/senha', { email: 'um@x.co', senha: 'Torno-CNC-2027' })).status, 403);
+  const n = enviados.length; await pedir('/portal/entrar', { email: 'um@x.co' });
+  assert.equal(enviados.length, n);
+  await faz(tres.c, um.u.id, 'liberar');
+  assert.equal((await pedir('/portal/senha', { email: 'um@x.co', senha: 'Torno-CNC-2027' })).status, 303);
+  await faz(tres.c, um.u.id, 'bloquear'); await faz(tres.c, um.u.id, 'apagar');
+  assert.equal(banco.usuario('um@x.co'), null);
+  await pedir('/portal/usuarios', { acao: 'adicionar', funcao: 'Compras' }, c);
+  await pedir('/portal/usuarios', { acao: 'renomear', de: 'Comercial', funcao: 'Vendas' }, c);
+  assert.ok(banco.funcoes().includes('Compras') && banco.usuario('tres@x.co')!.funcao === 'Vendas');
+  assert.equal((await pedir('/portal/usuarios', { acao: 'tirar', de: 'Vendas' }, c)).status, 400);
+});
+test('senha: oito erros travam, código por e-mail cria outra e encerra as sessões; convite vence', async () => {
+  const { c } = await entrar(), um = await acesso(c, 'um@x.co', '1');
+  for (let i = 0; i < 8; i++) assert.equal((await pedir('/portal/senha', { email: 'um@x.co', senha: 'errada' })).status, 403);
+  assert.equal((await pedir('/portal/senha', { email: 'um@x.co', senha: 'Torno-CNC-2027' })).status, 403);
+  assert.equal((await pedir('/portal/perfil', { acao: 'senha', atual: 'x', senha: 'Fresa-CNC-2027', senha2: 'Fresa-CNC-2027' }, um.c)).status, 403);
+  const t = await (await pedir('/portal/entrar', { email: 'um@x.co' })).text(), pedido = t.match(/name="pedido" value="([^"]+)"/)![1], codigo = enviados.at(-1).subject.slice(0, 6);
+  assert.equal((await pedir('/portal/codigo', { pedido, email: 'um@x.co', codigo, senha: '123' })).status, 400);
+  assert.equal((await pedir('/portal/codigo', { pedido, email: 'um@x.co', codigo, senha: 'Fresa-CNC-2027' })).status, 303);
+  assert.equal((await pedir('/portal/clientes', undefined, um.c)).status, 303);
+  assert.equal((await pedir('/portal/senha', { email: 'um@x.co', senha: 'Fresa-CNC-2027' })).status, 303);
+  await convidar(c, 'b@x.co', '1');
+  const b = banco.usuario('b@x.co')!;
+  db.exec('UPDATE usuarios SET vence = 1 WHERE email = ?'.replace('?', "'b@x.co'"));
+  assert.equal((await pedir(`/portal/convite?t=${b.convite}`)).status, 404);
+  await pedir('/portal/usuarios', { id: b.id, acao: 'reenviar' }, c);
+  assert.equal((await pedir(`/portal/convite?t=${b.convite}`)).status, 404);
+  assert.equal((await pedir(`/portal/convite?t=${banco.usuario('b@x.co')!.convite}`)).status, 200);
+});
+test('agente: notícia lê o artigo, tema livre pesquisa e guarda as páginas; foto traz o crédito', async () => {
+  const { c } = await entrar(); env.ANTHROPIC_API_KEY = 'k';
+  const corpos: any[] = [], foto = new Uint8Array(30_000).fill(7); foto.set([0xff, 0xd8]);
+  let indice = 0;
+  globalThis.fetch = (async (u: string, o: any = {}) => {
+    u = String(u);
+    if (u.includes('anthropic.com')) {
+      const b = JSON.parse(o.body); corpos.push(b);
+      const texto = b.tools ? '1. VERIFIED FACTS' : b.messages[0].content.startsWith?.('Items') || /\nItems:\n|^Items:/.test(b.messages[0].content) ? JSON.stringify({ indice }) : JSON.stringify(saida);
+      return Response.json({ id: 'm', type: 'message', role: 'assistant', model: b.model, stop_reason: 'end_turn', content: [{ type: 'text', text: texto, ...(b.tools ? { citations: [{ type: 'web_search_result_location', url: 'https://www.lean.org/x', title: 'Lean', cited_text: '', encrypted_index: '' }] } : {}) }], usage: { input_tokens: 1, output_tokens: 1 } });
+    }
+    if (u.includes('openverse')) return Response.json({ results: [{ url: 'https://fotos.teste/a.jpg', creator: 'Rui', license: 'by', license_version: '4.0', foreign_landing_url: 'https://fotos.teste/a', width: 1200 }] });
+    if (u.includes('fotos.teste')) return new Response(foto, { headers: { 'Content-Type': 'image/jpeg' } });
+    if (u.endsWith('/artigo')) return new Response(`<article><p>${'O texto completo do artigo sobre produção. '.repeat(14)}</p></article>`);
+    return new Response(`<rss><title>Fonte</title><item><title>Fábrica &amp; IA</title><link>https://n.teste/artigo</link><pubDate>${new Date().toUTCString()}</pubDate><description>r</description></item></rss>`);
+  }) as any;
+  banco.gravarAjuste('estilo', 'banco'); banco.gravarAjuste('modelo', 'claude-haiku-5-5'); banco.gravarAjuste('fontes', '["https://n.teste/rss"]');
+  const pedirTexto = async (tipo: string) => { const id = banco.pedirTexto({ data: hoje(), hora: '10:00', tipo, pedido: tipo === 'livre' ? 'setup rápido' : '', origem: 'pedido' }); await trabalhar(env, D()); return banco.publicacao(id)!; };
+  const n = await pedirTexto('noticia');
+  assert.equal(n.estado, 'rascunho', n.erro);
+  assert.match(corpos.at(-1).messages[0].content, /O texto completo do artigo/);
+  assert.ok(corpos.every((b) => b.model === 'claude-haiku-5-5' && !b.fallbacks));
+  assert.ok(n.texto_pt.endsWith('https://n.teste/artigo'));
+  const arte = JSON.parse(n.arte);
+  assert.deepEqual([arte.fundo, arte.credito.nome, banco.artes(n.id).length], ['foto', 'Rui (CC BY 4.0)', 1]);
+  assert.equal((await pedirTexto('noticia')).estado, 'falhou');
+  const l = await pedirTexto('livre');
+  assert.deepEqual([l.estado, JSON.parse(l.fontes)[0].link], ['rascunho', 'https://www.lean.org/x']);
+  assert.match(corpos.at(-2).messages[0].content, /lean\.org/);
+  const r = await pedir('/portal/publicacoes', { id: l.id, acao: 'foto', busca: 'factory' }, c);
+  assert.equal((await r.json() as any).credito.fonte, 'Openverse');
+});
+test('sem o LinkedIn ligado: lembra uma vez na hora e marcar como publicada põe no site', async () => {
+  const { c } = await entrar(), id = await publicar(c, { link: '', data: hoje() });
+  await pedir('/portal/publicacoes', { id, titulo_pt: 'T', texto_pt: 'x', hora: '00:00', acao: 'aprovar' }, c);
+  db.exec(`UPDATE pauta SET hora = '${new Date(Date.now() - 3 * 3_600_000 - 60_000).toISOString().slice(11, 16)}'`);
+  const n = enviados.length;
+  await trabalhar(env, D()); await trabalhar(env, D());
+  if (new Date(Date.now() - 3 * 3_600_000).toISOString().slice(11, 16) > '00:01') assert.equal(enviados.length, n + 1);
+  await pedir('/portal/publicacoes', { id, titulo_pt: 'T', texto_pt: 'x', acao: 'publicada' }, c);
+  assert.deepEqual([banco.publicacao(id)!.estado, banco.publicacao(id)!.no_ar], ['publicada', 1]);
 });

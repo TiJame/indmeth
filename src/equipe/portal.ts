@@ -1,5 +1,6 @@
 // Portal: janelas de vidro sobrepostas, gestos, formulários sem recarregar, busca e quadros.
 import { montarEstudio } from './estudio';
+import { ligarPessoa } from './pessoa';
 import { aviso, calmo, enviar, esc, perguntar } from './pecas';
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<T>(s);
@@ -127,7 +128,7 @@ document.addEventListener('click', (e) => {
   if (procura?.open) procura.close();
   abrir(u);
 });
-const feito: Record<string, string> = { apagar: 'Apagado', criar: 'Cliente adicionado', aprovar: 'Aprovada', copiar: 'Duplicado', rascunho: 'Voltou a rascunho', enviar: 'Envio começou', gerar: '', refazer: '', publicar: '' };
+const feito: Record<string, string> = { apagar: 'Apagado', criar: 'Cliente adicionado', aprovar: 'Aprovada', copiar: 'Duplicado', rascunho: 'Voltou a rascunho', enviar: 'Envio começou', gerar: '', refazer: '', publicar: '', convidar: 'Convite criado', reenviar: 'Convite renovado', bloquear: 'Acesso bloqueado', liberar: 'Acesso liberado', senha: 'Senha salva', sair: 'Outros aparelhos desconectados', publicada: 'Marcada como publicada' };
 document.addEventListener('submit', async (e) => {
   const f = e.target as HTMLFormElement;
   if (f.method !== 'post' || 'solto' in f.dataset || !document.body.classList.contains('com')) return;
@@ -148,9 +149,9 @@ document.addEventListener('submit', async (e) => {
     const r = await enviar(f.action, d), m = await ler(r), volta = caminho(r.url), texto = feito[b?.value ?? ''] ?? 'Salvo';
     if ('cheia' in m.dataset) { location.href = r.url; return; }
     if (j) {
-      const lista = volta.pathname === location.pathname && ![...volta.searchParams.keys()].some((k) => ['id', 'ficha'].includes(k));
+      const lista = volta.pathname === location.pathname && ![...volta.searchParams.keys()].some((k) => ['id', 'ficha', 'funcoes'].includes(k));
       const outra = volta.pathname !== caminho(j.url).pathname;
-      if (lista || (outra && !volta.search) || (volta.pathname === caminho(j.url).pathname && !/[?&](id|ficha)=/.test(volta.search))) await fechar(true); else encher(j, m, r.url);
+      if (lista || (outra && !volta.search && volta.pathname !== '/portal/perfil') || (volta.pathname === caminho(j.url).pathname && volta.pathname !== '/portal/perfil' && !/[?&](id=|ficha=|funcoes)/.test(volta.search))) await fechar(true); else encher(j, m, r.url);
       setTimeout(atualizar, 60);
     } else if (volta.pathname === location.pathname) { principal.innerHTML = m.innerHTML; montar(principal); contar(); } else { location.href = r.url; return; }
     if (texto) aviso(texto);
@@ -172,7 +173,8 @@ function montar(r: ParentNode) {
   $$('[data-liga]', r).forEach((b) => b.addEventListener('click', () => { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on)); $$(`.cal-item[data-tipo="${b.dataset.liga}"]`, r).forEach((x) => (x.hidden = !on)); }));
   $$<HTMLFormElement>('form[data-conta]', r).forEach(conta);
   $$('[data-espera]', r).forEach(vigiar);
-  montarEstudio(r);
+  montarEstudio(r); ligarPessoa(r);
+  $$('[data-copia-texto]', r).forEach((b) => b.addEventListener('click', async () => { try { await navigator.clipboard.writeText(b.dataset.copiaTexto!); aviso('Link copiado'); } catch { aviso('Não consegui copiar.', true); } }));
 }
 const filtros = (r: ParentNode) => {
   const campo = $<HTMLInputElement>('[data-filtra]', r), chips = $('[data-chips]', r), alvo = campo?.dataset.filtra ?? chips?.dataset.chips;

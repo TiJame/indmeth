@@ -1,7 +1,7 @@
 // Página da empresa no LinkedIn: ligação por OAuth e publicação. A chave de acesso fica cifrada no banco.
 import { dados, type Dados, type Post } from './banco.ts';
 import type { Ambiente } from './contato.ts';
-import { erro, ir } from './tela.ts';
+import { erro, ir, type Quem } from './tela.ts';
 
 const VERSAO = '202611';
 const API = 'https://api.linkedin.com/rest';
@@ -51,7 +51,7 @@ export const conectar = async (env: Ambiente) => {
   return ir(u.href.replaceAll('+', '%20'));
 };
 
-export const voltar = async (busca: URLSearchParams, env: Ambiente, quem: string) => {
+export const voltar = async (busca: URLSearchParams, env: Ambiente, quem: Quem) => {
   const d = dados(env), esperado = await d.ajuste('linkedin_estado');
   await d.gravarAjuste('linkedin_estado', '');
   if (!esperado || busca.get('state') !== esperado || Number(esperado.split('.')[1]) < Date.now() - 900_000) return ir('/portal/ajustes?linkedin=vencido');
@@ -70,7 +70,7 @@ export const voltar = async (busca: URLSearchParams, env: Ambiente, quem: string
     // Sem adivinhar: só escolhe sozinho quando há uma página ou uma chamada IndMeth.
     const escolhida = paginas.length === 1 ? paginas[0] : paginas.find((p) => /^indmeth$/i.test(p.nome.trim()));
     await guardar(env, d, { ...t, pagina: escolhida ?? { id: '', nome: '' }, paginas });
-    await d.anotar(quem, 'ajuste', '', `LinkedIn conectado${escolhida ? `: ${escolhida.nome}` : ''}`);
+    await d.anotar(quem.email, 'ajuste', '', `LinkedIn conectado${escolhida ? `: ${escolhida.nome}` : ''}`);
     await d.agendar();
     return ir('/portal/ajustes?linkedin=ligado');
   } catch (e) { console.error('LinkedIn', String(e)); return ir('/portal/ajustes?linkedin=falhou'); }

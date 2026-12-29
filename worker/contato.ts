@@ -11,6 +11,9 @@ export interface Ambiente {
   ANTHROPIC_API_KEY?: string;
   LINKEDIN_CLIENT_ID?: string;
   LINKEDIN_CLIENT_SECRET?: string;
+  UNSPLASH_ACCESS_KEY?: string;
+  PIXABAY_API_KEY?: string;
+  PEXELS_API_KEY?: string;
   AI?: Ai;
   /** Espera entre e-mails, em ms. Só os testes mudam. */
   PAUSA?: number;
