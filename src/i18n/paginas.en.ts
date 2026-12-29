@@ -203,7 +203,8 @@ export const paginasEn: Paginas = {
       ...(turnstile ? [
         ['Form', 'When you send it, you give us your name, email and a message. We also keep the date, the language and our notes from talking with you. We use this only to reply and deal with your request. We don’t sell it or use it for advertising.'],
         ['For how long', 'The form record is erased automatically within 24 months. The email we receive with your message is erased when you ask, or when it is no longer needed.'],
-        ['Who processes it for us', 'Cloudflare stores the record, forwards our email and checks that the sender is a person, using technical data from the browser and connection. Resend sends the emails. These companies may process data outside Brazil.'],
+        ['Who processes it for us', 'The record is kept on our own server in Brazil, with a backup copy at Neon, in São Paulo. Cloudflare receives what you send, forwards our email and checks that the sender is a person, using technical data from the browser and connection. Resend sends the emails. These companies may process data outside Brazil.'],
+        ['Quotes', 'When we send you a quote, the link opens a page made just for it. We keep the contact details you gave us, the date the page was opened and your answer, with your name, job title if you give it, message and time. We use this to agree on the service and deliver it.'],
         ['WhatsApp', 'The button opens WhatsApp with a ready-made message, sent only if you choose to. The chat follows WhatsApp’s own privacy rules.'],
         ['Your rights', 'You can ask to see, correct or erase your data by writing to contact@indmeth.com.br.'],
       ] : [[
