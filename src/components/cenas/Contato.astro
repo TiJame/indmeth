@@ -126,13 +126,13 @@ const falas = { ...t.erros, enviando: t.enviando, naoEnviado: t.naoEnviado };
   .miolo { display: grid; grid-template-columns: 1fr 1.2fr; gap: clamp(28px, 6vw, 90px); }
   .direto { gap: 10px; margin-top: 26px; }
   .quadro { position: relative; }
-  .envio { position: absolute; inset: -14px; z-index: 1; border-radius: 26px; background: var(--noite); display: grid; place-items: center; text-align: center; padding: 28px; animation: cobrir 0.25s; }
+  .envio { position: absolute; inset: -14px; z-index: 1; border-radius: var(--r-cheio); background: var(--noite); display: grid; place-items: center; text-align: center; padding: 28px; animation: cobrir 0.25s; }
   .envio[hidden] { display: none; }
   .envio > div { display: none; }
   .envio[data-fase='indo'] .indo, .envio[data-fase='feito'] .feito { display: grid; justify-items: center; gap: 12px; }
   .indo :global(svg) { width: 130px; }
   .indo :global(.parte) { animation-duration: 1.3s; }
-  .indo p { font-size: 20px; font-weight: 800; }
+  .indo p { font-size: 18px; font-weight: 800; }
   .feito { outline: 0; }
   .feito svg { width: 96px; fill: none; stroke: #22cbea; stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; }
   .feito path { stroke-dasharray: 1 2; animation: riscar 0.5s 0.15s both; }
@@ -143,7 +143,7 @@ const falas = { ...t.erros, enviando: t.enviando, naoEnviado: t.naoEnviado };
   form { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-content: start; }
   label { display: grid; gap: 6px; font-weight: 700; }
   .largo { grid-column: 1 / -1; }
-  input, textarea { width: 100%; font: inherit; font-weight: 400; color: var(--noite); background: var(--branco); border: 0; border-radius: 14px; padding: 14px; }
+  input, textarea { width: 100%; font: inherit; font-weight: 400; color: var(--noite); background: var(--branco); border: 0; border-radius: var(--r-campo); padding: 14px; }
   textarea { resize: vertical; }
   .botao { border: 0; font: inherit; font-weight: 800; background: var(--branco); color: var(--noite); cursor: pointer; }
   .isca { position: absolute; left: -9999px; }

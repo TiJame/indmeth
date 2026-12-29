@@ -1,3 +1,4 @@
+@import './padrao.css';
 @font-face {
   font-family: Nunito;
   src: url('@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2') format('woff2');
@@ -6,18 +7,8 @@
 }
 
 :root {
-  /* "only" impede o navegador de escurecer o site sozinho */
-  color-scheme: only light;
-  --noite: #0a1633;
-  --azul: #1f5ae4;
-  --ceu: #01a2e8;
-  --ciano: #02b2d4;
-  --nevoa: #e8f1fc;
-  --linha: #cbd8ea;
-  --branco: #fff;
   --margem: max(5vw, 20px);
   --bloco: clamp(44px, 5.6vw, 80px);
-  --raio: 20px;
 }
 
 * { box-sizing: border-box; min-width: 0; }
@@ -36,24 +27,24 @@ main { flex: 1; }
 .faixa { padding: var(--bloco) var(--margem); }
 .miolo { max-width: 1240px; margin-inline: auto; }
 h1, h2 { font-weight: 800; line-height: 1.06; letter-spacing: -0.015em; margin: 0 0 18px; text-wrap: balance; }
-h1 { font-size: clamp(36px, 6.4vw, 84px); }
-h2 { font-size: clamp(30px, 4.4vw, 56px); }
+h1 { font-size: var(--t-h1); }
+h2 { font-size: var(--t-h2); }
 p { margin: 0; max-width: 60ch; }
 p, li { text-wrap: pretty; }
-.abre { font-size: clamp(18px, 1.7vw, 21px); }
+.abre { font-size: clamp(18px, 1.7vw, 22px); }
 a { color: inherit; }
 :focus-visible { outline: 3px solid var(--ciano); outline-offset: 3px; }
 .botao {
   display: inline-flex;
   align-items: center;
-  min-height: 52px;
-  padding: 0 26px;
-  border-radius: 26px;
+  min-height: var(--a-grande);
+  padding: 0 28px;
+  border-radius: var(--r-cheio);
   background: var(--azul);
   color: var(--branco);
   font-weight: 800;
   text-decoration: none;
-  transition: transform 0.2s;
+  transition: transform var(--m-toque);
 }
 .botao:hover { transform: translateY(-2px); }
 .pular { position: absolute; left: -999px; }

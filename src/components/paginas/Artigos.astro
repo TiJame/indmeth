@@ -11,9 +11,9 @@ const { itens, ...p } = textosArtigos[idioma];
 <style>
   section { padding: 0 var(--margem) var(--bloco); }
   .miolo { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-  a { border-radius: var(--raio); padding: clamp(26px, 3.6vw, 52px); text-decoration: none; background: var(--nevoa); display: flex; flex-direction: column; justify-content: space-between; gap: 40px; transition: transform 0.2s; }
+  a { border-radius: var(--raio); padding: clamp(26px, 3.6vw, 52px); text-decoration: none; background: var(--nevoa); display: flex; flex-direction: column; justify-content: space-between; gap: 40px; transition: transform var(--m-peca); }
   a:last-child { background: var(--noite); color: var(--branco); }
   a:hover { transform: translateY(-4px); }
-  h2 { font-size: clamp(27px, 3.2vw, 42px); margin: 0; }
-  @media (max-width: 800px) { .miolo { grid-template-columns: minmax(0, 1fr); } }
+  h2 { font-size: var(--t-h3); margin: 0; }
+  @media (max-width: 900px) { .miolo { grid-template-columns: minmax(0, 1fr); } }
 </style>

@@ -24,14 +24,19 @@ const encher = (j: Janela, m: Element, url: string) => {
   const aba = $('[role=tab][aria-selected=true]', j.corpo)?.dataset.aba, y = j.corpo.scrollTop, mesma = caminho(url).pathname === caminho(j.url).pathname;
   j.corpo.innerHTML = m.innerHTML; j.url = url; j.sujo = false;
   j.d.classList.toggle('larga', !!$('.mesa, .cal, .tabela', j.corpo));
-  j.d.setAttribute('aria-label', $('h1', j.corpo)?.textContent ?? '');
+  // Título, situação e fechar ficam fora do que rola: nada passa por baixo deles.
+  const cab = $('.cabeca', j.d)!, t = $('.topo', j.corpo), h1 = $('h1', j.corpo);
+  j.d.setAttribute('aria-label', h1?.textContent ?? '');
+  $$('.cabeca > :not(.fecha)', j.d).forEach((x) => x.remove());
+  cab.prepend(...[h1, $('.topo-acoes > .selo', j.corpo)].filter((x) => x !== null));
+  if (t && !t.textContent!.trim()) t.remove();
   montar(j.corpo);
   if (mesma && aba) { $(`[data-aba="${aba}"]`, j.corpo)?.click(); j.corpo.scrollTop = y; }
 };
 const abrir = async (url: string) => {
   const d = document.createElement('dialog');
   d.className = 'janela';
-  d.innerHTML = '<div class="vidro"><div class="pega" aria-hidden="true"></div><button type="button" class="redondo fecha" aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="corpo"><div class="espera"><i></i></div></div></div>';
+  d.innerHTML = '<div class="vidro"><div class="pega" aria-hidden="true"></div><header class="cabeca"><button type="button" class="redondo fecha" aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div class="corpo"><div class="espera"><i></i></div></div></div>';
   const j: Janela = { d, corpo: $('.corpo', d)!, url, sujo: false };
   document.body.append(d); d.showModal();
   pilha.push(j); empilhar();
@@ -116,6 +121,7 @@ document.addEventListener('click', (e) => {
   const alvo = e.target as HTMLElement;
   const novo = $<HTMLDetailsElement>('.novo');
   if (novo?.open && !alvo.closest('.novo')) novo.open = false;
+  $$<HTMLDetailsElement>('.mais[open]').forEach((m) => { if (!m.contains(alvo) || alvo.closest('button')) m.open = false; });
   const linha = alvo.closest('tr');
   const a = alvo.closest<HTMLAnchorElement>('a[data-janela]') ?? (linha && !alvo.closest('a,button,input') ? $<HTMLAnchorElement>('a[data-janela]', linha) : null);
   if (alvo.closest('[data-imprime]')) print();

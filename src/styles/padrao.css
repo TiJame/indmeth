@@ -1,0 +1,47 @@
+/* Medidas únicas do site e do portal. As regras de uso estão em docs/DESIGN.md. */
+:root {
+  /* "only" impede o navegador de escurecer as cores sozinho */
+  color-scheme: only light;
+  /* Cores */
+  --noite: #0a1633;
+  --azul: #1f5ae4;
+  --azul-forte: #1749c2;
+  --ceu: #01a2e8;
+  --ciano: #02b2d4;
+  --nevoa: #e8f1fc;
+  --linha: #cbd8ea;
+  --fraca: #465679;
+  --borda: #93a3bf;
+  --branco: #fff;
+  /* Letra */
+  --t-mini: 12px;
+  --t-apoio: 14px;
+  --t-texto: 16px;
+  --t-destaque: 18px;
+  --t-cartao: 22px;
+  --t-numero: 28px;
+  --t-item: clamp(18px, 1.9vw, 24px);
+  --t-h4: clamp(24px, 2.6vw, 34px);
+  --t-h3: clamp(28px, 3.5vw, 46px);
+  --t-h2: clamp(30px, 4.4vw, 56px);
+  --t-h1: clamp(36px, 5.4vw, 72px);
+  --t-enorme: clamp(40px, 6.6vw, 88px);
+  /* Altura do que se toca */
+  --a-controle: 44px;
+  --a-grande: 52px;
+  /* Cantos */
+  --r-mini: 8px;
+  --r-campo: 12px;
+  --raio: 20px;
+  --r-janela: 28px;
+  --r-cheio: 999px;
+  /* Movimento */
+  --m-toque: 0.15s;
+  --m-peca: 0.25s;
+  --m-janela: 0.35s;
+  --curva: cubic-bezier(0.22, 0.9, 0.28, 1);
+  /* Sombra */
+  --s-leve: 0 1px 2px rgba(10, 22, 51, 0.06);
+  --s-sobe: 0 12px 32px rgba(10, 22, 51, 0.16);
+  --s-janela: 0 32px 88px rgba(10, 22, 51, 0.4);
+}

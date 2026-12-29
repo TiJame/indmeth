@@ -36,7 +36,7 @@ const nome = textos[idioma].processos.itens[processos.indexOf(id)].nome;
   .hoje, .depois { border-radius: var(--raio); padding: clamp(24px, 3.4vw, 48px); }
   .hoje { background: var(--nevoa); }
   .depois { background: linear-gradient(150deg, #1d3a8c, var(--azul) 70%); color: var(--branco); }
-  .caminhos h2 { font-size: 26px; margin-bottom: 26px; }
+  .caminhos h2 { font-size: 28px; margin-bottom: 26px; }
   ol { list-style: none; margin: 0; padding: 0; }
   ol li { position: relative; margin-left: 9px; padding: 0 0 26px 32px; line-height: 1.35; }
   ol li:last-child { padding-bottom: 0; }
@@ -45,14 +45,14 @@ const nome = textos[idioma].processos.itens[processos.indexOf(id)].nome;
   .hoje li { font-size: 18px; }
   .hoje li::before { background: var(--nevoa); border: 3px solid var(--noite); }
   .hoje li::after { border-left-style: dotted !important; }
-  .depois li { font-size: clamp(19px, 2vw, 23px); font-weight: 700; }
+  .depois li { font-size: var(--t-item); font-weight: 700; }
   .depois li::before { background: var(--branco); }
   .depois li:last-child::before { background: #22cbea; }
   .aviso { grid-column: 1 / -1; font-size: 16px; }
   .medir { background: var(--noite); color: var(--branco); }
   ul { list-style: none; margin: 32px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 40px; }
-  ul li { font-size: clamp(19px, 2vw, 24px); font-weight: 700; line-height: 1.3; border-top: 4px solid var(--ciano); padding-top: 16px; }
-  .menor, .outros h2 { font-size: clamp(26px, 3vw, 38px); }
+  ul li { font-size: var(--t-item); font-weight: 700; line-height: 1.3; border-top: 4px solid var(--ciano); padding-top: 16px; }
+  .menor, .outros h2 { font-size: var(--t-h4); }
   .outros { padding: 0 var(--margem) var(--bloco); }
   .outros h2 { margin-bottom: 28px; }
   @media (max-width: 900px) { .caminhos .miolo, .medir ul { grid-template-columns: minmax(0, 1fr); } }

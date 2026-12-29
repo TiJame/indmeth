@@ -81,13 +81,13 @@ const dinheiro = (n: number) => `${t.moeda} ${Math.round(n).toLocaleString(lingu
   .campos { display: grid; gap: 14px; margin-top: 26px; }
   .campo { display: grid; grid-template-columns: minmax(0, 1fr) 116px; align-items: center; gap: 2px 14px; }
   label { font-weight: 700; }
-  input[type='number'] { width: 100%; min-height: 46px; font: inherit; font-size: 20px; font-weight: 800; text-align: right; color: var(--branco); background: #ffffff17; border: 1.5px solid #6f86b8; border-radius: 12px; padding: 4px 12px; appearance: textfield; -moz-appearance: textfield; }
+  input[type='number'] { width: 100%; min-height: var(--a-controle); font: inherit; font-size: 18px; font-weight: 800; text-align: right; color: var(--branco); background: #ffffff17; border: 1.5px solid #6f86b8; border-radius: var(--r-campo); padding: 4px 12px; appearance: textfield; -moz-appearance: textfield; }
   input[type='number']::-webkit-inner-spin-button { appearance: none; }
   input[type='range'], small { grid-column: 1 / -1; }
-  small { font-size: 15px; margin-top: -6px; }
-  .ganho { font-size: clamp(40px, 6.6vw, 88px); font-weight: 800; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: #22cbea; margin: 6px 0 18px; overflow-wrap: anywhere; }
-  .barra { height: 16px; border-radius: 8px; background: #ffffff2b; margin-bottom: 14px; overflow: hidden; }
-  .barra i { display: block; height: 100%; background: #22cbea; border-radius: 8px; transition: width 0.2s; }
+  small { font-size: 16px; margin-top: -6px; }
+  .ganho { font-size: var(--t-enorme); font-weight: 800; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: #22cbea; margin: 6px 0 18px; overflow-wrap: anywhere; }
+  .barra { height: 16px; border-radius: var(--r-mini); background: #ffffff2b; margin-bottom: 14px; overflow: hidden; }
+  .barra i { display: block; height: 100%; background: #22cbea; border-radius: var(--r-mini); transition: width var(--m-peca); }
   .total { font-size: 22px; font-weight: 800; }
   .aviso { margin-top: 24px; padding-top: 20px; border-top: 1px solid #ffffff3d; font-size: 16px; }
   @media (max-width: 900px) { .miolo { grid-template-columns: minmax(0, 1fr); } }

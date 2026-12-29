@@ -61,8 +61,8 @@ const { processos: t, ancoras } = textos[idioma];
   .grade { margin-top: 28px; }
   .grade:global(.ativo) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.3fr); gap: 32px; align-items: stretch; }
   .abas:not([hidden]) { display: grid; align-content: center; }
-  button { text-align: left; background: none; border: 0; border-top: 1px solid var(--linha); padding: 15px 18px 15px 4px; min-height: 56px; font: inherit; font-size: 19px; font-weight: 700; color: inherit; cursor: pointer; transition: padding 0.2s; }
-  button[aria-selected='true'] { background: var(--azul); color: var(--branco); border-radius: 14px; border-color: transparent; padding-left: 18px; }
+  button { text-align: left; background: none; border: 0; border-top: 1px solid var(--linha); padding: 15px 18px 15px 4px; min-height: 56px; font: inherit; font-size: 18px; font-weight: 700; color: inherit; cursor: pointer; transition: padding var(--m-peca); }
+  button[aria-selected='true'] { background: var(--azul); color: var(--branco); border-radius: var(--r-campo); border-color: transparent; padding-left: 18px; }
   button[aria-selected='true'] + button { border-color: transparent; }
   .paineis { display: grid; gap: 24px; }
   .painel { background: var(--branco); border-radius: var(--raio); padding: clamp(22px, 3vw, 40px); }
@@ -79,11 +79,11 @@ const { processos: t, ancoras } = textos[idioma];
   li::before { content: ''; position: absolute; left: -11px; top: 3px; width: 19px; height: 19px; border-radius: 50%; background: var(--azul); }
   li:last-child::before { background: var(--ciano); }
   li span { display: block; }
-  li strong { display: block; font-size: clamp(19px, 1.75vw, 23px); font-weight: 800; line-height: 1.25; }
+  li strong { display: block; font-size: var(--t-item); font-weight: 800; line-height: 1.25; }
   .grade:global(.ativo) .painel:not([hidden]) li { animation: chegar 0.35s both; }
   .painel li:nth-child(2) { animation-delay: 0.08s !important; }
   .painel li:nth-child(3) { animation-delay: 0.16s !important; }
   @keyframes chegar { from { transform: translateY(12px); } }
-  @media (max-width: 1100px) { .grade:global(.ativo) .paineis { grid-template-columns: minmax(0, 1fr); } .grade:global(.ativo) .painel { order: 1; } canvas:not([hidden]) { aspect-ratio: 1.2; max-width: 460px; margin: auto; } }
+  @media (max-width: 1040px) { .grade:global(.ativo) .paineis { grid-template-columns: minmax(0, 1fr); } .grade:global(.ativo) .painel { order: 1; } canvas:not([hidden]) { aspect-ratio: 1.2; max-width: 460px; margin: auto; } }
   @media (max-width: 900px) { .grade:global(.ativo) { grid-template-columns: minmax(0, 1fr); gap: 24px; } }
 </style>

@@ -13,7 +13,7 @@
     "marca": "node scripts/gerar-marca.mjs",
     "verificar": "npm run -s testar && astro check && npm run -s build && node scripts/verificar.mjs",
     "deploy": "npm run verificar && wrangler deploy",
-    "testar": "tsc -p worker && node --test worker/*.test.ts"
+    "testar": "node scripts/padrao.mjs && tsc -p worker && node --test worker/*.test.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.25.0",

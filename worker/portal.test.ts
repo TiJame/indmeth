@@ -437,6 +437,16 @@ test('agente: notícia lê o artigo, tema livre pesquisa e guarda as páginas; f
   assert.match(corpos.at(-2).messages[0].content, /lean\.org/);
   const r = await pedir('/portal/publicacoes', { id: l.id, acao: 'foto', busca: 'factory' }, c);
   assert.equal((await r.json() as any).credito.fonte, 'Openverse');
+  // Modelo e capa escolhidos na própria publicação; se o motor maior falha, o menor responde.
+  const usados: string[] = [];
+  env.AI = { run: async (m: string) => { usados.push(m); if (m.endsWith('9b')) throw new Error('3040: capacity'); return { image: btoa('imagem') }; } } as any;
+  const novo = await pedir('/portal/publicacoes', { acao: 'gerar', data: hoje(), hora: '11:00', tipo: 'metodo', modelo: 'claude-sonnet-5-6', estilo: 'ia' }, c);
+  await trabalhar(env, D());
+  const g = banco.publicacao(novo.headers.get('Location')!.split('id=')[1])!, ga = JSON.parse(g.arte);
+  assert.deepEqual([g.estado, corpos.at(-1).model, ga.modelo, ga.fundo, usados.length, banco.artes(g.id).length], ['rascunho', 'claude-sonnet-5-6', 'claude-sonnet-5-6', 'foto', 2, 1]);
+  env.AI = { run: async () => { throw new Error('4006: you have used up your daily free allocation of neurons'); } } as any;
+  const sem = await pedir('/portal/publicacoes', { id: g.id, acao: 'pintar', cena: 'x' }, c);
+  assert.match(await sem.text(), /cota gratuita/); delete env.AI;
 });
 test('sem o LinkedIn ligado: lembra uma vez na hora e marcar como publicada põe no site', async () => {
   const { c } = await entrar(), id = await publicar(c, { link: '', data: hoje() });

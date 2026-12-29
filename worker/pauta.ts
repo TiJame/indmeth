@@ -2,10 +2,10 @@
 import { CAPA_EN, FUNDO, agora, dados, type Dados, type Post } from './banco.ts';
 import type { Ambiente } from './contato.ts';
 import { acharFoto } from './fotos.ts';
-import { desenhos, pintar, tipos, type Arte } from './ia.ts';
+import { capaPadrao, desenhos, estilosArte, modelos, moldes, motores, pintar, tipos, visuais, type Arte } from './ia.ts';
 import { lerLigacao } from './linkedin.ts';
 import { lerImagem, linkLinkedin } from './publicacoes.ts';
-import { abas, calendario, campo, cifra, dia, ehId, erro, escolha, h, hoje, icone, ir, limpo, linhaTempo, mesCerto, pagina, semNivel, topo, vazio, type Quem } from './tela.ts';
+import { abas, calendario, campo, cifra, dia, ehId, erro, escolha, h, hoje, icone, ir, limpo, linhaTempo, mesCerto, pagina, semNivel, topo, vazio, type Quem, maisAcoes } from './tela.ts';
 
 export const estados = { gerando: 'Escrevendo', falhou: 'Não gerada', rascunho: 'Rascunho', aprovada: 'Aprovada', fila: 'Publicando', publicando: 'Publicando', publicada: 'Publicada' } as const;
 const cor: Record<string, string> = { gerando: 'calmo', falhou: 'ruim', aprovada: 'aviso', fila: 'calmo', publicando: 'calmo', publicada: 'bom' };
@@ -30,11 +30,12 @@ ${ver === 'calendario' ? `<section class="cartao sem-margem" data-quadro="/porta
 <section class="cartao sem-margem"><table class="tabela"><thead><tr><th>Publicação</th><th>Tipo</th><th>Data</th><th>Situação</th><th>Onde está</th></tr></thead><tbody>${todas.map((p) => `<tr data-grupo="${grupo(p)}" data-texto="${h([p.titulo_pt, p.titulo_en, p.texto_pt.slice(0, 300)].join(' ').toLowerCase())}"><td class="dupla">${p.imagem ? `<img class="mini" src="/api/imagem/${p.imagem}" alt="" loading="lazy">` : `<span class="mini">${icone('publicacoes')}</span>`}<a data-janela href="/portal/publicacoes?id=${p.id}">${h(p.titulo_pt)}</a></td><td data-r="Tipo">${h(tipos[p.tipo as keyof typeof tipos] ?? 'Escrita à mão')}</td><td data-r="Data">${h(dia(p.data, 'pt', 'medium'))}${p.hora ? `, ${p.hora}` : ''}</td><td data-r="Situação">${seloDe(p)}</td><td data-r="Onde está">${[p.link && 'LinkedIn', p.no_ar && 'Site', p.enviada && 'Newsletter'].filter(Boolean).join(', ') || '-'}</td></tr>`).join('')}</tbody></table></section>` : vazio('Nenhuma publicação ainda.')}` });
 };
 
-const telaNova = (quem: Quem, data: string) => {
+const telaNova = async (env: Ambiente, quem: Quem, data: string) => {
+  const [modelo, estilo] = await Promise.all([dados(env).ajuste('modelo'), dados(env).ajuste('estilo')]);
   const d = /^\d{4}-\d\d-\d\d$/.test(data) ? data : hoje();
   const quando = `<div class="grade">${campo('data', 'Data', d, 'date', 'required')}${campo('hora', 'Hora', '09:00', 'time')}</div>`;
   return pagina({ titulo: 'Nova publicação', quem, aqui: '/publicacoes', corpo: `${topo('Nova publicação', '', h(dia(d)))}${abas([
-    ['ia', 'Escrever com a IA', `<form method="post" action="/portal/publicacoes"><section class="cartao"><fieldset class="opcoes"><legend>Sobre o que</legend>${Object.entries(tipos).map(([k, n], i) => `<label><input type="radio" name="tipo" value="${k}"${i ? '' : ' checked'}><span>${n}</span></label>`).join('')}</fieldset>${campo('pedido', 'Orientação para o texto', '', 'longo', 'placeholder="Opcional. Ex.: fale de quem espera assinatura para comprar"')}${quando}</section><div class="rodape"><button name="acao" value="gerar">${icone('ia')}Escrever</button><small>Texto em português e inglês, capa e páginas. Você revisa antes de publicar.</small></div></form>`],
+    ['ia', 'Escrever com a IA', `<form method="post" action="/portal/publicacoes"><section class="cartao"><fieldset class="opcoes"><legend>Sobre o que</legend>${Object.entries(tipos).map(([k, n], i) => `<label><input type="radio" name="tipo" value="${k}"${i ? '' : ' checked'}><span>${n}</span></label>`).join('')}</fieldset>${campo('pedido', 'Orientação para o texto', '', 'longo', 'placeholder="Opcional. Ex.: fale de quem espera assinatura para comprar"')}<div class="grade">${escolha('modelo', 'Modelo que escreve', modelos, modelo || 'claude-opus-5-6')}${escolha('estilo', 'Imagem da capa', estilosArte, estilo || capaPadrao(env))}</div>${quando}</section><div class="rodape"><button name="acao" value="gerar">${icone('ia')}Escrever</button><p class="nota">Texto em português e inglês, capa e páginas. Você revisa antes de publicar.</p></div></form>`],
     ['mao', 'Escrever eu mesmo', `<form method="post" action="/portal/publicacoes"><section class="cartao">${campo('titulo_pt', 'Título no site', '', 'text', 'required')}${campo('texto_pt', 'Texto', '', 'longo', 'required rows="9"')}${quando}</section><div class="rodape"><button name="acao" value="salvar">Continuar</button></div></form>`],
   ])}` });
 };
@@ -43,15 +44,15 @@ const telaEspera = (p: Post, quem: Quem) => pagina({ titulo: 'Publicação', que
 
 const telaEditar = async (env: Ambiente, quem: Quem, p: Post) => {
   const d = dados(env);
-  const [foram, lista, passado, ligado, artes] = await Promise.all([p.enviar || p.enviada ? d.enviados(p.id) : 0, p.no_ar && !p.enviada && !p.enviar ? d.assinantes() : [], d.historico(p.id), lerLigacao(env, d), d.artes(p.id)]);
+  const [foram, lista, passado, ligado, artes, padrao] = await Promise.all([p.enviar || p.enviada ? d.enviados(p.id) : 0, p.no_ar && !p.enviada && !p.enviar ? d.assinantes() : [], d.historico(p.id), lerLigacao(env, d), d.artes(p.id), d.ajuste('modelo')]);
   const ativos = lista.filter((a) => a.estado === 'ativo').length, saiu = p.estado === 'publicada', pode = !!ligado?.pagina.id;
   const arte = JSON.parse(p.arte) as Arte, paginas = JSON.parse(p.slides) as { titulo: string; texto: string }[], fontes = JSON.parse(p.fontes) as { titulo: string; link: string }[];
   const de = (o: number) => artes.find((a) => a.ordem === o)?.imagem ?? '';
   const seguro = (v: unknown) => h(JSON.stringify(v));
-  const texto = `<section class="cartao">${campo('titulo_pt', 'Título no site', p.titulo_pt, 'text', 'required')}<label>Texto<textarea name="texto_pt" maxlength="2950" required rows="12">${h(p.texto_pt)}</textarea></label>${campo('hashtags', 'Hashtags', p.hashtags)}${fontes.length ? `<p class="nota">${fontes.length > 1 ? 'Páginas consultadas' : 'Fonte'}: ${fontes.map((f) => `<a href="${h(f.link)}" target="_blank" rel="noopener">${h(f.titulo)}</a>`).join('; ')}. Confira antes de aprovar.</p>` : ''}</section>
-${saiu ? '' : `<section class="cartao tinta"><h2>${icone('ia')}Pedir ajuste à IA</h2><textarea name="pedido" aria-label="O que mudar" maxlength="600" rows="2" placeholder="Ex.: mais curto, com um exemplo de manutenção"></textarea><button class="claro" name="acao" value="refazer">Refazer o texto</button></section>`}`;
+  const texto = `<section class="cartao">${campo('titulo_pt', 'Título no site', p.titulo_pt, 'text', 'required')}<label>Texto<textarea name="texto_pt" maxlength="2950" required rows="12">${h(p.texto_pt)}</textarea></label>${campo('hashtags', 'Hashtags', p.hashtags)}${saiu ? '' : `<div class="grade">${campo('data', 'Data', p.data, 'date', 'required')}${campo('hora', 'Hora', p.hora || '09:00', 'time')}</div>`}${fontes.length ? `<p class="nota">${fontes.length > 1 ? 'Páginas consultadas' : 'Fonte'}: ${fontes.map((f) => `<a href="${h(f.link)}" target="_blank" rel="noopener">${h(f.titulo)}</a>`).join('; ')}. Confira antes de aprovar.</p>` : ''}</section>
+${saiu ? '' : `<section class="cartao tinta"><h2>${icone('ia')}Pedir ajuste à IA</h2><textarea name="pedido" aria-label="O que mudar" maxlength="600" rows="2" placeholder="Ex.: mais curto, com um exemplo de manutenção"></textarea>${escolha('modelo', 'Modelo', modelos, arte.modelo && arte.modelo in modelos ? arte.modelo : padrao || 'claude-opus-5-6')}<button class="claro" name="acao" value="refazer">Refazer o texto</button></section>`}`;
   const ingles = `<section class="cartao">${campo('titulo_en', 'Título', p.titulo_en)}<label>Texto<textarea name="texto_en" maxlength="2950" rows="12">${h(p.texto_en)}</textarea></label><p class="nota">Aparece no site em inglês e na newsletter de quem escolheu inglês. O LinkedIn recebe o português.</p></section>`;
-  const estudio = `<section class="cartao" data-estudio data-arte="${seguro(arte)}" data-paginas="${seguro(paginas)}" data-fundo="${de(FUNDO)}" data-pronta="${p.imagem}" data-titulo="${h(p.titulo_pt)}" data-id="${p.id}" data-ia="${env.AI ? 1 : 0}" data-desenhos="${seguro(desenhos)}"></section>`;
+  const estudio = `<section class="cartao" data-estudio data-arte="${seguro(arte)}" data-paginas="${seguro(paginas)}" data-fundo="${de(FUNDO)}" data-pronta="${p.imagem}" data-titulo="${h(p.titulo_pt)}" data-id="${p.id}" data-ia="${env.AI ? 1 : 0}" data-listas="${seguro({ desenhos, visuais, moldes, motores })}"></section>`;
   const site = `<section class="cartao"><label class="chave"><input type="checkbox" name="no_ar" value="1"${p.no_ar ? ' checked' : ''}><span>Mostrar no site<small>Ao sair no LinkedIn pelo portal, entra no site sozinha.</small></span></label>${campo('link', 'Link no LinkedIn', p.link, 'url', 'placeholder="Preenchido sozinho quando sai pelo portal"')}</section>
 <section class="cartao"><h2>Newsletter</h2>${p.enviada ? `<p>Enviada em ${h(dia(p.enviada))} para ${foram} ${foram === 1 ? 'pessoa' : 'pessoas'}.</p>` : p.enviar ? `<p>Envio em andamento: ${foram} até agora. Segue sozinho, em partes.</p>` : p.no_ar ? (ativos ? `<p>${ativos} ${ativos === 1 ? 'pessoa recebe' : 'pessoas recebem'} por e-mail.</p><button name="acao" value="enviar" formnovalidate data-confirma="Enviar aos ${ativos} assinantes? Depois de começar, não dá para parar.">${icone('assinantes')}Enviar aos assinantes</button>` : '<p class="nota">Ainda não há assinantes confirmados.</p>') : '<p class="nota">Coloque no site antes de enviar.</p>'}</section>`;
   const mao = quem.nivel < 2 ? '' : `<ol class="mao" data-publicar><li><button type="button" data-guardar>${icone('baixar')}<span>Guardar a arte e copiar o texto</span></button></li><li><button type="button" class="claro" data-abrir="https://www.linkedin.com/company/indmeth/admin/page-posts/published/?share=true">${icone('enviar')}<span>Abrir a página da IndMeth</span></button></li><li><button class="claro" name="acao" value="publicada">${icone('certo')}<span>Já publiquei</span></button></li></ol><p class="nota">No LinkedIn, cole o texto e inclua as imagens. Ao marcar que publicou, ela entra no site.</p>`;
@@ -59,14 +60,14 @@ ${saiu ? '' : `<section class="cartao tinta"><h2>${icone('ia')}Pedir ajuste à I
 ${p.erro ? `<p class="alerta">${h(p.erro)}</p>` : ''}
 <form method="post" action="/portal/publicacoes" id="fp"><input type="hidden" name="id" value="${p.id}"><input type="hidden" name="arte"><input type="hidden" name="slides"><div class="mesa"><div>${abas([['texto', 'Texto', texto], ['arte', 'Arte', estudio], ['ingles', 'Inglês', ingles], ...(quem.nivel > 1 ? ([['site', 'Site e e-mail', site]] as [string, string, string][]) : []), ['historico', 'Histórico', `<section class="cartao">${linhaTempo(passado)}</section>`]])}</div>
 <aside class="previa"><h2>Como fica no LinkedIn</h2><div class="cartao-in"><div class="de"><img src="/marca/portal-192.png" alt=""><p><b>IndMeth</b><small>Metodologias industriais avançadas</small></p></div><p class="texto-in" data-previa-texto></p><button type="button" class="ver-mais" data-ver-mais hidden>ver mais</button><div class="paginas" data-previa-arte></div></div><p class="nota"><span data-letras></span></p>${saiu ? '' : mao}</aside></div>
-<div class="rodape">${saiu ? `<button name="acao" value="salvar">Salvar</button>${p.link ? `<a class="botao claro" href="${h(p.link)}" target="_blank" rel="noopener">Ver no LinkedIn</a>` : ''}` : `<div class="quando">${campo('data', 'Data', p.data, 'date', 'required')}${campo('hora', 'Hora', p.hora || '09:00', 'time')}</div><button class="claro" name="acao" value="salvar">Salvar</button>${quem.nivel < 2 ? '' : p.estado === 'aprovada' ? '<button class="claro" name="acao" value="rascunho">Voltar a rascunho</button>' : `<button${pode ? ' class="claro"' : ''} name="acao" value="aprovar">${icone('certo')}${pode ? 'Aprovar e agendar' : 'Aprovar'}</button>`}${pode ? `<button name="acao" value="publicar" data-confirma="Publicar agora na página ${h(ligado!.pagina.nome)}, com esta arte e este texto?">${icone('enviar')}Publicar agora</button>` : ''}`}${quem.nivel < 2 ? '' : `<button class="risco leve" name="acao" value="apagar" formnovalidate aria-label="Apagar" data-confirma="Apagar esta publicação do portal e do site?${saiu ? ' No LinkedIn ela continua.' : ''}">${icone('apagar')}</button>`}</div></form>` });
+<div class="rodape">${saiu ? `<button name="acao" value="salvar">Salvar</button>${p.link ? `<a class="botao claro" href="${h(p.link)}" target="_blank" rel="noopener">Ver no LinkedIn</a>` : ''}` : `<button class="claro" name="acao" value="salvar">Salvar</button>${quem.nivel < 2 ? '' : p.estado === 'aprovada' ? '<button class="claro" name="acao" value="rascunho">Voltar a rascunho</button>' : `<button${pode ? ' class="claro"' : ''} name="acao" value="aprovar">${icone('certo')}${pode ? 'Aprovar e agendar' : 'Aprovar'}</button>`}${pode ? `<button name="acao" value="publicar" data-confirma="Publicar agora na página ${h(ligado!.pagina.nome)}, com esta arte e este texto?">${icone('enviar')}Publicar agora</button>` : ''}`}${quem.nivel < 2 ? '' : maisAcoes(`<button class="risco leve" name="acao" value="apagar" formnovalidate data-confirma="Apagar esta publicação do portal e do site?${saiu ? ' No LinkedIn ela continua.' : ''}">${icone('apagar')}Apagar</button>`)}</div></form>` });
 };
 
 const limparArte = (t: string): string => {
   try {
     const a = JSON.parse(t) as Arte, par = (c: any) => ({ titulo: String(c?.titulo ?? '').slice(0, 120), apoio: String(c?.apoio ?? '').slice(0, 200) });
     if (!a.capa_pt) return '{}';
-    return JSON.stringify({ capa_pt: par(a.capa_pt), capa_en: par(a.capa_en), desenho: String(a.desenho) in desenhos ? a.desenho : 'medidor', cena: String(a.cena ?? '').slice(0, 700), fundo: a.fundo === 'foto' ? 'foto' : 'pontos', tom: a.tom === 'claro' ? 'claro' : 'noite', busca: String(a.busca ?? '').slice(0, 80), ...(a.credito?.fonte ? { credito: { nome: String(a.credito.nome).slice(0, 120), link: String(a.credito.link).slice(0, 400), fonte: String(a.credito.fonte).slice(0, 40), pagina: String(a.credito.pagina).slice(0, 500) } } : {}) });
+    return JSON.stringify({ capa_pt: par(a.capa_pt), capa_en: par(a.capa_en), desenho: String(a.desenho) in desenhos ? a.desenho : 'medidor', cena: String(a.cena ?? '').slice(0, 700), fundo: a.fundo === 'foto' ? 'foto' : 'pontos', tom: a.tom === 'claro' ? 'claro' : 'noite', busca: String(a.busca ?? '').slice(0, 80), visual: String(a.visual) in visuais ? a.visual : 'foto', molde: String(a.molde) in moldes ? a.molde : 'cheia', ...(String(a.modelo) in modelos ? { modelo: a.modelo } : {}), ...(String(a.estilo) in estilosArte ? { estilo: a.estilo } : {}), ...(a.credito?.fonte ? { credito: { nome: String(a.credito.nome).slice(0, 120), link: String(a.credito.link).slice(0, 400), fonte: String(a.credito.fonte).slice(0, 40), pagina: String(a.credito.pagina).slice(0, 500) } } : {}) });
   } catch { return ''; }
 };
 const limparPaginas = (t: string): string => { try { return JSON.stringify((JSON.parse(t) as any[]).slice(0, 8).map((x) => ({ titulo: String(x?.titulo ?? '').slice(0, 120), texto: String(x?.texto ?? '').slice(0, 400) }))); } catch { return ''; } };
@@ -78,7 +79,7 @@ const gravar = async (f: URLSearchParams, env: Ambiente, quem: Quem) => {
   if (acao === 'gerar') {
     if (!data || !(v('tipo') in tipos)) return erro(400, 'Escolha o assunto e a data.');
     if (v('tipo') === 'livre' && !v('pedido')) return erro(400, 'No tema livre, diga sobre o que escrever.');
-    const n = await d.pedirTexto({ data, hora: horaCerta(v('hora')), tipo: v('tipo'), pedido: v('pedido', 600), origem: 'pedido' });
+    const n = await d.pedirTexto({ data, hora: horaCerta(v('hora')), tipo: v('tipo'), pedido: v('pedido', 600), origem: 'pedido', arte: JSON.stringify({ ...(v('modelo') in modelos ? { modelo: v('modelo') } : {}), ...(v('estilo') in estilosArte ? { estilo: v('estilo') } : {}) }) });
     await d.anotar(quem.email, 'publicacao', n, `Pediu um texto: ${tipos[v('tipo') as keyof typeof tipos]}`);
     return ir(`/portal/publicacoes?id=${n}`);
   }
@@ -113,7 +114,7 @@ const gravar = async (f: URLSearchParams, env: Ambiente, quem: Quem) => {
   }
   if (p && acao === 'pintar') {
     if (!v('cena', 700)) return erro(400, 'Descreva a cena da foto.');
-    try { return Response.json({ imagem: await d.trocarArte(p.id, FUNDO, await pintar(env, v('cena', 700))) }); } catch (e) { console.error('imagem', String(e)); return erro(502, /neuron|limit|quota/i.test(String(e)) ? 'O limite gratuito de imagens de hoje acabou. Tente amanhã.' : 'A imagem não foi gerada. Tente de novo.'); }
+    try { return Response.json({ imagem: await d.trocarArte(p.id, FUNDO, await pintar(env, v('cena', 700), v('visual'), v('motor'))) }); } catch (e) { return erro(502, (e as Error).message); }
   }
   if (!['salvar', 'aprovar', 'rascunho', 'publicar', 'publicada', 'refazer'].includes(acao)) return erro(400, 'Ação inválida.');
   const quando = data || p?.data || '';
@@ -132,7 +133,9 @@ const gravar = async (f: URLSearchParams, env: Ambiente, quem: Quem) => {
     await d.gravarPauta(n, { ...comum, estado: 'publicada', erro: '', publicada: new Date().toISOString() });
     await d.anotar(quem.email, 'publicacao', n, 'Marcada como publicada');
   } else if (acao === 'refazer') {
-    await d.gravarPauta(n, { ...comum, estado: 'gerando', pedido: v('pedido', 600), erro: '' });
+    const a = JSON.parse(comum.arte ?? p?.arte ?? '{}') as Arte;
+    if (v('modelo') in modelos) a.modelo = v('modelo');
+    await d.gravarPauta(n, { ...comum, arte: JSON.stringify(a), estado: 'gerando', pedido: v('pedido', 600), erro: '' });
     await d.anotar(quem.email, 'publicacao', n, `Pediu ajuste: ${v('pedido', 200) || 'mais claro e curto'}`);
     await d.acordar();
   } else if (acao === 'publicar' && antes !== 'publicada') {
@@ -155,7 +158,7 @@ const gravar = async (f: URLSearchParams, env: Ambiente, quem: Quem) => {
 
 export const publicacoes = async (busca: URLSearchParams, forma: URLSearchParams | null, env: Ambiente, quem: Quem) => {
   if (forma) return gravar(forma, env, quem);
-  if (busca.has('nova')) return telaNova(quem, busca.get('data') ?? '');
+  if (busca.has('nova')) return telaNova(env, quem, busca.get('data') ?? '');
   const i = busca.get('id');
   if (i === null) return telaLista(busca, env, quem);
   const p = ehId(i) ? await dados(env).publicacao(i) : null;

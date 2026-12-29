@@ -213,9 +213,9 @@ export class Banco {
     this.gravarPauta(i, { estado: para });
     return true;
   }
-  pedirTexto(p: { data: string; hora: string; tipo: string; pedido: string; origem: string }) {
+  pedirTexto(p: { data: string; hora: string; tipo: string; pedido: string; origem: string; arte?: string }) {
     const i = this.gravarPublicacao({ data: p.data, titulo_pt: 'Preparando...', titulo_en: '', texto_pt: '', texto_en: '', link: '', no_ar: 0 });
-    this.gravarPauta(i, { estado: 'gerando', tipo: p.tipo, pedido: p.pedido, origem: p.origem, hora: p.hora });
+    this.gravarPauta(i, { estado: 'gerando', tipo: p.tipo, pedido: p.pedido, origem: p.origem, hora: p.hora, ...(p.arte ? { arte: p.arte } : {}) });
     this.acordar();
     return i;
   }

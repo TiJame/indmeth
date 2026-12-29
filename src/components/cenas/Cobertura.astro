@@ -53,20 +53,20 @@ const fala = (d: number) => (d === 0 ? t.certo : (d < ENTREGA.dia ? t.falta : t.
 <style>
   section { background: #101f45; color: var(--branco); }
   .miolo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 32px clamp(28px, 6vw, 90px); align-items: center; }
-  h2 { font-size: clamp(28px, 3.6vw, 46px); }
+  h2 { font-size: var(--t-h3); }
   label { display: block; margin-top: 26px; font-weight: 700; }
   label span { display: flex; justify-content: space-between; }
-  .fala { font-size: 21px; font-weight: 800; line-height: 1.3; min-height: 4em; margin-top: 10px; color: #22cbea; }
+  .fala { font-size: 22px; font-weight: 800; line-height: 1.3; min-height: 4em; margin-top: 10px; color: #22cbea; }
   figure { margin: 0; }
   .rotulo { font-weight: 700; }
   ol { list-style: none; margin: 34px 0 0; padding: 0; height: clamp(220px, 26vw, 320px); display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: clamp(3px, 0.8vw, 10px); }
-  li { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; text-align: center; font-size: clamp(12px, 1.2vw, 15px); font-weight: 700; padding-bottom: 28px; }
+  li { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; text-align: center; font-size: clamp(12px, 1.2vw, 14px); font-weight: 700; padding-bottom: 28px; }
   li span { position: absolute; bottom: 0; inset-inline: -4px; white-space: nowrap; }
-  li i { display: block; min-height: 5px; background: #5c8bff; border-radius: 8px 8px 0 0; transition: height 0.25s; }
+  li i { display: block; min-height: 5px; background: #5c8bff; border-radius: var(--r-mini) var(--r-mini) 0 0; transition: height var(--m-peca); }
   .chega i { background: #22cbea; }
   .zero i { background: #ff7b7b; }
   .zero span { color: #ffa3a3; }
-  em { margin: 0 -80px 6px; white-space: nowrap; font-style: normal; color: #22cbea; font-size: 15px; }
-  figcaption { font-size: 15px; margin-top: 14px; }
+  em { margin: 0 -80px 6px; white-space: nowrap; font-style: normal; color: #22cbea; font-size: 16px; }
+  figcaption { font-size: 16px; margin-top: 14px; }
   @media (max-width: 900px) { .miolo { grid-template-columns: minmax(0, 1fr); } .fala { min-height: 3em; } }
 </style>

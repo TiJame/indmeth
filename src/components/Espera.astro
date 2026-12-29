@@ -50,7 +50,7 @@ import Logo from './Logo.astro';
   addEventListener('pageshow', () => raiz.classList.remove('indo'));
 </script>
 <style>
-  .espera { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: var(--branco); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.16s; }
+  .espera { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: var(--branco); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity var(--m-toque); }
   .espera :global(svg) { width: clamp(96px, 12vw, 150px); }
   .espera :global(.parte) { animation-duration: 1.15s; animation-delay: calc(var(--o, 0) * 0.1s); }
   .espera :global(.parte-subida1) { --o: 1; }

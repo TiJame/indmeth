@@ -1,7 +1,7 @@
 // Clientes: contatos do site, etapa de cada um, roteiro da conversa e proposta de Raio-X.
 import { PRAZO, type Ambiente, type Contato } from './contato.ts';
 import { camposProposta, estiloProposta, folha, type CampoProposta } from './proposta.ts';
-import { abas, campo, dia, erro, escolha, h, hoje, icone, ir, semNivel, limpo, linguas, linhaTempo, pagina, topo, vazio, type Quem } from './tela.ts';
+import { abas, campo, dia, erro, escolha, h, hoje, icone, ir, semNivel, limpo, linguas, linhaTempo, pagina, topo, vazio, type Quem, maisAcoes } from './tela.ts';
 import { dados } from './banco.ts';
 import { linhaOrcamento } from './orcamentos.ts';
 
@@ -91,7 +91,7 @@ const telaFicha = async (env: Ambiente, chave: string, f: Ficha, quem: Quem) => 
   return pagina({ titulo: f.nome, quem, aqui: '/clientes', corpo: `${topo(f.nome, '', h([f.empresa, `chegou em ${dia(f.quando.slice(0, 10))}`, f.origem].filter(Boolean).join(' · ')))}
 <ol class="trilho" aria-label="Etapa atual: ${etapas[etapaDe(f)]}">${lista.slice(0, 5).map((e, i) => `<li${etapaDe(f) !== 'encerrado' && i <= n ? ` class="${i === n ? 'aqui' : 'foi'}"` : ''}>${etapas[e]}</li>`).join('')}</ol><div class="rapidas">${rapidas}</div>
 <form method="post" action="/portal/clientes"><input type="hidden" name="chave" value="${h(chave)}">${abas([['resumo', 'Resumo', resumo], ['conversa', 'Primeira conversa', conversa], ...(quem.nivel > 1 ? ([['proposta', 'Raio-X', proposta], ['orcamentos', `Orçamentos${orcamentos.length ? ` (${orcamentos.length})` : ''}`, orc]] as [string, string, string][]) : []), ['historico', 'Histórico', `<section class="cartao">${linhaTempo(passado)}</section>`]])}
-<div class="rodape"><button name="acao" value="salvar">Salvar</button>${quem.nivel > 1 ? `<button class="risco leve" name="acao" value="apagar" formnovalidate data-confirma="Apagar este cliente? A ficha, as anotações, a proposta e o histórico somem de vez. Orçamentos e e-mails continuam.">${icone('apagar')}Apagar</button>` : ''}</div></form>` });
+<div class="rodape"><button name="acao" value="salvar">Salvar</button>${quem.nivel > 1 ? maisAcoes(`<button class="risco leve" name="acao" value="apagar" formnovalidate data-confirma="Apagar este cliente? A ficha, as anotações, a proposta e o histórico somem de vez. Orçamentos e e-mails continuam.">${icone('apagar')}Apagar</button>`) : ''}</div></form>` });
 };
 
 const telaProposta = (chave: string, f: Ficha, quem: Quem) => {

@@ -2,7 +2,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { FUNDO, hoje, type Dados, type Pauta, type Post, type Publicacao } from './banco.ts';
 import type { Ambiente } from './contato.ts';
-import { acharFoto, type Credito } from './fotos.ts';
+import { acharFoto, temBanco, type Credito } from './fotos.ts';
 
 export const tipos = {
   metodo: 'Dica de método', perda: 'Perda comum na fábrica', solucao: 'O que a IndMeth faz', ia: 'IA e automação com critério', noticia: 'Notícia comentada', livre: 'Tema livre',
@@ -13,7 +13,17 @@ export const desenhos = { medidor: 'Medidor', quadro: 'Quadro', equipe: 'Equipe'
 export const fontesPadrao = ['https://www.industria40.ind.br/rss', 'https://www.gov.br/mdic/pt-br/assuntos/noticias/RSS', 'https://agenciadenoticias.ibge.gov.br/agencia-rss', 'https://agenciabrasil.ebc.com.br/rss/economia/feed.xml', 'https://www.manufacturingdive.com/feeds/news/', 'https://www.plantengineering.com/feed/', 'https://www.assemblymag.com/rss/articles', 'https://blog.gembaacademy.com/feed/', 'https://www.leanblog.org/feed/', 'https://news.mit.edu/rss/topic/manufacturing'];
 /** Onde a pesquisa do tema livre começa. */
 export const sitesPadrao = ['lean.org', 'lean.org.br', 'nist.gov', 'gov.br', 'portaldaindustria.com.br', 'senai.br', 'iso.org', 'asq.org', 'ibge.gov.br', 'hbr.org'];
-export const estilosArte = { pontos: 'Desenho em pontos', banco: 'Foto de banco de imagens', ia: 'Foto gerada pela Cloudflare' } as const;
+export const estilosArte = { ia: 'Imagem gerada por IA', banco: 'Foto de banco de imagens', pontos: 'Desenho em pontos' } as const;
+/** Cada estilo é uma direção de fotografia completa, somada à cena que o agente descreve. */
+export const visuais = { foto: 'Reportagem na fábrica', macro: 'Detalhe em close', maquete: 'Maquete em 3D', abstrata: 'Luz e forma' } as const;
+const direcao: Record<keyof typeof visuais, string> = {
+  foto: 'Documentary editorial photograph shot on a full-frame camera, 35mm lens at f/2.8, for the cover of an international industry magazine. Real working factory with believable machinery, honest wear, layered depth: something close in the foreground, the subject in sharp focus, the hall falling out of focus behind. Low directional window light with visible haze, crisp speculars on metal, rich shadows.',
+  macro: 'Extreme close-up editorial photograph, 100mm macro lens, very shallow depth of field. One single object fills the frame and tells the whole story. Tactile surfaces: brushed steel, paper fibre, oil, fingerprints, machined edges. Dramatic side light against a dark background, crisp highlights.',
+  maquete: 'Premium 3D render of a miniature isometric diorama, a cutaway of the scene on a floating base, physically based materials, matte navy and white surfaces with glowing cyan details, tiny precise machines and people, soft studio lighting, gentle ambient occlusion, tilt-shift depth of field, clean deep navy background.',
+  abstrata: 'High-end 3D render: a flowing satin ribbon in electric blue to cyan gradient that moves through the scene and organises it, deep navy space, thin rim light, fine particles, soft volumetric glow, very high material detail.',
+};
+export const motores = { alta: 'Alta qualidade', rapida: 'Rápida, gasta menos cota' } as const;
+export const moldes = { cheia: 'Foto inteira', corte: 'Foto com onda', quadro: 'Foto em quadro' } as const;
 
 const assunto: Record<keyof typeof tipos, string> = {
   metodo: 'One practical method tip a plant or operations manager can try this week without buying anything (value stream mapping, standard work, time study, 5 whys, visual management, setup reduction, daily management, checklists). Explain how to do it in concrete steps.',
@@ -50,11 +60,12 @@ const FORMATO = obj({
   capa_en: obj({ titulo: texto, apoio: texto }),
   paginas: { type: 'array', description: 'Carousel pages after the cover, in Portuguese: 3 to 5 when the subject has steps or a list, otherwise empty', items: obj({ titulo: { ...texto, description: 'Up to 50 characters' }, texto: { ...texto, description: 'Up to 170 characters' } }) },
   desenho: { type: 'string', enum: Object.keys(desenhos), description: 'Dotted illustration that best fits the subject' },
-  cena: { ...texto, description: 'In English: an industrial photo scene for the cover background, no text, no recognisable faces, no brands' },
+  visual: { type: 'string', enum: Object.keys(visuais), description: 'Cover look. foto: a real shop-floor scene. macro: one telling object in close-up. maquete: a process or flow seen from above as a 3D miniature. abstrata: only for technology ideas with no physical object' },
+  cena: { ...texto, description: 'In English, 50 to 80 words, briefing for a professional photographer: the ONE concrete moment that makes this post’s idea visible at a glance, the main object, what is happening to it, two or three specific props, the setting, the camera angle, the light. Prefer an unexpected but truthful image to a generic factory hall. People only from behind, as hands, or out of focus. No screens or papers with readable text, no brands. Keep the lower third calm' },
   foto: { ...texto, description: 'Two or three English words to search a stock photo for the cover, concrete and industrial, e.g. "factory clipboard"' },
 });
-interface Saida { titulo_pt: string; texto_pt: string; titulo_en: string; texto_en: string; hashtags: string[]; capa_pt: { titulo: string; apoio: string }; capa_en: { titulo: string; apoio: string }; paginas: { titulo: string; texto: string }[]; desenho: string; cena: string; foto: string }
-export interface Arte { capa_pt?: { titulo: string; apoio: string }; capa_en?: { titulo: string; apoio: string }; desenho?: string; cena?: string; fundo?: 'pontos' | 'foto'; tom?: 'noite' | 'claro'; busca?: string; credito?: Credito }
+interface Saida { titulo_pt: string; texto_pt: string; titulo_en: string; texto_en: string; hashtags: string[]; capa_pt: { titulo: string; apoio: string }; capa_en: { titulo: string; apoio: string }; paginas: { titulo: string; texto: string }[]; desenho: string; visual: string; cena: string; foto: string }
+export interface Arte { capa_pt?: { titulo: string; apoio: string }; capa_en?: { titulo: string; apoio: string }; desenho?: string; cena?: string; fundo?: 'pontos' | 'foto'; tom?: 'noite' | 'claro'; busca?: string; credito?: Credito; visual?: string; molde?: string; modelo?: string; estilo?: string; /** Por que a foto não veio. */ falta?: string }
 
 // ---------- notícias ----------
 interface Noticia { titulo: string; link: string; resumo: string; fonte: string }
@@ -138,7 +149,9 @@ export const arrumar = (t: string) => t.replace(/\r/g, '').replace(/\*\*|__|^#+\
 export const escrever = async (env: Ambiente, d: Dados, p: Post): Promise<{ textos: Pick<Publicacao, 'titulo_pt' | 'titulo_en' | 'texto_pt' | 'texto_en'>; pauta: Partial<Pauta> }> => {
   if (!env.ANTHROPIC_API_KEY) throw new Error('Falta a chave da IA (ANTHROPIC_API_KEY) na Cloudflare.');
   const refaz = !!p.texto_pt, tipo = (p.tipo in tipos ? p.tipo : 'livre') as keyof typeof tipos;
-  const [escolhido, orientacao, estilo] = await Promise.all([d.ajuste('modelo'), d.ajuste('orientacao'), d.ajuste('estilo')]);
+  const antiga = JSON.parse(p.arte) as Arte;
+  const [padrao, orientacao, estiloPadrao] = await Promise.all([d.ajuste('modelo'), d.ajuste('orientacao'), d.ajuste('estilo')]);
+  const escolhido = antiga.modelo && antiga.modelo in modelos ? antiga.modelo : padrao, estilo = antiga.estilo || estiloPadrao || capaPadrao(env);
   const modelo = escolhido in modelos ? escolhido : 'claude-opus-5-6', ia = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, timeout: 280_000, maxRetries: 1 });
   const partes: string[] = [];
   let fontes: { titulo: string; link: string; fonte: string }[] = [], n: Noticia | undefined;
@@ -174,15 +187,15 @@ export const escrever = async (env: Ambiente, d: Dados, p: Post): Promise<{ text
   let s: Saida;
   try { s = JSON.parse(palavras(r)); } catch { throw new Error('A IA devolveu um texto incompleto. Tente de novo.'); }
   const par = (c: { titulo: string; apoio: string }) => ({ titulo: arrumar(c.titulo).slice(0, 90), apoio: arrumar(c.apoio).slice(0, 140) });
-  const antiga = JSON.parse(p.arte) as Arte;
-  const arte: Arte = { ...antiga, capa_pt: par(s.capa_pt), capa_en: par(s.capa_en), desenho: s.desenho in desenhos ? s.desenho : 'medidor', cena: s.cena.slice(0, 500), busca: arrumar(s.foto).slice(0, 80) };
+  const { falta: _f, ...resto } = antiga;
+  const arte: Arte = { ...resto, modelo, visual: s.visual in visuais ? s.visual : 'foto', molde: antiga.molde ?? Object.keys(moldes)[parseInt(p.id[0], 16) % 3], capa_pt: par(s.capa_pt), capa_en: par(s.capa_en), desenho: s.desenho in desenhos ? s.desenho : 'medidor', cena: s.cena.slice(0, 700), busca: arrumar(s.foto).slice(0, 80) };
   // Foto da capa, quando a programação pede. Sem foto, ficam os pontos: o texto não se perde.
   if (!refaz && (estilo === 'banco' || estilo === 'ia')) {
     try {
-      const f = estilo === 'ia' ? { bytes: await pintar(env, s.cena), credito: undefined } : await acharFoto(env, arte.busca!);
+      const f = estilo === 'ia' ? { bytes: await pintar(env, s.cena, arte.visual), credito: undefined } : await acharFoto(env, arte.busca!);
       await d.trocarArte(p.id, FUNDO, f.bytes);
       Object.assign(arte, { fundo: 'foto', credito: f.credito });
-    } catch (e) { console.error('foto da capa', String(e)); }
+    } catch (e) { console.error('foto da capa', String(e)); arte.falta = porque(e); }
   }
   const fim = (rotulo: string) => (n ? `\n\n${rotulo}: ${n.fonte}\n${n.link}` : '');
   return {
@@ -192,13 +205,21 @@ export const escrever = async (env: Ambiente, d: Dados, p: Post): Promise<{ text
 };
 
 // ---------- imagem ----------
-export const pintar = async (env: Ambiente, cena: string): Promise<ArrayBuffer> => {
+/** Sem escolha: banco com chave própria, depois a IA, depois os pontos. */
+export const capaPadrao = (env: Ambiente) => (temBanco(env) !== 'Openverse' ? 'banco' : env.AI ? 'ia' : 'pontos');
+const porque = (e: unknown) => (/neuron|limit|quota|allocation/i.test(String(e)) ? 'A cota gratuita de imagens de hoje acabou. Ela volta às 21h.' : e instanceof Error && /^(Nenhuma foto|A imagem|A geração)/.test(e.message) ? e.message : 'A imagem não foi gerada. Tente de novo.');
+/** O 9B dá mais detalhe e gasta uns 1.450 dos 10.000 neurônios gratuitos do dia; o 4B, uns 160. */
+export const pintar = async (env: Ambiente, cena: string, visual = 'foto', motor = 'alta'): Promise<ArrayBuffer> => {
   if (!env.AI) throw new Error('A geração de imagens não está ligada.');
-  const f = new FormData();
-  f.append('prompt', `Editorial photograph, photorealistic. ${cena.slice(0, 700)}. Industrial setting, natural light, calm composition with empty space in the lower half, deep navy blue and cyan accents. No text, no letters, no logos, no signs, no recognisable faces.`);
-  f.append('width', '1088'); f.append('height', '1360');
-  const m = new Response(f);
-  const r = (await env.AI.run('@cf/black-forest-labs/flux-2-klein-4b', { multipart: { body: m.body!, contentType: m.headers.get('content-type')! } })) as { image?: string };
-  if (!r.image) throw new Error('A imagem não veio. Tente de novo.');
-  return Uint8Array.from(atob(r.image), (c) => c.charCodeAt(0)).buffer;
+  const pedido = `${cena.slice(0, 700)}\n\n${direcao[(visual in visuais ? visual : 'foto') as keyof typeof visuais]}\nColour grade: deep navy blue shadows, one electric cyan accent, neutral natural tones elsewhere. Vertical 4:5 cover, strong single focal point in the upper half, calm darker lower third. Absolutely no text, letters, numbers, logos, signs or watermarks, no recognisable faces, anatomically correct hands.`;
+  let falha: unknown;
+  for (const m of motor === 'rapida' ? ['4b'] : ['9b', '4b']) {
+    try {
+      const f = new FormData();
+      f.append('prompt', pedido); f.append('width', '1088'); f.append('height', '1360');
+      const r = new Response(f), saida = (await env.AI.run(`@cf/black-forest-labs/flux-2-klein-${m}`, { multipart: { body: r.body!, contentType: r.headers.get('content-type')! } })) as { image?: string };
+      if (saida.image) return Uint8Array.from(atob(saida.image), (c) => c.charCodeAt(0)).buffer;
+    } catch (e) { falha = e; console.error('imagem', m, String(e)); }
+  }
+  throw new Error(porque(falha));
 };

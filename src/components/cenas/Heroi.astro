@@ -165,9 +165,9 @@ const { home, diagrama: d } = textos[idioma];
 <style>
   section { padding: clamp(24px, 3vw, 44px) var(--margem) clamp(28px, 3.4vw, 48px); }
   .chamada { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 20px 64px; align-items: end; }
-  h1 { font-size: clamp(36px, 5.3vw, 70px); margin: 0; }
+  h1 { font-size: var(--t-h1); margin: 0; }
   h1 span { display: block; }
   canvas { display: block; width: 100%; height: clamp(380px, 37vw, 500px); margin-top: 6px; }
   .controle { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 16px; align-items: center; max-width: 760px; margin-inline: auto; font-weight: 700; }
-  @media (max-width: 800px) { .chamada { grid-template-columns: minmax(0, 1fr); } canvas { height: 570px; } }
+  @media (max-width: 900px) { .chamada { grid-template-columns: minmax(0, 1fr); } canvas { height: 570px; } }
 </style>

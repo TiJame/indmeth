@@ -44,30 +44,30 @@ const t = paginas[idioma].publicacoes;
   .cabeca a { font-weight: 800; color: var(--azul); padding-block: 8px; }
   .casa .cabeca:not(:has(+ :global(.posts))) { display: none; }
   .assine { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) auto; gap: 18px clamp(24px, 4vw, 56px); align-items: center; padding: clamp(24px, 3vw, 40px); border-radius: var(--raio); background: var(--noite); color: var(--branco); }
-  .assine :is(h2, h3) { font-size: clamp(25px, 2.6vw, 34px); font-weight: 800; line-height: 1.15; margin: 0 0 6px; }
+  .assine :is(h2, h3) { font-size: var(--t-h4); font-weight: 800; line-height: 1.15; margin: 0 0 6px; }
   .assine > a { font-weight: 800; padding-block: 10px; }
   form { display: flex; flex-wrap: wrap; gap: 10px; position: relative; }
-  input[type='email'] { flex: 1 1 210px; min-height: 52px; border: 0; border-radius: 26px; padding: 0 22px; font: inherit; color: var(--noite); background: var(--branco); }
+  input[type='email'] { flex: 1 1 210px; min-height: var(--a-grande); border: 0; border-radius: var(--r-cheio); padding: 0 22px; font: inherit; color: var(--noite); background: var(--branco); }
   .botao { border: 0; font: inherit; font-weight: 800; cursor: pointer; }
   .isca { position: absolute; left: -9999px; }
   [role='status'] { flex-basis: 100%; font-size: 16px; }
   [role='status']:empty { display: none; }
-  @media (max-width: 1000px) { .assine { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 1040px) { .assine { grid-template-columns: minmax(0, 1fr); } }
 </style>
 <style is:global>
   .publicacoes .posts { display: grid; gap: 18px; margin-bottom: 26px; }
   .publicacoes .post { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 20px clamp(24px, 4vw, 60px); align-items: start; padding: clamp(22px, 2.8vw, 38px); border-radius: var(--raio); background: var(--nevoa); scroll-margin-top: 96px; }
   .publicacoes article.post:not(:has(img)) { grid-template-columns: minmax(0, 1fr); }
-  .publicacoes .post img { display: block; width: 100%; height: auto; border-radius: 14px; }
+  .publicacoes .post img { display: block; width: 100%; height: auto; border-radius: var(--r-campo); }
   .publicacoes .post time { font-size: 16px; }
-  .publicacoes .post :is(h2, h3) { font-size: clamp(23px, 2.3vw, 32px); font-weight: 800; line-height: 1.18; margin: 6px 0 12px; }
+  .publicacoes .post :is(h2, h3) { font-size: var(--t-h4); font-weight: 800; line-height: 1.18; margin: 6px 0 12px; }
   .publicacoes .post .texto { white-space: pre-line; overflow-wrap: anywhere; max-width: 68ch; }
   .publicacoes .post div > a { display: inline-block; font-weight: 800; color: var(--azul); padding-block: 12px; }
   .publicacoes .tres { grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 14px; }
-  .publicacoes .tres .post { display: flex; flex-direction: column; gap: 0; padding: 0; overflow: hidden; text-decoration: none; transition: transform 0.35s cubic-bezier(0.3, 0.8, 0.3, 1), background 0.35s, color 0.35s; }
+  .publicacoes .tres .post { display: flex; flex-direction: column; gap: 0; padding: 0; overflow: hidden; text-decoration: none; transition: transform var(--m-janela) cubic-bezier(0.3, 0.8, 0.3, 1), background var(--m-janela), color var(--m-janela); }
   .publicacoes .tres .post img { border-radius: 0; aspect-ratio: 1.9; object-fit: cover; }
   .publicacoes .tres .post div { padding: 24px 26px 26px; }
   .publicacoes .tres .post b { display: block; margin-top: 12px; color: var(--azul); }
   @media (hover: hover) { .publicacoes .tres .post:hover { transform: translateY(-6px); background: var(--noite); color: var(--branco); } .publicacoes .tres .post:hover b { color: #7ff0ff; } }
-  @media (max-width: 800px) { .publicacoes article.post { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 900px) { .publicacoes article.post { grid-template-columns: minmax(0, 1fr); } }
 </style>

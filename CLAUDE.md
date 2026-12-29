@@ -1,6 +1,6 @@
 # IndMeth
 
-Site-vitrine em PT e EN e, depois, os produtos. Leia `PROJECT_STATUS.md` primeiro; `docs/MARCA.md` e `docs/ARQUITETURA.md` conforme a tarefa. Documentos internos ficam em `privado/` (fora do git enquanto o repositório for público).
+Site-vitrine em PT e EN e, depois, os produtos. Leia `PROJECT_STATUS.md` primeiro; `docs/DESIGN.md` antes de mexer em qualquer tela; `docs/MARCA.md` e `docs/ARQUITETURA.md` conforme a tarefa. Documentos internos ficam em `privado/` (fora do git enquanto o repositório for público).
 
 ## Regras
 - Respostas curtas, em português. Uma sprint só começa com a anterior aprovada.

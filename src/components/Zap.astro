@@ -16,7 +16,7 @@ const { zap } = textos[idioma];
   document.querySelectorAll('#contato-form, footer').forEach((e) => olho.observe(e));
 </script>
 <style>
-  .zap { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); z-index: 8; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--noite); color: var(--branco); box-shadow: 0 0 0 2px var(--branco), 0 6px 22px #0a163350; transition: transform 0.25s, opacity 0.25s, visibility 0.25s; }
+  .zap { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); z-index: 8; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--noite); color: var(--branco); box-shadow: 0 0 0 2px var(--branco), 0 6px 22px #0a163350; transition: transform var(--m-peca), opacity var(--m-peca), visibility var(--m-peca); }
   .zap:hover { transform: translateY(-3px); }
   .zap :global(svg) { color: #2be070; }
   .zap.longe { transform: translateY(80px); opacity: 0; visibility: hidden; }

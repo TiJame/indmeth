@@ -24,17 +24,17 @@ const t = solucoes[idioma];
 <style>
   .atalhos { background: var(--noite); padding: 4px var(--margem) 0; }
   .atalhos .miolo { display: flex; flex-wrap: wrap; gap: 8px; }
-  .atalhos a { padding: 9px 16px; border-radius: 22px; background: #182a57; color: var(--branco); font-size: 16px; font-weight: 700; text-decoration: none; transition: background 0.2s; }
+  .atalhos a { padding: 9px 16px; border-radius: var(--r-cheio); background: #182a57; color: var(--branco); font-size: 16px; font-weight: 700; text-decoration: none; transition: background var(--m-peca); }
   .atalhos a:hover { background: var(--azul); }
-  h2 { font-size: clamp(29px, 3.6vw, 48px); margin: 0 0 6px; }
+  h2 { font-size: var(--t-h3); margin: 0 0 6px; }
   .ato .abre { color: #7ff0ff; font-weight: 700; }
   dl { margin: 26px 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; }
   dl div { padding: 16px 0; border-top: 1px solid #34508f; }
-  dt { font-size: 19px; font-weight: 800; line-height: 1.25; margin-bottom: 4px; }
+  dt { font-size: 18px; font-weight: 800; line-height: 1.25; margin-bottom: 4px; }
   dd { margin: 0; font-size: 16px; line-height: 1.45; color: #d5def2; }
   .leva { padding: var(--bloco) var(--margem); }
   .leva .miolo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-  .leva a { display: flex; align-items: end; min-height: 130px; padding: 24px 28px; border-radius: var(--raio); background: var(--nevoa); font-size: clamp(21px, 2.2vw, 28px); font-weight: 800; line-height: 1.2; text-decoration: none; transition: background 0.2s, color 0.2s; }
+  .leva a { display: flex; align-items: end; min-height: 130px; padding: 24px 28px; border-radius: var(--raio); background: var(--nevoa); font-size: clamp(22px, 2.2vw, 28px); font-weight: 800; line-height: 1.2; text-decoration: none; transition: background var(--m-peca), color var(--m-peca); }
   .leva a:hover { background: var(--azul); color: var(--branco); }
   @media (max-width: 600px) { dl, .leva .miolo { grid-template-columns: minmax(0, 1fr); } .leva a { min-height: 84px; } .atalhos .miolo { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .atalhos a { flex: none; } }
 </style>

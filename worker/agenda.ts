@@ -3,7 +3,7 @@ import { agora, dados, maisDias, type Compromisso } from './banco.ts';
 import { chaveCerta, etapaDe, lerTodos, link } from './clientes.ts';
 import type { Ambiente } from './contato.ts';
 import { valorDe } from './orcamentos.ts';
-import { calendario, campo, dia, ehId, erro, escolha, h, hoje, icone, ir, limpo, mesCerto, pagina, topo, vazio, type Quem } from './tela.ts';
+import { calendario, campo, dia, ehId, erro, escolha, h, hoje, icone, ir, limpo, mesCerto, pagina, topo, vazio, type Quem, maisAcoes } from './tela.ts';
 
 export interface Evento { data: string; hora: string; titulo: string; tipo: 'compromisso' | 'cliente' | 'publicacao' | 'orcamento'; para: string; feito?: boolean }
 const tiposDe = { compromisso: 'Compromissos', cliente: 'Passos de clientes', publicacao: 'Publicações', orcamento: 'Validade de orçamentos' } as const;
@@ -31,7 +31,7 @@ const telaMes = async (busca: URLSearchParams, env: Ambiente, quem: Quem) => {
 };
 const telaUm = async (env: Ambiente, quem: Quem, c: Partial<Compromisso>) => {
   const clientes = Object.fromEntries((await lerTodos(env)).map(([k, f]) => [k, [f.nome, f.empresa].filter(Boolean).join(', ')]));
-  return pagina({ titulo: c.id ? 'Compromisso' : 'Novo compromisso', quem, aqui: '/agenda', corpo: `${topo(c.id ? 'Compromisso' : 'Novo compromisso', c.cliente && clientes[c.cliente] ? `<a class="botao claro" data-janela href="${h(link('ficha', c.cliente))}">Abrir o cliente</a>` : '')}<form method="post" action="/portal/agenda">${c.id ? `<input type="hidden" name="id" value="${c.id}">` : ''}<section class="cartao">${campo('titulo', 'O que', c.titulo, 'text', 'required autofocus')}<div class="grade">${campo('data', 'Data', c.data ?? hoje(), 'date', 'required')}${campo('hora', 'Hora', c.hora, 'time')}${escolha('cliente', 'Cliente', { '': 'Nenhum', ...clientes }, c.cliente ?? '')}</div>${campo('nota', 'Detalhes', c.nota, 'longo')}<label class="chave"><input type="checkbox" name="feito" value="1"${c.feito ? ' checked' : ''}><span>Já foi feito</span></label></section><div class="rodape"><button name="acao" value="salvar">Salvar</button>${c.id ? `<button class="risco leve" name="acao" value="apagar" formnovalidate data-confirma="Apagar este compromisso?">${icone('apagar')}Apagar</button>` : ''}</div></form>` });
+  return pagina({ titulo: c.id ? 'Compromisso' : 'Novo compromisso', quem, aqui: '/agenda', corpo: `${topo(c.id ? 'Compromisso' : 'Novo compromisso', c.cliente && clientes[c.cliente] ? `<a class="botao claro" data-janela href="${h(link('ficha', c.cliente))}">Abrir o cliente</a>` : '')}<form method="post" action="/portal/agenda">${c.id ? `<input type="hidden" name="id" value="${c.id}">` : ''}<section class="cartao">${campo('titulo', 'O que', c.titulo, 'text', 'required autofocus')}<div class="grade">${campo('data', 'Data', c.data ?? hoje(), 'date', 'required')}${campo('hora', 'Hora', c.hora, 'time')}${escolha('cliente', 'Cliente', { '': 'Nenhum', ...clientes }, c.cliente ?? '')}</div>${campo('nota', 'Detalhes', c.nota, 'longo')}<label class="chave"><input type="checkbox" name="feito" value="1"${c.feito ? ' checked' : ''}><span>Já foi feito</span></label></section><div class="rodape"><button name="acao" value="salvar">Salvar</button>${c.id ? maisAcoes(`<button class="risco leve" name="acao" value="apagar" formnovalidate data-confirma="Apagar este compromisso?">${icone('apagar')}Apagar</button>`) : ''}</div></form>` });
 };
 
 export const agenda = async (busca: URLSearchParams, forma: URLSearchParams | null, env: Ambiente, quem: Quem) => {

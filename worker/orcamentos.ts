@@ -3,7 +3,7 @@ import { dados, type Orcamento } from './banco.ts';
 import { chaveCerta, lerTodos, type Ficha } from './clientes.ts';
 import type { Ambiente } from './contato.ts';
 import { estiloProposta } from './proposta.ts';
-import { campo, cifra, dia, ehId, erro, escolha, h, hoje, icone, ir, limpo, linguas, linhaTempo, pagina, topo, vazio, type Quem } from './tela.ts';
+import { campo, cifra, dia, ehId, erro, escolha, h, hoje, icone, ir, limpo, linguas, linhaTempo, pagina, topo, vazio, type Quem, maisAcoes } from './tela.ts';
 
 export const situacoes = { rascunho: 'Rascunho', enviado: 'Enviado', aceito: 'Aceito', recusado: 'Recusado' } as const;
 const cor: Record<string, string> = { enviado: ' aviso', aceito: ' bom', recusado: ' ruim' };
@@ -65,7 +65,7 @@ ${campo('escopo', 'O que será feito', f.escopo, 'longo')}${campo('entregas', 'O
 <div class="grade soma">${campo('desconto', 'Desconto, em valor', curto(f.desconto), 'text', 'inputmode="decimal"')}<p>Total<b data-total>${h(dinheiro(conta(f).total, { moeda: f.moeda, idioma: 'pt' }))}</b></p></div></section>
 <section class="cartao"><div class="grade">${campo('prazo', 'Prazo', f.prazo)}${campo('quem', 'Responsável pela proposta', f.quem)}</div>${campo('condicoes', 'Pagamento e condições', f.condicoes, 'longo')}</section>
 ${o ? `<details class="cartao"><summary>Histórico</summary>${linhaTempo(passado)}</details>` : ''}
-<div class="rodape"><button name="acao" value="salvar">Salvar</button><button class="claro" name="acao" value="folha">Salvar e ver a folha</button>${o ? `<button class="claro" name="acao" value="copiar">${icone('copiar')}Duplicar</button><button class="risco leve" name="acao" value="apagar" formnovalidate data-confirma="Apagar este orçamento? Não dá para desfazer.">${icone('apagar')}Apagar</button>` : ''}</div></form>` });
+<div class="rodape"><button name="acao" value="salvar">Salvar</button><button class="claro" name="acao" value="folha">Ver a folha</button>${o ? maisAcoes(`<button name="acao" value="copiar">${icone('copiar')}Duplicar</button><button class="risco leve" name="acao" value="apagar" formnovalidate data-confirma="Apagar este orçamento? Não dá para desfazer.">${icone('apagar')}Apagar</button>`) : ''}</div></form>` });
 };
 
 const t = {

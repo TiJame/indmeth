@@ -40,18 +40,18 @@ const { casa, grupos } = solucoes[idioma];
   ul { list-style: none; margin: 34px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
   .cartoes a { position: relative; display: block; height: 100%; padding: 14px clamp(20px, 2.2vw, 30px) clamp(22px, 2.2vw, 30px); border-radius: var(--raio); background: var(--nevoa); text-decoration: none; overflow: hidden; }
   .cartoes a > * { position: relative; z-index: 2; }
-  .cartoes a::before, .cartoes a::after { content: ''; position: absolute; opacity: 0; transition: opacity 0.3s; }
+  .cartoes a::before, .cartoes a::after { content: ''; position: absolute; opacity: 0; transition: opacity var(--m-peca); }
   .cartoes a::before { inset: 0; background: radial-gradient(280px circle at var(--x, 70%) var(--y, 20%), var(--ciano), var(--azul) 55%, transparent); }
   .cartoes a::after { inset: 3px; border-radius: calc(var(--raio) - 3px); background: var(--branco); }
   .cartoes .aceso::before, .cartoes .aceso::after { opacity: 1; }
   canvas { display: block; width: 100%; height: 168px; }
-  h3 { font-size: 21px; font-weight: 800; line-height: 1.2; margin: 14px 0 6px; }
+  h3 { font-size: 22px; font-weight: 800; line-height: 1.2; margin: 14px 0 6px; }
   .cartoes p { font-size: 16px; line-height: 1.4; }
   @media (max-width: 1040px) { ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 600px) {
     ul { grid-template-columns: minmax(0, 1fr); gap: 10px; }
     .cartoes a { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 0 16px; padding: 12px 18px 12px 12px; }
     canvas { height: 104px; grid-row: 1 / 3; }
-    h3 { margin: 0 0 4px; font-size: 20px; align-self: end; }
+    h3 { margin: 0 0 4px; font-size: 18px; align-self: end; }
   }
 </style>

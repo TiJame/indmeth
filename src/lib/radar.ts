@@ -34,7 +34,9 @@ export const radar = (tela: HTMLCanvasElement, nomes: string[], inicio: number[]
       const [tx, ty] = no(i, 5.55), lado = Math.abs(tx - cx) < 4 ? 0 : tx < cx ? -1 : 1;
       c.fillStyle = i === fraco ? '#7ff0ff' : '#fff'; c.font = `800 ${L < 460 ? 15 : 18}px Nunito, sans-serif`;
       c.textAlign = lado ? (lado < 0 ? 'right' : 'left') : 'center'; c.textBaseline = 'middle';
-      c.fillText(nomes[i], tx - lado * 4, ty);
+      // O nome não passa da borda da tela.
+      const w = c.measureText(nomes[i]).width, x0 = tx - lado * 4;
+      c.fillText(nomes[i], lado < 0 ? Math.max(w + 2, x0) : lado ? Math.min(L - w - 2, x0) : x0, ty);
     }
   });
   return (notas: number[], menor: number) => { alvo = notas; fraco = menor; if (cena.parado.matches) cena.pintar(); };

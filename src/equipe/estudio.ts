@@ -16,8 +16,8 @@ export const montarEstudio = (raiz: ParentNode) => {
   if (!fp || !e) return;
   const campo = (n: string) => fp.elements.namedItem(n) as HTMLInputElement;
   let arte: Arte = JSON.parse(e.dataset.arte!), paginas: Folha[] = JSON.parse(e.dataset.paginas!), fundo = e.dataset.fundo ? `/api/imagem/${e.dataset.fundo}` : '', pronta = e.dataset.pronta ? `/api/imagem/${e.dataset.pronta}` : '';
-  const desenhos: Record<string, string> = JSON.parse(e.dataset.desenhos!), id = e.dataset.id!;
-  let mexeu = !pronta && !!arte.capa_pt, vez = 0;
+  const { desenhos, visuais, moldes, motores } = JSON.parse(e.dataset.listas!) as Record<'desenhos' | 'visuais' | 'moldes' | 'motores', Record<string, string>>, id = e.dataset.id!;
+  let mexeu = !!arte.capa_pt && (!pronta || !arte.molde), vez = 0;
   const galeria = fp.querySelector<HTMLElement>('[data-previa-arte]')!, corpo = fp.querySelector<HTMLElement>('[data-previa-texto]')!, mais = fp.querySelector<HTMLElement>('[data-ver-mais]')!;
 
   const prever = () => {
@@ -41,6 +41,8 @@ export const montarEstudio = (raiz: ParentNode) => {
   let espera = 0;
   const mudou = () => { mexeu = true; fp.dispatchEvent(new Event('input', { bubbles: true })); clearTimeout(espera); espera = window.setTimeout(pintar, 180); };
 
+  const lista = (l: Record<string, string>, v?: string) => Object.entries(l).map(([k, n]) => `<option value="${k}"${k === v ? ' selected' : ''}>${esc(n)}</option>`).join('');
+  let motor = 'alta';
   const painel = () => {
     if (!arte.capa_pt) {
       e.innerHTML = `<div class="vazio"><p>${pronta ? 'Esta publicação usa uma imagem pronta.' : 'Esta publicação ainda não tem arte.'}</p><div class="acoes"><button type="button" data-cria>Criar arte da IndMeth</button><label class="botao claro">${pronta ? 'Trocar imagem' : 'Usar imagem minha'}<input type="file" accept="image/*" data-pronta-arq hidden></label>${pronta ? '<button type="button" class="risco leve" data-tira>Tirar</button>' : ''}</div></div>`;
@@ -48,18 +50,21 @@ export const montarEstudio = (raiz: ParentNode) => {
     }
     const a = arte, par = (k: 'capa_pt' | 'capa_en', r: string) => `<div class="grade"><label>Título${r}<input data-a="${k}.titulo" maxlength="120" value="${esc(a[k]?.titulo)}"></label><label>Apoio${r}<input data-a="${k}.apoio" maxlength="200" value="${esc(a[k]?.apoio)}"></label></div>`;
     e.innerHTML = `<h2>Capa</h2>${par('capa_pt', '')}<div class="grade"><fieldset class="opcoes"><legend>Fundo</legend>${[['pontos', 'Pontos'], ['foto', 'Foto']].map(([v, n]) => `<label><input type="radio" name="_fundo" value="${v}"${(a.fundo ?? 'pontos') === v ? ' checked' : ''}><span>${n}</span></label>`).join('')}</fieldset><fieldset class="opcoes"><legend>Cor</legend>${[['noite', 'Azul-noite'], ['claro', 'Branco']].map(([v, n]) => `<label><input type="radio" name="_tom" value="${v}"${(a.tom ?? 'noite') === v ? ' checked' : ''}><span>${n}</span></label>`).join('')}</fieldset></div>
-<label>Desenho em pontos<select data-a="desenho">${Object.entries(desenhos).map(([k, n]) => `<option value="${k}"${k === a.desenho ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
-<div class="foto"${a.fundo === 'foto' ? '' : ' hidden'}><label>Buscar em banco de imagens, em inglês<input data-a="busca" maxlength="80" value="${esc(a.busca)}" placeholder="factory clipboard"></label><div class="acoes"><button type="button" data-banco>${a.credito ? 'Trocar foto' : 'Buscar foto'}</button><label class="botao claro">Enviar foto minha<input type="file" accept="image/*" data-foto-arq hidden></label></div>${a.credito ? `<p class="nota">Foto de <a href="${esc(a.credito.pagina)}" target="_blank" rel="noopener">${esc(a.credito.nome)} / ${esc(a.credito.fonte)}</a>. O crédito sai na capa.</p>` : ''}<details><summary>Gerar com a IA da Cloudflare</summary><label>Cena da foto<textarea data-a="cena" maxlength="700" rows="2">${esc(a.cena)}</textarea></label><div class="acoes">${e.dataset.ia === '1' ? `<button type="button" data-ia-foto>${fundo ? 'Gerar outra foto' : 'Gerar foto'}</button>` : ''}</div></details></div>
+${a.falta ? `<p class="alerta">${esc(a.falta)}</p>` : ''}<div data-so="pontos"${a.fundo === 'foto' ? ' hidden' : ''}><label>Desenho<select data-a="desenho">${lista(desenhos, a.desenho)}</select></label></div>
+<div class="foto" data-so="foto"${a.fundo === 'foto' ? '' : ' hidden'}><label>Montagem da capa<select data-a="molde">${lista(moldes, a.molde ?? 'cheia')}</select></label>
+${e.dataset.ia === '1' ? `<div class="fonte"><h3>Gerar com IA</h3><label>Cena<textarea data-a="cena" maxlength="700" rows="4">${esc(a.cena)}</textarea></label><div class="grade"><label>Estilo<select data-a="visual">${lista(visuais, a.visual ?? 'foto')}</select></label><label>Qualidade<select data-motor>${lista(motores, motor)}</select></label></div><button type="button" data-ia-foto>${fundo && !a.credito ? 'Gerar outra imagem' : 'Gerar imagem'}</button></div>` : ''}
+<div class="fonte"><h3>Buscar foto real</h3><label>Palavras em inglês<input data-a="busca" maxlength="80" value="${esc(a.busca)}" placeholder="factory clipboard"></label><div class="acoes"><button type="button" class="claro" data-banco>${a.credito ? 'Trocar foto' : 'Buscar foto'}</button><label class="botao claro">Enviar foto minha<input type="file" accept="image/*" data-foto-arq hidden></label></div>${a.credito ? `<p class="nota">Foto de <a href="${esc(a.credito.pagina)}" target="_blank" rel="noopener">${esc(a.credito.nome)} / ${esc(a.credito.fonte)}</a>. O crédito sai na capa.</p>` : ''}</div></div>
 <h2>Páginas do carrossel</h2><div class="folhas">${paginas.map((p, i) => `<div class="folha-ed"><b>${i + 1}</b><div><input data-p="${i}.titulo" aria-label="Título da página ${i + 1}" maxlength="120" value="${esc(p.titulo)}"><textarea data-p="${i}.texto" aria-label="Texto da página ${i + 1}" maxlength="400" rows="2">${esc(p.texto)}</textarea></div><button type="button" class="redondo" data-menos="${i}" aria-label="Tirar a página ${i + 1}">&times;</button></div>`).join('')}</div>${paginas.length < 8 ? '<button type="button" class="claro" data-mais-pagina>Adicionar página</button>' : ''}
 <details><summary>Capa em inglês, para o site</summary>${par('capa_en', ' em inglês')}</details><p class="nota"><button type="button" class="elo" data-sem-arte>Usar uma imagem pronta no lugar da arte</button></p>`;
   };
   e.addEventListener('input', (x) => {
     const t = x.target as HTMLInputElement;
     x.stopPropagation();
-    if (t.dataset.a) { const [k, s] = t.dataset.a.split('.') as [keyof Arte, 'titulo' | 'apoio' | undefined]; if (s) (arte as any)[k] = { titulo: '', apoio: '', ...(arte as any)[k], [s]: t.value }; else (arte as any)[k] = t.value; if (k === 'cena' || k === 'busca') { fp.dispatchEvent(new Event('input', { bubbles: true })); return; } }
+    if ('motor' in t.dataset) { motor = t.value; return; }
+    if (t.dataset.a) { const [k, s] = t.dataset.a.split('.') as [keyof Arte, 'titulo' | 'apoio' | undefined]; if (s) (arte as any)[k] = { titulo: '', apoio: '', ...(arte as any)[k], [s]: t.value }; else (arte as any)[k] = t.value; if (k === 'cena' || k === 'busca' || k === 'visual') { fp.dispatchEvent(new Event('input', { bubbles: true })); return; } }
     else if (t.dataset.p) { const [i, s] = t.dataset.p.split('.') as [string, 'titulo' | 'texto']; paginas[+i][s] = t.value; }
     else if (t.name === '_tom') arte.tom = t.value as Arte['tom'];
-    else if (t.name === '_fundo') { arte.fundo = t.value as Arte['fundo']; e.querySelector<HTMLElement>('.foto')!.hidden = arte.fundo !== 'foto'; }
+    else if (t.name === '_fundo') { arte.fundo = t.value as Arte['fundo']; e.querySelectorAll<HTMLElement>('[data-so]').forEach((d) => (d.hidden = d.dataset.so !== arte.fundo)); }
     else return;
     mudou();
   });
@@ -76,8 +81,8 @@ export const montarEstudio = (raiz: ParentNode) => {
     if ('maisPagina' in b.dataset) { paginas.push({ titulo: '', texto: '' }); painel(); mudou(); }
     if (b.dataset.menos) { paginas.splice(+b.dataset.menos, 1); painel(); mudou(); }
     if ('tira' in b.dataset) ocupado(b, 'Tirando...', async () => { await mandar(0, ''); pronta = ''; painel(); pintar(); });
-    if ('iaFoto' in b.dataset) ocupado(b, 'Gerando a foto...', async () => { const r = await (await enviar('/portal/publicacoes', { id, acao: 'pintar', cena: arte.cena ?? '' })).json(); fundo = `/api/imagem/${r.imagem}`; delete arte.credito; await abrir(fundo); painel(); mudou(); });
-    if ('banco' in b.dataset) ocupado(b, 'Buscando...', async () => { const r = await (await enviar('/portal/publicacoes', { id, acao: 'foto', busca: arte.busca ?? '', menos: arte.credito?.pagina ?? '' })).json(); fundo = `/api/imagem/${r.imagem}`; arte.credito = r.credito; await abrir(fundo); painel(); mudou(); });
+    if ('iaFoto' in b.dataset) ocupado(b, 'Gerando, até um minuto...', async () => { const r = await (await enviar('/portal/publicacoes', { id, acao: 'pintar', cena: arte.cena ?? '', visual: arte.visual ?? 'foto', motor })).json(); fundo = `/api/imagem/${r.imagem}`; delete arte.credito; delete arte.falta; await abrir(fundo); painel(); mudou(); });
+    if ('banco' in b.dataset) ocupado(b, 'Buscando...', async () => { const r = await (await enviar('/portal/publicacoes', { id, acao: 'foto', busca: arte.busca ?? '', menos: arte.credito?.pagina ?? '' })).json(); fundo = `/api/imagem/${r.imagem}`; arte.credito = r.credito; delete arte.falta; await abrir(fundo); painel(); mudou(); });
   });
   e.addEventListener('change', async (x) => {
     const t = x.target as HTMLInputElement, arq = t.files?.[0];

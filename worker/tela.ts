@@ -28,7 +28,7 @@ const desenho = {
   programa: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l4 2', assinantes: 'M3 5h18v14H3zM3 6l9 7 9-7', acessos: 'M4 20V11M10 20V4M16 20v-7M22 20H2', historico: 'M4 4v5h5M4.5 9a8 8 0 1 1-.5 4M12 8v5l3 2',
   equipe: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5 21a7 7 0 0 1 14 0M19 5l1.5 1.5L23 4', cadeado: 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4',
   ajustes: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', buscar: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5', mais: 'M12 5v14M5 12h14', menu: 'M4 7h16M4 12h16M4 17h16',
-  fechar: 'M6 6l12 12M18 6L6 18', recolher: 'M4 4h16v16H4zM9 4v16M15 9l-3 3 3 3', sair: 'M14 4h6v16h-6M10 8l-4 4 4 4M6 12h9', site: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18',
+  pontos: 'M5 12a1 1 0 1 0 .01 0M12 12a1 1 0 1 0 .01 0M19 12a1 1 0 1 0 .01 0', fechar: 'M6 6l12 12M18 6L6 18', recolher: 'M4 4h16v16H4zM9 4v16M15 9l-3 3 3 3', sair: 'M14 4h6v16h-6M10 8l-4 4 4 4M6 12h9', site: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18',
   ia: 'M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 3v4M17 5h4', seta: 'M9 6l6 6-6 6', volta: 'M15 6l-6 6 6 6', copiar: 'M9 9h11v11H9zM5 15H4V4h11v1', enviar: 'M21 3L10 14M21 3l-7 18-4-7-7-4z', baixar: 'M12 4v11M7 11l5 5 5-5M4 20h16', apagar: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13', certo: 'M5 13l4 4L19 7', imagem: 'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 5M15.5 9.5h.01', telefone: 'M5 3h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4c-9 1-17-7-16-16z', alerta: 'M12 4l9 16H3zM12 10v4M12 17v.01',
 } as const;
 export type Icone = keyof typeof desenho;
@@ -48,6 +48,8 @@ export const criar: [string, string, Icone, Nivel?][] = [['/portal/clientes?novo
 
 /** Número grande com rótulo; com endereço, abre o detalhe. */
 export const cifra = (n: string | number, rotulo: string, para = '', ic?: Icone, extra = '') => { const t = para ? 'a' : 'div'; return `<${t} class="cifra"${para ? ` href="${h(para)}"` : ''}>${ic ? `<i>${icone(ic)}</i>` : ''}<b>${h(n)}</b><span>${h(rotulo)}</span>${extra}</${t}>`; };
+/** O que é raro ou apaga fica guardado aqui: o rodapé nunca passa de uma linha. */
+export const maisAcoes = (acoes: string) => (acoes ? `<details class="mais"><summary aria-label="Mais ações">${icone('pontos')}</summary><div class="flutua">${acoes}</div></details>` : '');
 export const vazio = (texto: string, acao = '') => `<div class="vazio"><p>${h(texto)}</p>${acao}</div>`;
 export const abas = (lista: [string, string, string][]) => `<div class="abas" role="tablist">${lista.map(([k, n], i) => `<button type="button" role="tab" data-aba="${k}" aria-selected="${!i}">${h(n)}</button>`).join('')}</div>${lista.map(([k, , c], i) => `<section class="painel" role="tabpanel" data-painel="${k}"${i ? ' data-oculto' : ''}>${c}</section>`).join('')}`;
 export const linhaTempo = (l: { quando: number; quem: string; texto: string }[]) => (l.length ? `<ol class="tempo">${l.map((a) => `<li><time>${h(new Date(a.quando).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' }))}</time><p>${h(a.texto)}</p><small>${h(a.quem)}</small></li>`).join('')}</ol>` : vazio('Nada registrado ainda.'));

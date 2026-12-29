@@ -58,7 +58,7 @@ Telas geradas pelo Worker, em `portal.indmeth.com.br/portal`; no endereço do si
 - **Pauta** (`pauta.ts`, tabela `pauta`): gerando → rascunho → aprovada → fila → publicando → publicada. Nada sai sem aprovação. Se o envio parar no meio, volta para aprovada com aviso, para não publicar em dobro.
 - **Fila** (`trabalho.ts`): roda no alarme do Durable Object, fora do pedido de quem usa.
 - **Agente** (`ia.ts`): notícia (escolhe, lê o artigo, escreve), tema livre (pesquisa na internet e guarda as páginas) e assuntos fixos. Modelo, fontes, sites, orientação e capa em Agente de conteúdo. Nenhum dado de cliente vai para a IA.
-- **Fotos** (`fotos.ts`): Unsplash, Pixabay, Pexels ou Openverse, na ordem de quem tem chave, com crédito na capa; e Workers AI (`AI`).
+- **Fotos** (`fotos.ts`): Unsplash, Pixabay, Pexels ou Openverse, na ordem de quem tem chave, com crédito na capa; e Workers AI (`AI`): FLUX.2 9B e, se falhar, o 4B. O agente escreve a cena e escolhe o estilo (`visuais`); modelo e tipo de capa de cada publicação ficam no JSON `arte`.
 - **LinkedIn à mão:** no celular a arte vai pelo Compartilhar (Salvar imagem); no computador, baixa. Na hora marcada, um e-mail lembra.
 - **Arte** (`src/equipe/arte.ts`): 1080 x 1350, desenhada no navegador e enviada pronta. Em `artes`, ordem 1 a 9 são as páginas, 100 a capa em inglês e -1 a foto de fundo.
 - **LinkedIn** (`linkedin.ts`): chave de acesso cifrada com o segredo do aplicativo; trocar `LINKEDIN_CLIENT_SECRET` exige conectar de novo. A versão da API vence em cerca de um ano (`VERSAO`).
