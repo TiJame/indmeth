@@ -5,13 +5,14 @@ import { montarGantt } from './gantt';
 import { ligarPessoa } from './pessoa';
 import { aviso, calmo, enviar, esc, marca, perguntar, trabalhando } from './pecas';
 import { ligarPush, novidades } from './avisos';
+import { crescer, folha, prender } from './gestos';
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<T>(s);
 const $$ = <T extends HTMLElement = HTMLElement>(s: string, r: ParentNode = document) => [...r.querySelectorAll<T>(s)];
 const principal = $('main')!;
 // No aplicativo instalado a tela fica presa ao aparelho: sem zoom de pinça e sem arrastar a página.
 for (const g of ['gesturestart', 'gesturechange']) document.addEventListener(g, (e) => e.preventDefault(), { passive: false });
-document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+prender();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/portal/sw.js', { scope: '/portal' }).catch(() => {});
 
 // ---------- janelas ----------
@@ -28,6 +29,7 @@ const caminho = (u: string) => new URL(u, location.href);
 
 const encher = (j: Janela, m: Element, url: string) => {
   const aba = $('[role=tab][aria-selected=true]', j.corpo)?.dataset.aba, y = j.corpo.scrollTop, tipo = (u: string) => caminho(u).pathname + [...caminho(u).searchParams.keys()].join(), mesma = tipo(url) === tipo(j.url);
+  const vidro = $('.vidro', j.d)!, alto = vidro.offsetHeight;
   j.corpo.innerHTML = m.innerHTML; j.url = url; j.sujo = false;
   j.d.classList.toggle('larga', !!$('.mesa, .cal, .tabela, [data-larga]', j.corpo));
   // Título, situação e fechar ficam fora do que rola: nada passa por baixo deles.
@@ -39,6 +41,7 @@ const encher = (j: Janela, m: Element, url: string) => {
   montar(j.corpo);
   if (mesma && aba) $(`[data-aba="${aba}"]`, j.corpo)?.click();
   j.corpo.scrollTop = mesma ? y : 0;
+  crescer(vidro, alto);
 };
 const abrir = async (url: string) => {
   const d = document.createElement('dialog');
@@ -53,14 +56,14 @@ const abrir = async (url: string) => {
   d.addEventListener('mousedown', (e) => { if (e.target === d) d.addEventListener('mouseup', (f) => { if (f.target === d) fechar(); }, { once: true }); });
   $('.fecha', d)!.addEventListener('click', () => fechar());
   j.corpo.addEventListener('input', (e) => { if (!(e.target as HTMLElement).dataset.filtra) j.sujo = true; });
-  puxar(j);
+  folha(d, $('.vidro', d)!, () => fechar(), () => !j.sujo);
   try { const m = await buscar(url); if ('cheia' in (m as HTMLElement).dataset) { location.href = url; return; } if (d.isConnected) encher(j, m, url); } catch (e) { aviso((e as Error).message, true); fechar(true); }
 };
 const empilhar = () => { document.documentElement.classList.toggle('preso', pilha.length > 0); pilha.forEach((j, i) => { const n = pilha.length - 1 - i; j.d.style.setProperty('--fundo', String(n)); j.d.classList.toggle('atras', n > 0); }); };
 const livrar = (j: Janela) => {
   j.d.classList.add('sai');
   const fim = () => { j.d.close(); j.d.remove(); };
-  if (calmo()) fim(); else setTimeout(fim, 230);
+  if (calmo()) fim(); else setTimeout(fim, 290);
 };
 /** Fechar é voltar no histórico: o gesto e o botão de voltar do aparelho fazem o mesmo. */
 const fechar = async (certo = false) => {
@@ -81,37 +84,6 @@ addEventListener('popstate', async (e) => {
 });
 if (history.state?.janela) history.replaceState(null, '');
 
-/** Puxar para baixo fecha; no meio do texto, só rola. */
-const puxar = (j: Janela) => {
-  const v = $('.vidro', j.d)!;
-  let x0 = 0, y0 = 0, t0 = 0, dy = 0, modo: '' | 'talvez' | 'puxa' = '';
-  v.addEventListener('touchstart', (e) => {
-    const alvo = e.target as HTMLElement;
-    let rola: HTMLElement | null = alvo;
-    while (rola && rola !== v && !(rola.scrollTop > 0)) rola = rola.parentElement;
-    if (e.touches.length > 1 || (rola && rola !== v) || alvo.closest('input,textarea,select,[draggable=true]')) { modo = ''; return; }
-    [x0, y0, t0, dy, modo] = [e.touches[0].clientX, e.touches[0].clientY, e.timeStamp, 0, 'talvez'];
-  }, { passive: true });
-  v.addEventListener('touchmove', (e) => {
-    if (!modo) return;
-    dy = e.touches[0].clientY - y0;
-    const dx = Math.abs(e.touches[0].clientX - x0);
-    if (modo === 'talvez') { if (dy < -6 || dx > 12) { modo = ''; return; } if (dy < 10) return; modo = 'puxa'; v.style.transition = 'none'; }
-    e.preventDefault();
-    v.style.transform = `translateY(${Math.max(0, dy)}px)`;
-    j.d.style.setProperty('--veu', String(Math.max(0, 1 - dy / 500)));
-  }, { passive: false });
-  const solta = (e: TouchEvent) => {
-    if (modo !== 'puxa') { modo = ''; return; }
-    modo = ''; v.style.transition = ''; j.d.style.removeProperty('--veu');
-    const some = dy > 140 || dy / Math.max(1, e.timeStamp - t0) > 0.65;
-    if (some && !j.sujo) { fechar(); return; }
-    v.style.transform = '';
-    if (some) fechar();
-  };
-  v.addEventListener('touchend', solta); v.addEventListener('touchcancel', solta);
-};
-
 const atualizar = async () => {
   try {
     const m = await buscar(location.href), y = scrollY, f = $<HTMLInputElement>('[data-filtra]', principal)?.value, chip = $('[data-chip][aria-pressed=true]', principal)?.dataset.chip;
@@ -130,6 +102,12 @@ document.addEventListener('click', (e) => {
   const novo = $<HTMLDetailsElement>('.novo');
   if (novo?.open && !alvo.closest('.novo')) novo.open = false;
   $$<HTMLDetailsElement>('.mais[open]').forEach((m) => { if (!m.contains(alvo) || alvo.closest('button')) m.open = false; });
+  const doMes = alvo.closest<HTMLElement>('[data-escolhe]'), outroMes = !alvo.closest('.janela') && alvo.closest<HTMLAnchorElement>('.cal nav a');
+  if ((doMes || outroMes) && !e.ctrlKey && !e.metaKey) {
+    e.preventDefault();
+    if (doMes) escolherDia(doMes); else { history.replaceState(history.state, '', (outroMes as HTMLAnchorElement).href); trabalhando(atualizar()); }
+    return;
+  }
   const linha = alvo.closest('tr');
   const a = alvo.closest<HTMLAnchorElement>('a[data-janela]') ?? (linha && !alvo.closest('a,button,input') ? $<HTMLAnchorElement>('a[data-janela]', linha) : null);
   if (alvo.closest('[data-imprime]')) print();
@@ -142,7 +120,7 @@ document.addEventListener('click', (e) => {
   if (procura?.open) procura.close();
   abrir(u);
 });
-const feito: Record<string, string> = { apagar: 'Apagado', criar: 'Cliente adicionado', aprovar: 'Aprovada', copiar: 'Duplicado', rascunho: 'Voltou a rascunho', enviar: 'Envio começou', gerar: '', refazer: '', publicar: '', convidar: 'Convite criado', reenviar: 'Convite renovado', bloquear: 'Acesso bloqueado', liberar: 'Acesso liberado', senha: 'Senha salva', sair: 'Outros aparelhos desconectados', publicada: 'Marcada como publicada', mandar: 'Orçamento enviado', link: 'Link liberado', aceito: 'Aceito. O serviço foi para pagamento', recusado: 'Marcado como recusado', contato: 'Primeiro contato registrado', fase: 'Fase alterada', pagar: 'Pagamento registrado', entregar: 'Cliente avisado', entregue: 'Entrega registrada', feedback: 'Avaliação registrada', nova: 'Tarefa incluída', ler: 'Tudo lido', base: 'Linha de base guardada', avisar: 'Aviso enviado', mudar: 'Banco trocado' };
+const feito: Record<string, string> = { apagar: 'Apagado', criar: 'Cliente adicionado', aprovar: 'Aprovada. Agora é publicar', copiar: 'Duplicado', rascunho: 'Aberta para editar', enviar: 'Envio começou', gerar: '', refazer: '', publicar: '', convidar: 'Convite criado', reenviar: 'Convite renovado', bloquear: 'Acesso bloqueado', liberar: 'Acesso liberado', senha: 'Senha salva', sair: 'Outros aparelhos desconectados', publicada: 'Marcada como publicada', mandar: 'Orçamento enviado', link: 'Link liberado', aceito: 'Aceito. O serviço foi para pagamento', recusado: 'Marcado como recusado', contato: 'Primeiro contato registrado', fase: 'Fase alterada', pagar: 'Pagamento registrado', entregar: 'Cliente avisado', entregue: 'Entrega registrada', feedback: 'Avaliação registrada', nova: 'Tarefa incluída', ler: 'Tudo lido', base: 'Linha de base guardada', avisar: 'Aviso enviado', mudar: 'Banco trocado' };
 document.addEventListener('submit', async (e) => {
   const f = e.target as HTMLFormElement;
   if (f.method !== 'post' || 'solto' in f.dataset || !document.body.classList.contains('com')) return;
@@ -184,7 +162,7 @@ function montar(r: ParentNode) {
   $$('[data-h]', r).forEach((e) => requestAnimationFrame(() => (e.style.height = `${e.dataset.h}%`)));
   $$('[data-l]', r).forEach((e) => e.style.setProperty('--l', `${e.dataset.l}%`));
   filtros(r); quadros(r); graficos(r);
-  $$('[data-liga]', r).forEach((b) => b.addEventListener('click', () => { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on)); $$(`.cal-item[data-tipo="${b.dataset.liga}"]`, r).forEach((x) => (x.hidden = !on)); }));
+  $$('[data-liga]', r).forEach((b) => b.addEventListener('click', () => { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on)); $$(`[data-tipo="${b.dataset.liga}"]`, r).forEach((x) => (x.hidden = !on)); }));
   $$<HTMLFormElement>('form[data-conta]', r).forEach(conta);
   $$('[data-linhas]', r).forEach((caixa) => {
     caixa.addEventListener('change', (e) => { const x = e.target as HTMLInputElement; if (x.type === 'checkbox') (x.nextElementSibling as HTMLInputElement).value = x.checked ? '1' : '0'; });
@@ -212,6 +190,17 @@ const filtros = (r: ParentNode) => {
   campo?.addEventListener('input', passar);
   chips?.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-chip]'); if (!b) return; grupo = b.dataset.chip!; $$('[data-chip]', chips).forEach((x) => x.setAttribute('aria-pressed', String(x === b))); passar(); });
 };
+/** O dia tocado mostra o que tem nele, sem ir ao servidor. O endereço guarda a escolha. */
+const escolherDia = (a: HTMLElement) => {
+  const d = a.dataset.escolhe!, casa = $('.do-dia')!, dias = $$('[data-do-dia]', casa);
+  $$('[data-escolhe]').forEach((x) => x.toggleAttribute('aria-current', false)); a.setAttribute('aria-current', 'date');
+  const tem = dias.some((x) => x.dataset.doDia === d);
+  dias.forEach((x) => (x.hidden = x.dataset.doDia !== (tem ? d : '')));
+  $('h2', casa)!.textContent = a.getAttribute('aria-label')!;
+  const novo = $<HTMLAnchorElement>('[data-novo]', casa); if (novo) novo.href = novo.dataset.novo + d;
+  const u = caminho(location.href); u.searchParams.set('mes', d.slice(0, 7)); u.searchParams.set('dia', d); history.replaceState(history.state, '', u);
+  if (matchMedia('(max-width:900px)').matches) casa.scrollIntoView({ block: 'nearest', behavior: calmo() ? 'auto' : 'smooth' });
+};
 const somar = (r: ParentNode) => $$('.coluna', r).forEach((c) => ($('[data-soma]', c)!.textContent = String($$('.ficha:not([hidden])', c).length)));
 const quadros = (r: ParentNode) => $$('[data-quadro]', r).forEach((q) => {
   let vai: HTMLElement | null = null;
@@ -227,7 +216,7 @@ const quadros = (r: ParentNode) => $$('[data-quadro]', r).forEach((q) => {
     if (q.dataset.campo === 'fase') { c.classList.remove('recebe'); abrir(`/portal/servicos?mudar=${x.dataset.arrasta}&fase=${c.dataset.solta}`); return; }
     ($('.pilha', c) ?? c).append(x); c.classList.remove('livre'); somar(q);
     const campo = q.dataset.campo!;
-    try { await enviar(q.dataset.quadro!, { acao: 'mover', [campo === 'etapa' ? 'chave' : 'id']: x.dataset.arrasta!, [campo]: c.dataset.solta ?? c.dataset.dia! }); aviso('Movido'); contar(); } catch (y) { de.insertBefore(x, antes); somar(q); aviso((y as Error).message, true); }
+    try { await enviar(q.dataset.quadro!, { acao: 'mover', [campo === 'etapa' ? 'chave' : 'id']: x.dataset.arrasta!, [campo]: c.dataset.solta ?? c.dataset.dia! }); aviso('Movido'); if (campo === 'data') atualizar(); else contar(); } catch (y) { de.insertBefore(x, antes); somar(q); aviso((y as Error).message, true); }
   });
 });
 const graficos = (r: ParentNode) => $$('[data-grafico]', r).forEach((g) => {
@@ -302,7 +291,7 @@ if (lado) {
   veu.addEventListener('click', () => abrirMenu(false));
   let y0 = 0, dy = 0;
   lado.addEventListener('touchstart', (e) => { y0 = e.touches[0].clientY; dy = 0; }, { passive: true });
-  lado.addEventListener('touchmove', (e) => { if (!menuAberto() || lado.scrollTop > 0) return; dy = e.touches[0].clientY - y0; if (dy > 8) { e.preventDefault(); lado.style.transition = 'none'; lado.style.transform = `translateY(${dy}px)`; } }, { passive: false });
+  lado.addEventListener('touchmove', (e) => { if (!menuAberto() || lado.scrollTop > 0) return; dy = e.touches[0].clientY - y0; if (dy > 0) { e.preventDefault(); lado.style.transition = 'none'; lado.style.transform = `translateY(${dy}px)`; } }, { passive: false });
   lado.addEventListener('touchend', () => { lado.style.transition = lado.style.transform = ''; if (dy > 90) abrirMenu(false); dy = 0; });
 }
 let procura: HTMLDialogElement | null = null;

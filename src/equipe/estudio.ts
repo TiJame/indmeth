@@ -108,7 +108,7 @@ ${e.dataset.ia === '1' ? `<div class="fonte"><h3>Gerar com IA</h3><label>Cena<te
   // Publicar à mão: guarda a arte, copia o texto e abre a página no LinkedIn.
   const guia = fp.querySelector<HTMLElement>('[data-publicar]');
   if (guia) {
-    const passo = (n: number) => [...guia.children].forEach((l, i) => l.classList.toggle('feito', i < n));
+    const passo = (n: number) => [...guia.children].forEach((l, i) => { l.classList.toggle('feito', i < n); l.classList.toggle('vez', i === n); });
     const copiar = () => navigator.clipboard?.writeText([campo('texto_pt').value.trim(), campo('hashtags').value.trim()].filter(Boolean).join('\n\n')).then(() => true, () => false) ?? Promise.resolve(false);
     const arquivos = () => {
       const telas = [...galeria.querySelectorAll('canvas')];

@@ -64,7 +64,9 @@ Nada que se toca tem menos de 44, salvo item de calendário, opção dentro de u
 
 ## Peças do portal
 - **Botão:** azul cheio é a ação principal; `claro` é a secundária; `risco leve` apaga ou bloqueia. Texto com verbo.
-- **Janela:** título, situação e fechar ficam no cabeçalho fixo (`.cabeca`). O conteúdo rola abaixo dele. No celular sobe de baixo e fecha puxando.
+- **Janela:** título, situação e fechar ficam no cabeçalho fixo (`.cabeca`). O conteúdo rola abaixo dele, só para cima e para baixo. No celular sobe de baixo e acompanha o dedo (`src/equipe/gestos.ts`): puxar para baixo fecha, puxar o cabeçalho para cima abre até o topo. Com janela aberta, nada fora dela se move.
+- **Calendário:** mês em grade também no celular, com pontos coloridos. Tocar no dia mostra a lista dele ao lado ou abaixo; o botão da lista cria naquele dia. Vale para Publicações e Agenda.
+- **Publicação:** três etapas no topo (Revisar, Publicar, No ar) e só as ações da etapa atual.
 - **Rodapé da janela:** uma linha só, com fundo opaco: ação principal, no máximo uma secundária e o botão de três pontos (`maisAcoes`) para o que é raro ou apaga. Campos nunca ficam no rodapé.
 - **Campo:** rótulo em cima, sempre visível. O texto de exemplo só dá exemplo. Data, hora e lista de escolha não usam a aparência do aparelho, que no iPhone passa da largura do cartão.
 - **Número do painel:** número, rótulo e, no computador, ícone. Duas colunas no celular.

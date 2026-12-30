@@ -56,19 +56,23 @@ export const maisAcoes = (acoes: string) => (acoes ? `<details class="mais"><sum
 export const vazio = (texto: string, acao = '') => `<div class="vazio"><p>${h(texto)}</p>${acao}</div>`;
 export const abas = (lista: [string, string, string][]) => `<div class="abas" role="tablist">${lista.map(([k, n], i) => `<button type="button" role="tab" data-aba="${k}" aria-selected="${!i}">${h(n)}</button>`).join('')}</div>${lista.map(([k, , c], i) => `<section class="painel" role="tabpanel" data-painel="${k}"${i ? ' data-oculto' : ''}>${c}</section>`).join('')}`;
 export const linhaTempo = (l: { quando: number; quem: string; texto: string; detalhe?: string }[]) => (l.length ? `<ol class="tempo">${l.map((a) => `<li><time>${h(new Date(a.quando).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' }))}</time><p>${h(a.texto)}</p>${a.detalhe ? `<small class="texto">${h(a.detalhe)}</small>` : ''}<small>${h(a.quem)}</small></li>`).join('')}</ol>` : vazio('Nada registrado ainda.'));
-/** Mês em grade. Cada dia recebe os itens já prontos. */
-export const calendario = (mes: string, itens: Map<string, string[]>, para: (m: string) => string, novo: (d: string) => string) => {
+/** Mês em grade: tocar no dia mostra a lista dele (`doDia`). No celular cada item vira um ponto. */
+export const calendario = (mes: string, itens: Map<string, string[]>, para: (m: string) => string, sel: string) => {
   const [a, m] = mes.split('-').map(Number), hj = hoje();
   const vizinho = (n: number) => new Date(Date.UTC(a, m - 1 + n, 1, 12)).toISOString().slice(0, 7);
   const ini = new Date(Date.UTC(a, m - 1, 1, 12)), folga = ini.getUTCDay(), dias = new Date(Date.UTC(a, m, 0, 12)).getUTCDate();
   const total = Math.ceil((folga + dias) / 7) * 7;
   const nome = ini.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-  return `<div class="cal"><div class="cal-topo"><h2>${nome[0].toUpperCase()}${nome.slice(1)}</h2><nav><a class="redondo" href="${h(para(vizinho(-1)))}" aria-label="Mês anterior">${icone('volta')}</a><a class="botao claro curto" href="${h(para(hj.slice(0, 7)))}">Hoje</a><a class="redondo" href="${h(para(vizinho(1)))}" aria-label="Próximo mês">${icone('seta')}</a></nav></div>
+  return `<div class="cal"><div class="cal-topo"><h2>${nome[0].toUpperCase()}${nome.slice(1)}</h2><nav><a class="redondo" href="${h(para(vizinho(-1)))}" aria-label="Mês anterior">${icone('volta')}</a><a class="botao claro curto" href="${h(`${para(hj.slice(0, 7))}&dia=${hj}`)}">Hoje</a><a class="redondo" href="${h(para(vizinho(1)))}" aria-label="Próximo mês">${icone('seta')}</a></nav></div>
 <div class="cal-dias" aria-hidden="true">${['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map((d) => `<span>${d}</span>`).join('')}</div><div class="cal-grade">${Array.from({ length: total }, (_, i) => {
     const d = new Date(Date.UTC(a, m - 1, 1 - folga + i, 12)).toISOString().slice(0, 10), l = itens.get(d) ?? [];
-    return `<div class="cal-dia${d === hj ? ' hoje' : ''}${d.slice(0, 7) === mes ? '' : ' fora'}${l.length ? '' : ' livre'}" data-dia="${d}"><a class="cal-n" data-janela href="${h(novo(d))}" aria-label="Criar em ${h(dia(d))}"><span>${Number(d.slice(8))}</span><em>${h(new Date(`${d}T12:00:00Z`).toLocaleDateString('pt-BR', { weekday: 'long', timeZone: 'UTC' }))}</em></a>${l.join('')}</div>`;
+    return `<div class="cal-dia${d === hj ? ' hoje' : ''}${d.slice(0, 7) === mes ? '' : ' fora'}" data-dia="${d}"><a class="cal-n" data-escolhe="${d}"${d === sel ? ' aria-current="date"' : ''} href="${h(`${para(d.slice(0, 7))}&dia=${d}`)}" aria-label="${h(diaDaSemana(d))}"><span>${Number(d.slice(8))}</span></a>${l.slice(0, 3).join('')}${l.length > 3 ? `<small class="cal-mais">mais ${l.length - 3}</small>` : ''}</div>`;
   }).join('')}</div></div>`;
 };
+const diaDaSemana = (d: string) => { const t = new Date(`${d}T12:00:00Z`).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }); return t[0].toUpperCase() + t.slice(1); };
+/** O dia escolhido: o pedido no endereço; senão hoje, no mês atual, ou o primeiro com algo. */
+export const diaCerto = (d: string | null, mes: string, itens: Map<string, unknown>) => (d && /^\d{4}-\d\d-\d\d$/.test(d) && !Number.isNaN(Date.parse(d)) ? d : mes === hoje().slice(0, 7) ? hoje() : [...itens.keys()].filter((x) => x.slice(0, 7) === mes).sort()[0] ?? `${mes}-01`);
+export const doDia = (sel: string, linhas: Map<string, string[]>, novo: string, rotulo: string, nada: string) => `<section class="cartao do-dia"><div class="do-dia-topo"><h2>${h(diaDaSemana(sel))}</h2>${novo ? `<a class="botao claro curto" data-janela data-novo="${h(novo)}" href="${h(novo + sel)}">${icone('mais')}${h(rotulo)}</a>` : ''}</div>${[...linhas].map(([d, l]) => `<ul class="lista" data-do-dia="${d}"${d === sel ? '' : ' hidden'}>${l.join('')}</ul>`).join('')}<div data-do-dia=""${linhas.has(sel) ? ' hidden' : ''}>${vazio(nada)}</div></section>`;
 export const mesCerto = (m: string | null) => (m && /^20\d\d-(0[1-9]|1[0-2])$/.test(m) ? m : hoje().slice(0, 7));
 
 export const cabecas = (n: string) => ({
